@@ -67,119 +67,35 @@
 
 ## 🗂 ER図
 
-![ER図](assets/images/database-erd.png)
+![ER図](assets/images/ERD.png)
 
 ---
 
 ## 📋 テーブル設計
 
-### 1. users テーブル
+テーブル詳細はER図を参照してください。以下、主要テーブルの説明のみ記載します。
 
-ユーザーの基本情報を管理。Google OAuthから取得した情報をデフォルトデータとして保存。
+### 主要テーブル概要
 
-| カラム名 | 型 | NULL | デフォルト | 説明 |
-|---------|-----|------|-----------|------|
-| id | UUID | NOT NULL | uuid_generate_v4() | 主キー |
-| email | VARCHAR(255) | NOT NULL | - | メールアドレス（UNIQUE） |
-| name | VARCHAR(255) | NULL | - | ユーザー名 |
-| image | TEXT | NULL | - | プロフィール画像URL |
-| created_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 作成日時 |
-| updated_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 更新日時 |
-| deleted_at | TIMESTAMP | NULL | - | 削除日時（ソフトデリート） |
+**1. users**
+- ユーザーの基本情報を管理
+- Google OAuthから取得した情報をデフォルトデータとして保存
 
-**インデックス:**
-- PRIMARY KEY (id)
-- UNIQUE INDEX (email)
-
----
-
-### 2. accounts テーブル
-
-OAuth連携情報を管理（Google認証を採用のため追加。本来的には企業でのユースを考えると内部用Keycloakサーバーの仕様がいいと思う。その場合、このテーブルは削除可能。今回は開発コストの観点からGoogle認証を採用のため追加）
-
-| カラム名 | 型 | NULL | デフォルト | 説明 |
-|---------|-----|------|-----------|------|
-| id | UUID | NOT NULL | uuid_generate_v4() | 主キー |
-| user_id | UUID | NOT NULL | - | ユーザーID |
-| provider | VARCHAR(50) | NOT NULL | - | プロバイダー名（google等） |
-| provider_account_id | VARCHAR(255) | NOT NULL | - | プロバイダー側のアカウントID |
-| access_token | TEXT | NULL | - | アクセストークン |
-| refresh_token | TEXT | NULL | - | リフレッシュトークン |
-| expires_at | BIGINT | NULL | - | トークン有効期限 |
-| created_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 作成日時 |
-| updated_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 更新日時 |
-
-**インデックス:**
-- PRIMARY KEY (id)
-- UNIQUE INDEX (provider, provider_account_id)
-- INDEX (user_id)
-
-**外部キー制約:**
-- user_id → users.id (ON DELETE CASCADE)
-
-**備考:**
-- OAuth認証を使用する場合は必須
-- GoogleアカウントとアプリユーザーIDの紐付け
+**2. accounts**
+- OAuth連携情報を管理
+- Google認証のアカウント紐付けに使用
 - 将来的に複数の外部プロバイダー対応可能（GitHub等）
 
----
+**3. chat_sessions**
+- チャットセッション（レビューの単位）を管理
+- ユーザーごとの履歴管理
+- プログラミング言語別のフィルタリングに対応
 
-### 3. chat_sessions テーブル
-
-チャットセッション（レビューの単位）を管理。
-
-| カラム名 | 型 | NULL | デフォルト | 説明 |
-|---------|-----|------|-----------|------|
-| id | UUID | NOT NULL | uuid_generate_v4() | 主キー |
-| user_id | UUID | NOT NULL | - | ユーザーID |
-| title | VARCHAR(255) | NULL | - | セッションタイトル |
-| language | VARCHAR(50) | NULL | - | プログラミング言語 |
-| created_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 作成日時 |
-| updated_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 更新日時 |
-| deleted_at | TIMESTAMP | NULL | - | 削除日時（ソフトデリート） |
-
-**インデックス:**
-- PRIMARY KEY (id)
-- INDEX (user_id, deleted_at, created_at DESC) - 複合インデックス
-- INDEX (created_at)
-
-**外部キー制約:**
-- user_id → users.id (ON DELETE CASCADE)
-
-**備考:**
-- titleは最初のコードの1行目またはユーザー指定の名前
-- languageはシンタックスハイライトやフィルタリングに使用
-- 履歴リストは最新10件をサーバーサイドでフェッチ
-
----
-
-### 4. messages テーブル
-
-個々のメッセージ（コード入力とレビュー結果）を管理。
-
-| カラム名 | 型 | NULL | デフォルト | 説明 |
-|---------|-----|------|-----------|------|
-| id | UUID | NOT NULL | uuid_generate_v4() | 主キー |
-| chat_session_id | UUID | NOT NULL | - | チャットセッションID |
-| role | VARCHAR(20) | NOT NULL | - | 送信者（user/assistant） |
-| content | TEXT | NOT NULL | - | メッセージ内容 |
-| model_name | VARCHAR(50) | NULL | - | 使用モデル名 |
-| tokens_used | INTEGER | NULL | - | 使用トークン数 |
-| created_at | TIMESTAMP | NOT NULL | CURRENT_TIMESTAMP | 作成日時 |
-
-**インデックス:**
-- PRIMARY KEY (id)
-- INDEX (chat_session_id, created_at)
-- INDEX (role)
-
-**外部キー制約:**
-- chat_session_id → chat_sessions.id (ON DELETE CASCADE)
-
-**備考:**
+**4. messages**
+- 個々のメッセージ（コード入力とレビュー結果）を管理
 - role: 'user'（ユーザーが入力したコード）、'assistant'（LLMが生成したレビュー）
-- content: マークダウン形式で保存
-- model_name: 'TinySwallow-1.5B' / 'gpt-4o'（モデルの追加に対応。ユースケース次第ではModelsテーブルを配置しても良い。今回はデモのためスキップ）
-- tokens_used: コスト計算や統計分析に使用（オプショナル）
+- model_name: 使用したLLMモデル（TinySwallow-1.5B / gpt-4o）
+- tokens_used: コスト計算や統計分析に使用
 
 ---
 

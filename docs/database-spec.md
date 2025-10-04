@@ -99,9 +99,19 @@
 
 **5. coding_rules**
 - ユーザーごとのコーディングルールを管理
-- 言語・環境別に分類（Python/バックエンド、TypeScript/フロントエンド等）
+- 言語別に分類（Python, JavaScript, TypeScript, Java, Go, Rust等）
 - レビュー時に自動適用
 - リンター設定も保存可能
+
+**テーブル構造**:
+- id: UUID（主キー）
+- user_id: ユーザーID（外部キー）
+- rule_name: ルール名
+- language: プログラミング言語
+- rules_content: ルール内容（TEXT）
+- linter_config: リンター設定（TEXT、オプション）
+- is_active: 有効/無効フラグ
+- created_at, updated_at, deleted_at
 
 **6. github_integrations**
 - GitHub App連携情報を管理

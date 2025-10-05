@@ -79,43 +79,79 @@
 
 **1. users**
 - ユーザーの基本情報を管理
-- Google OAuthから取得した情報をデフォルトデータとして保存
+- Google認証時に取得した情報（email, name, image）を保存
 - OpenAI APIキーを暗号化して保存（`openai_api_key_encrypted`カラム）
+- NextAuth.jsのJWTセッション戦略を使用（OAuth連携情報はDBに保存しない）
 
-**2. accounts**
-- OAuth連携情報を管理
-- Google認証のアカウント紐付けに使用
-- 将来的に複数の外部プロバイダー対応可能（GitHub等）
-
-**3. chat_sessions**
+**2. chat_sessions**
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
 - プログラミング言語別のフィルタリングに対応
+- 適用したコーディングルールを記録（`coding_rule_id`）
 
-**4. messages**
+**3. messages**
 - 個々のメッセージ（コード入力とレビュー結果）を管理
 - role: 'user'（ユーザーが入力したコード）、'assistant'（LLMが生成したレビュー）
 - model_name: 使用したLLMモデル（TinySwallow-1.5B / gpt-4o）
 - tokens_used: コスト計算や統計分析に使用
 
-**5. coding_rules**
+**4. coding_rules**
 - ユーザーごとのコーディングルールを管理
 - ルール名で識別し、レビュー時にドロップダウンから選択して適用
-- リンター設定も保存可能
+- is_active: アクティブ/非アクティブフラグ（デフォルト: true）
 
 ---
 
-### usersテーブルの追加カラム
+### 主要テーブルの詳細カラム
+
+#### usersテーブル
 
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
-| `openai_api_key_encrypted` | TEXT | NULL可 | Google Cloud KMSで暗号化されたユーザーのOpenAI APIキー（Base64エンコードされた暗号文） |
+| `id` | UUID | PK | 主キー |
+| `email` | VARCHAR | NOT NULL, UK | ユーザーのメールアドレス（一意） |
+| `name` | VARCHAR | NULL | ユーザー名 |
+| `image` | TEXT | NULL | プロフィール画像URL |
+| `openai_api_key_encrypted` | TEXT | NULL | Google Cloud KMSで暗号化されたOpenAI APIキー（Base64エンコード） |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
 
 **セキュリティ**:
-- 暗号化方式: Google Cloud KMS (対称暗号)
+- APIキー暗号化方式: Google Cloud KMS (対称暗号)
 - 平文のキーは保存しない
 - 暗号化キーはKMS内部に隔離
 - アクセス権限: Cloud Runのサービスアカウントのみ
+
+---
+
+#### chat_sessionsテーブル
+
+| カラム名 | データ型 | NULL可否 | 説明 |
+|---------|---------|---------|------|
+| `id` | UUID | PK | 主キー |
+| `user_id` | UUID | FK, NOT NULL | ユーザーID |
+| `coding_rule_id` | UUID | FK, NULL | 適用したコーディングルールID |
+| `title` | VARCHAR | NULL | セッションタイトル |
+| `language` | VARCHAR | NULL | プログラミング言語 |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
+
+---
+
+#### coding_rulesテーブル
+
+| カラム名 | データ型 | NULL可否 | 説明 |
+|---------|---------|---------|------|
+| `id` | UUID | PK | 主キー |
+| `user_id` | UUID | FK, NOT NULL | ユーザーID |
+| `rule_name` | VARCHAR | NOT NULL | ルール名（例: "Pythonバックエンド用", "React TypeScript規約"） |
+| `rule_content` | TEXT | NOT NULL | コーディングルールの詳細内容 |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | アクティブ/非アクティブ |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
 
 ---
 
@@ -207,9 +243,10 @@
 
 | 子テーブル | 親テーブル | 削除時の動作 |
 |-----------|-----------|-------------|
-| accounts | users | CASCADE |
 | chat_sessions | users | CASCADE |
+| chat_sessions | coding_rules | SET NULL |
 | messages | chat_sessions | CASCADE |
+| coding_rules | users | CASCADE |
 
 ### CASCADE DELETEの利点
 

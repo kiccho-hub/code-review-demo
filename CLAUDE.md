@@ -8,6 +8,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
+**現在の開発状態**: 設計・仕様策定フェーズ（実装コード未作成）
+- ✅ 完成: README、機能仕様、DB仕様、セキュリティ仕様、デザイン仕様
+- ⏳ 未実装: フロントエンド、バックエンド、インフラ
+
 ## アーキテクチャ
 
 ### フロントエンド（Next.js 14）
@@ -192,7 +196,7 @@ LLMは以下の観点でコードをレビュー:
 - [docs/feature-spec.md](docs/feature-spec.md) - 機能要件、UIフロー
 - [docs/database-spec.md](docs/database-spec.md) - スキーマ、ER図、制約
 - [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル
-- [docs/design-spec.md](docs/design-spec.md) - UI/UX（未実装）
+- [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform（未実装）
 - [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
 
@@ -209,6 +213,43 @@ LLMは以下の観点でコードをレビュー:
 - モデル名: 「TinySwallow-1.5B」「GPT-4o」で統一（スペースやハイフンに注意）
 - セッション戦略: JWT専用（データベースセッションなし）
 - APIキー管理: Google Cloud KMS暗号化、バックエンドプロキシ
+
+## 開発コマンド（実装時に追加予定）
+
+### フロントエンド（Next.js）
+```bash
+# 開発サーバー起動
+npm run dev
+
+# ビルド
+npm run build
+
+# 本番サーバー起動
+npm start
+
+# Lint
+npm run lint
+
+# テスト
+npm test
+```
+
+### バックエンド（FastAPI）
+```bash
+# 開発サーバー起動
+uvicorn main:app --reload
+
+# テスト
+pytest
+
+# マイグレーション作成
+alembic revision --autogenerate -m "description"
+
+# マイグレーション実行
+alembic upgrade head
+```
+
+---
 
 ## 将来の拡張（MVP外）
 

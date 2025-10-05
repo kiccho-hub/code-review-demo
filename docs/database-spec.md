@@ -80,6 +80,7 @@
 **1. users**
 - ユーザーの基本情報を管理
 - Google OAuthから取得した情報をデフォルトデータとして保存
+- OpenAI APIキーを暗号化して保存（`openai_api_key_encrypted`カラム）
 
 **2. accounts**
 - OAuth連携情報を管理
@@ -102,12 +103,19 @@
 - ルール名で識別し、レビュー時にドロップダウンから選択して適用
 - リンター設定も保存可能
 
-**6. user_api_keys**
-- ユーザーごとのOpenAI APIキーを管理
-- APIキーはAES-256-GCMで暗号化して保存
-- 暗号化キーは環境変数（ENCRYPTION_KEY）で管理
-- マスク表示用に最初と最後の数文字を平文で保存（オプション）
-- ユーザー自身のキーのみアクセス可能（Row Level Security）
+---
+
+### usersテーブルの追加カラム
+
+| カラム名 | データ型 | NULL可否 | 説明 |
+|---------|---------|---------|------|
+| `openai_api_key_encrypted` | TEXT | NULL可 | Google Cloud KMSで暗号化されたユーザーのOpenAI APIキー（Base64エンコードされた暗号文） |
+
+**セキュリティ**:
+- 暗号化方式: Google Cloud KMS (対称暗号)
+- 平文のキーは保存しない
+- 暗号化キーはKMS内部に隔離
+- アクセス権限: Cloud Runのサービスアカウントのみ
 
 ---
 

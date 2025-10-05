@@ -1,0 +1,222 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## プロジェクト概要
+
+**デュアルLLM対応AIコードレビューアプリケーション**：オンデバイスTinySwallow-1.5B（WebAssembly）とクラウドベースOpenAI GPT-4oの両方をサポート。商談用MVPデモとして設計され、最大100ユーザー、月間約100リクエストを想定。
+
+**リポジトリ**: https://github.com/kiccho-hub/code-review-demo
+
+## アーキテクチャ
+
+### フロントエンド（Next.js 14）
+- **フレームワーク**: Next.js 14（App Router、Server Components）
+- **UIライブラリ**: Material-UI v5 + styled-components
+- **コードエディタ**: Monaco Editor（VS Code同等）
+- **認証**: NextAuth.js（Google OAuth 2.0 + JWTセッション戦略）
+- **LLM統合**:
+  - TinySwallow-1.5BはWebAssembly経由でブラウザ内実行
+  - GPT-4oはバックエンドプロキシ経由でアクセス（フロントエンドから直接呼び出さない）
+
+### バックエンド（FastAPI）
+- **フレームワーク**: FastAPI 0.104+
+- **ORM**: SQLAlchemy 2.0+
+- **マイグレーション**: Alembic
+- **データベース**: PostgreSQL 15（Cloud SQL）
+- **認証**: python-joseによるJWT検証
+- **LLMプロキシ**: ユーザーの暗号化APIキーを使用してOpenAI APIを代理呼び出し
+
+### インフラ（GCP）
+- **ホスティング**: Cloud Run（サーバーレスコンテナ）
+- **データベース**: Cloud SQL（PostgreSQL 15）
+- **シークレット管理**: Secret Manager
+- **暗号化**: Cloud KMS（APIキー暗号化、AES-256-GCM）
+- **IaC**: Terraform（予定）
+
+## 重要なアーキテクチャ設計判断
+
+### 1. デュアルLLM戦略
+
+**TinySwallow-1.5B（オンデバイス）**:
+- ブラウザ上で動作（WebAssembly）
+- オフライン対応
+- APIコストゼロ
+- 用途: 機密コード、オフライン環境、頻繁なレビュー
+
+**GPT-4o（クラウド）**:
+- ユーザー自身のAPIキー経由でアクセス
+- 最新知識
+- 高度な推論能力
+- 用途: 最新技術、複雑な分析、重要な判断
+
+### 2. 認証とセッション管理
+
+**戦略**: JWT専用（データベースセッションなし）
+- JWTをHTTP-only Cookieに保存（アクセストークン7日、リフレッシュトークン30日）
+- Google OAuthは認証のみ（Google APIの利用なし）
+- OAuthトークンはデータベースに保存しない
+- ユーザー基本情報（email、name、image）のみ永続化
+
+**理由**: サーバーレス環境に最適、スケーラブル、セキュリティリスク低減
+
+### 3. APIキーセキュリティ（最重要）
+
+**ユーザーのOpenAI APIキーは絶対に平文保存しない**:
+
+1. **登録・更新フロー**:
+   - フロントエンドが平文キーをHTTPS経由で送信
+   - バックエンドで即座にGoogle Cloud KMSで暗号化
+   - 暗号文（Base64エンコード）を`users.openai_api_key_encrypted`に保存
+   - 平文はログにも永続ストレージにも記録しない
+
+2. **使用フロー（バックエンドプロキシパターン）**:
+   - フロントエンドはユーザー認証トークン + メッセージのみ送信
+   - バックエンドがDBから暗号化キーを取得
+   - KMSでキーを復号化してサーバーメモリに一時展開
+   - バックエンドが復号化キーでOpenAI APIを呼び出し
+   - 処理完了後、キーをメモリから解放
+
+3. **鍵とデータの分離**:
+   - マスター暗号化キーはKMS内部にのみ存在
+   - Cloud Runサービスアカウントはencryptとdecryptのみ権限付与
+   - データベース侵害時も平文キーは漏洩しない
+
+### 4. データベース設計
+
+**正規化**: 第3正規形（3NF）
+**命名規則**: スネークケース、複数形テーブル名
+**主キー**: UUID v4
+**タイムスタンプ**: `created_at`、`updated_at`、`deleted_at`（ソフトデリート）
+
+**主要テーブル**:
+- `users`: email（UK）、name、image、openai_api_key_encrypted
+- `chat_sessions`: user_id（FK）、coding_rule_id（FK、NULL可）、title、language
+- `messages`: chat_session_id（FK）、role（user/assistant）、content、model_name、tokens_used
+- `coding_rules`: user_id（FK）、rule_name、rule_content、is_active
+
+**外部キー制約のCASCADE設定**:
+- `chat_sessions.user_id` → CASCADE（ユーザー削除 = セッション削除）
+- `chat_sessions.coding_rule_id` → SET NULL（ルール削除 = セッション保持）
+- `messages.chat_session_id` → CASCADE（セッション削除 = メッセージ削除）
+- `coding_rules.user_id` → CASCADE（ユーザー削除 = ルール削除）
+
+### 5. ユーザー状態別機能
+
+```
+ゲスト（未認証）:
+  ✅ TinySwallowのみ（UI非表示）
+  ❌ GPT-4o（認証必須）
+  ❌ 履歴保存・閲覧
+
+ログイン + オンライン:
+  ✅ モデル選択（TinySwallow / GPT-4o）
+  ✅ 履歴管理（全機能）
+  ✅ コーディングルール（DB接続時）
+
+ログイン + オフライン:
+  ✅ TinySwallowのみ
+  ✅ キャッシュ済み履歴（読み取り専用）
+  ❌ GPT-4o（API接続必要）
+  ❌ 履歴新規保存（DB接続必要）
+```
+
+**モデル選択ロジック**:
+```
+IF ユーザー状態 == ゲスト:
+    モデル = TinySwallow（固定、UI非表示）
+ELSE IF ネットワーク状態 == オフライン:
+    モデル = TinySwallow（GPT-4o無効化）
+ELSE IF ログイン状態 AND APIキー未登録:
+    モデル = TinySwallow（GPT-4oグレーアウト）
+    画面上部に「GPT-4oを有効化」バナー表示＋登録ボタン
+ELSE IF ログイン状態 AND APIキー登録済み:
+    モデル = ユーザー選択（TinySwallow / GPT-4o選択可能）
+```
+
+## データベースマイグレーション
+
+```bash
+# 新規マイグレーション作成
+alembic revision --autogenerate -m "説明"
+
+# マイグレーション実行
+alembic upgrade head
+
+# 1つ前にロールバック
+alembic downgrade -1
+```
+
+**重要**: 本番環境では必ずバックアップ取得後にマイグレーション実行
+
+## コードレビュー観点
+
+LLMは以下の観点でコードをレビュー:
+1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
+2. **コード品質**: 可読性、命名規則、コメント
+3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
+4. **セキュリティ**: SQLインジェクション、XSS、機密情報のハードコーディング
+5. **保守性**: コード複雑度、責務分離、リファクタリング提案
+
+## 入力制約
+
+**コード入力文字数制限**:
+- デモ版: 1〜1,000文字
+- 本番版: 1〜20,000文字
+
+**言語サポート**: Monaco Editorによる自動判定
+
+## セキュリティチェックリスト
+
+- ✅ HTTPS強制（TLS）
+- ✅ 入力サニタイズ（XSS防止）
+- ✅ SQLインジェクション対策（ORMのパラメータ化クエリ）
+- ✅ JWT HTTP-only Cookie（localStorageにトークン保存しない）
+- ✅ APIキーのKMS暗号化（平文保存禁止）
+- ✅ OpenAI APIのバックエンドプロキシ（フロントエンドから直接呼び出し禁止）
+- ✅ Row Level Security（RLS）- 本番環境で実装予定
+- ✅ ソフトデリートパターン（監査証跡）
+
+## 機能フラグ（ユーザー状態）
+
+ユーザー認証状態とネットワーク状態をチェックして以下を決定:
+- モデル選択UIの表示/非表示
+- GPT-4oの有効/無効
+- 履歴保存・読み込み可否
+- コーディングルール機能の可否
+
+## 仕様書ドキュメント
+
+**実装前に必読**:
+- [README.md](README.md) - 概要、技術スタック、価値提案
+- [docs/feature-spec.md](docs/feature-spec.md) - 機能要件、UIフロー
+- [docs/database-spec.md](docs/database-spec.md) - スキーマ、ER図、制約
+- [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル
+- [docs/design-spec.md](docs/design-spec.md) - UI/UX（未実装）
+- [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform（未実装）
+- [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
+
+### ⚠️ 仕様書メンテナンスの重要原則
+
+**README.md又は各種仕様書を修正する際には、常に以下を確認すること**:
+- ファイル間の矛盾がないか（特にREADME ↔ 各種仕様書）
+- 整合性の欠如がないか（技術スタック、文字数制限、モデル名など）
+- 誤記や不備がないか（タイポ、古い情報、リンク切れ）
+- 問題があれば即座に修正すること
+
+**特に注意が必要な項目**:
+- 文字数制限: 「1〜1,000文字（デモ版）/ 1〜20,000文字（本番版）」で統一
+- モデル名: 「TinySwallow-1.5B」「GPT-4o」で統一（スペースやハイフンに注意）
+- セッション戦略: JWT専用（データベースセッションなし）
+- APIキー管理: Google Cloud KMS暗号化、バックエンドプロキシ
+
+## 将来の拡張（MVP外）
+
+- データベースセッション（JWTから移行）- 即座の無効化対応
+- セッション共有機能 - チームコラボレーション
+- プロンプトテンプレート
+- チーム機能
+- Read Replica、接続プール（PgBouncer）
+- Point-in-Time Recovery（PITR）
+- High Availability（HA）構成
+- マテリアライズドビュー（分析用）

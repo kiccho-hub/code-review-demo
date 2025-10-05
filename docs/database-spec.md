@@ -155,6 +155,33 @@
 
 ---
 
+## 🔍 インデックス戦略
+
+### 基本方針
+
+- **外部キー**: 全てのFKカラムに自動作成
+- **検索頻度の高いカラム**: email、created_atなど
+- **複合インデックス**: ユーザー別データ取得（user_id + created_at）
+
+### 主要インデックス
+
+**usersテーブル**:
+- `idx_users_email` (email) - ログイン時のユーザー検索
+
+**chat_sessionsテーブル**:
+- `idx_chat_sessions_user_id` (user_id) - FK、ユーザー別セッション取得
+- `idx_chat_sessions_user_created` (user_id, created_at DESC) - 履歴一覧の日時ソート
+
+**messagesテーブル**:
+- `idx_messages_session_id` (chat_session_id) - FK、セッション内メッセージ取得
+- `idx_messages_session_created` (chat_session_id, created_at ASC) - メッセージの時系列表示
+
+**coding_rulesテーブル**:
+- `idx_coding_rules_user_id` (user_id) - FK、ユーザー別ルール取得
+- `idx_coding_rules_user_active` (user_id, is_active) - アクティブルールのフィルタリング
+
+---
+
 ## ⚡ パフォーマンス最適化
 
 ### 基本方針

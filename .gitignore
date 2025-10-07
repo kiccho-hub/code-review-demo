@@ -73,3 +73,6 @@ temp/
 
 # Yarn Integrity file
 .yarn-integrity
+
+# Serena MCP configuration (project-specific settings and history)
+.serena/

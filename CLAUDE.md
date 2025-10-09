@@ -218,6 +218,36 @@ LLMは以下の観点でコードをレビュー:
 
 ## 開発フロー方針
 
+### 🔀 Git運用ルール
+
+**重要**: このプロジェクトでは以下のGit運用ルールを厳格に守ること
+
+1. **Rebase優先**:
+   - ブランチの更新には**常にgit rebaseを使用**する
+   - `git merge`は使用しない
+   - 理由: リニアな履歴を保ち、コミットグラフをクリーンに保つため
+
+2. **基本的なワークフロー**:
+   ```bash
+   # ブランチ作成
+   git checkout -b feature/your-feature
+
+   # 作業中にmainが更新された場合
+   git checkout main
+   git pull
+   git checkout feature/your-feature
+   git rebase main
+
+   # コンフリクト解決後
+   git push -f origin feature/your-feature
+   ```
+
+3. **ブランチ命名規則**:
+   - 仕様書更新: `docs/description`
+   - 機能追加: `feature/description`
+   - バグ修正: `fix/description`
+   - インフラ変更: `infra/description`
+
 ### 🔒 仕様書とコードの分離原則
 
 **重要**: コードの修正と仕様書の修正は**必ず別々のPR**として管理すること

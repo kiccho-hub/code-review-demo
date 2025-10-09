@@ -18,276 +18,109 @@
 
 ## 🎯 概要
 
-このドキュメントは、AIコードレビューアプリケーションのMVP実装における技術的な指針を提供します。**シンプルで保守しやすい実装**を最優先とし、過度な最適化や複雑な設計を避けます。
-
-### 実装の優先順位
-
-1. **動作すること** - まず正しく動作する実装を優先
-2. **読みやすさ** - チームメンバーが理解しやすいコード
-3. **保守性** - 将来の変更が容易な構造
-4. **性能** - 必要十分な性能（MVPでは過度な最適化は不要）
-
----
+AIコードレビューアプリケーションのMVP実装ガイド。**シンプルで保守しやすい実装**を最優先とします。
 
 ## 🏗 開発原則
 
-### MVP開発の鉄則
-
-```
-✅ やること:
-- シンプルで直感的な実装
-- 既存の仕様書に忠実な実装
-- 適切な日本語コメント
-- エラーハンドリングの徹底
-- 基本的なセキュリティ対策
-
-❌ やらないこと:
-- 過度な抽象化
-- 時期尚早な最適化
-- 複雑なデザインパターンの導入
-- 仕様書にない機能の追加
-- 過度なコメント
-```
+### MVP開発方針
+- ✅ シンプルで直感的な実装
+- ✅ 仕様書に忠実な実装
+- ✅ エラーハンドリングの徹底
+- ❌ 過度な抽象化・最適化
+- ❌ 仕様書にない機能追加
 
 ### コーディング規約
 
-#### 共通規約
-
-- **命名規則**: 意味のある変数名・関数名を使用
-- **コメント**: 複雑なロジックには日本語コメントを記載
-- **定数**: マジックナンバーは定数として定義
-- **エラー処理**: 全ての外部通信・I/O操作でエラー処理
-
-#### TypeScript/JavaScript
-
 ```typescript
-// ✅ 良い例
-const MAX_CODE_LENGTH = 10000; // 最大コード文字数
-
-// APIレスポンスの型定義
+// TypeScript/JavaScript
+const MAX_CODE_LENGTH = 1000; // 定数化
 interface ReviewResponse {
   reviewText: string;
   modelName: string;
   tokensUsed: number;
 }
-
-// 分かりやすい関数名と処理
-async function executeCodeReview(code: string): Promise<ReviewResponse> {
-  // 入力検証
-  if (!code || code.length > MAX_CODE_LENGTH) {
-    throw new Error('コードが無効です');
-  }
-
-  // レビュー実行処理
-  // ...
-}
-
-// ❌ 悪い例
-const m = 10000; // 意味不明な変数名
-async function r(c) { // 型定義なし、不明瞭な名前
-  // ...
-}
 ```
 
-#### Python
-
 ```python
-# ✅ 良い例
-from typing import Optional, Dict, Any
+# Python
 from pydantic import BaseModel, Field
 
 class CodeReviewRequest(BaseModel):
-    """コードレビューリクエストのスキーマ"""
-    code: str = Field(..., min_length=1, max_length=10000)
+    """コードレビューリクエスト"""
+    code: str = Field(..., min_length=1, max_length=1000)
     model_name: str = Field(default="tinyswallow")
-    style: str = Field(default="review")
-
-    class Config:
-        # JSONスキーマ用の例を追加
-        json_schema_extra = {
-            "example": {
-                "code": "def hello(): print('Hello')",
-                "model_name": "tinyswallow",
-                "style": "review"
-            }
-        }
-
-# ❌ 悪い例
-def review(c):  # 型ヒントなし、説明なし
-    return c  # エラー処理なし
 ```
 
 ---
 
 ## 📁 モノレポディレクトリ構成
 
-### ルートディレクトリ構成
-
 ```
 code-review-demo/
-├── apps/                     # アプリケーション
-│   ├── frontend/            # Next.js フロントエンド
-│   └── backend/             # FastAPI バックエンド
-├── packages/                # 共有パッケージ
-│   ├── types/              # 共通型定義
-│   └── config/             # 共通設定
-├── infrastructure/         # インフラ設定
-│   ├── terraform/          # Terraform設定
-│   └── docker/             # Docker設定
-├── docs/                   # ドキュメント
-├── scripts/                # ビルド・デプロイスクリプト
-├── .github/                # GitHub Actions
-├── docker-compose.yml      # ローカル開発環境
-├── package.json           # ルートpackage.json（ワークスペース設定）
-├── pnpm-workspace.yaml    # pnpmワークスペース設定
-├── .env.example           # 環境変数テンプレート
-└── README.md
+├── apps/
+│   ├── frontend/        # Next.js 14
+│   └── backend/         # FastAPI
+├── packages/            # 共有コード
+├── infrastructure/      # Terraform/Docker
+├── docs/               # ドキュメント
+├── docker-compose.yml
+└── pnpm-workspace.yaml
 ```
 
-### フロントエンド構成（apps/frontend/）
+### フロントエンド構成
 
 ```
 apps/frontend/
-├── app/                    # Next.js App Router
-│   ├── (auth)/            # 認証関連ページグループ
-│   │   ├── login/
-│   │   └── logout/
-│   ├── api/               # API Routes
-│   │   ├── auth/
-│   │   └── review/
-│   ├── layout.tsx         # ルートレイアウト
-│   └── page.tsx           # ホームページ
+├── app/              # App Router
+│   ├── (auth)/      # 認証ページ
+│   ├── api/         # API Routes
+│   └── page.tsx
 ├── components/
-│   ├── ui/                # 基本UIコンポーネント
-│   │   ├── Button/
-│   │   ├── Card/
-│   │   └── Modal/
-│   ├── features/          # 機能別コンポーネント
-│   │   ├── CodeEditor/
-│   │   ├── ReviewResult/
-│   │   └── ModelSelector/
-│   └── layouts/           # レイアウトコンポーネント
-│       ├── Header/
-│       └── Sidebar/
-├── lib/                   # ユーティリティ
-│   ├── auth/             # 認証関連
-│   ├── api/              # APIクライアント
-│   └── utils/            # 汎用ユーティリティ
-├── hooks/                 # カスタムフック
-│   ├── useAuth.ts
-│   └── useCodeReview.ts
-├── stores/               # 状態管理（必要に応じて）
-│   └── authStore.ts
-├── styles/               # グローバルスタイル・テーマ
-│   ├── globals.css      # グローバルCSS
-│   ├── theme/           # MUIテーマ設定
-│   │   ├── index.ts     # テーマエクスポート
-│   │   ├── palette.ts   # カラーパレット定義
-│   │   ├── typography.ts # タイポグラフィ設定
-│   │   └── components/  # コンポーネント別スタイル
-│   │       ├── button.ts
-│   │       ├── card.ts
-│   │       └── input.ts
-│   └── styled/          # Styled Componentsユーティリティ
-│       ├── mixins.ts    # 再利用可能なスタイル
-│       └── breakpoints.ts # レスポンシブブレークポイント
-├── types/                # 型定義
-├── public/               # 静的ファイル
-├── .env.local           # 環境変数
-├── next.config.js       # Next.js設定
-├── package.json
-└── tsconfig.json
+│   ├── ui/          # 基本UI
+│   └── features/    # 機能別
+├── lib/             # ユーティリティ
+├── styles/
+│   ├── theme/       # MUIテーマ
+│   └── styled/      # Styled Components
+└── next.config.js
 ```
 
-### バックエンド構成（apps/backend/）
+### バックエンド構成
 
 ```
 apps/backend/
 ├── app/
-│   ├── api/              # APIエンドポイント
-│   │   ├── v1/
-│   │   │   ├── auth/
-│   │   │   │   ├── router.py
-│   │   │   │   ├── schemas.py
-│   │   │   │   └── dependencies.py
-│   │   │   ├── reviews/
-│   │   │   │   ├── router.py
-│   │   │   │   ├── schemas.py
-│   │   │   │   └── service.py
-│   │   │   └── users/
-│   │   └── deps.py       # 共通依存性
-│   ├── core/             # コア機能
-│   │   ├── config.py     # 設定管理
-│   │   ├── security.py   # セキュリティ
-│   │   └── database.py   # DB接続
-│   ├── models/           # SQLAlchemyモデル
-│   │   ├── user.py
-│   │   ├── session.py
-│   │   └── message.py
-│   ├── services/         # ビジネスロジック
-│   │   ├── openai_service.py
-│   │   ├── kms_service.py
-│   │   └── review_service.py
-│   └── main.py          # アプリケーションエントリー
-├── alembic/              # DBマイグレーション
-│   ├── versions/
-│   └── alembic.ini
-├── tests/                # テスト
-│   ├── conftest.py
-│   └── api/
-├── requirements.txt      # 依存パッケージ
-├── .env                 # 環境変数
-└── Dockerfile
+│   ├── api/v1/      # APIエンドポイント
+│   ├── core/        # コア機能
+│   ├── models/      # DBモデル
+│   ├── services/    # ビジネスロジック
+│   └── main.py
+├── alembic/         # マイグレーション
+└── requirements.txt
 ```
 
 ---
 
 ## 🎨 フロントエンド開発
 
-### Next.js 14 App Router実装
-
-#### 基本設定（next.config.js）
+### Next.js 14実装
 
 ```javascript
-/** @type {import('next').NextConfig} */
+// next.config.js
 const nextConfig = {
-  // Turbopackを使用（開発速度向上）
-  experimental: {
-    turbo: {},
-  },
-
-  // 環境変数の型安全性
-  env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
-  },
-
-  // 画像最適化
+  experimental: { turbo: {} },
   images: {
-    domains: ['lh3.googleusercontent.com'], // Google OAuth画像
+    domains: ['lh3.googleusercontent.com'],
   },
 }
-
-module.exports = nextConfig
 ```
 
-#### Server Componentsの活用
-
 ```typescript
-// app/page.tsx - Server Component（デフォルト）
-import { Suspense } from 'react';
-import CodeReviewClient from '@/components/features/CodeReviewClient';
-
+// app/page.tsx - Server Component
 export default async function HomePage() {
-  // サーバーサイドでの初期データ取得（必要に応じて）
-
   return (
-    <main className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-8">
-        AI Code Reviewer
-      </h1>
-
+    <main>
       <Suspense fallback={<div>読み込み中...</div>}>
-        {/* Client Componentをラップ */}
         <CodeReviewClient />
       </Suspense>
     </main>
@@ -295,294 +128,55 @@ export default async function HomePage() {
 }
 ```
 
-#### Client Components
-
 ```typescript
 // components/features/CodeReviewClient.tsx
-'use client'; // Client Component宣言
-
-import { useState } from 'react';
-import dynamic from 'next/dynamic';
-import { useAuth } from '@/hooks/useAuth';
-
-// Monaco Editorは動的インポート（SSR無効化）
-const CodeEditor = dynamic(
-  () => import('@/components/features/CodeEditor'),
-  {
-    ssr: false,
-    loading: () => <div>エディター読み込み中...</div>
-  }
-);
+'use client';
 
 export default function CodeReviewClient() {
   const [code, setCode] = useState('');
-  const [isReviewing, setIsReviewing] = useState(false);
   const { user } = useAuth();
-
-  // 最大文字数の判定
-  const maxLength = user ? 50000 : 10000;
+  const maxLength = user ? 20000 : 1000;
 
   const handleReview = async () => {
-    // 入力検証
     if (!code || code.length > maxLength) {
-      // 検証エラーは軽量な通知で表示
       showNotification({
         type: 'warning',
-        message: `コードは${maxLength}文字以内で入力してください`,
+        message: `コードは${maxLength}文字以内で入力してください`
       });
       return;
     }
 
-    setIsReviewing(true);
-    try {
-      // レビュー実行処理
-      const response = await fetch('/api/review', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'レビューの実行に失敗しました');
-      }
-
-      const result = await response.json();
-      // 結果表示処理
-    } catch (error) {
-      console.error('レビューエラー:', error);
-      showNotification({
-        type: 'error',
-        message: error.message || 'レビューの実行に失敗しました',
-      });
-    } finally {
-      setIsReviewing(false);
-    }
+    // レビュー実行...
   };
 
   return (
-    <div className="space-y-4">
-      <CodeEditor
-        value={code}
-        onChange={setCode}
-        maxLength={maxLength}
-      />
-
-      <div className="flex justify-between items-center">
-        <span className="text-sm text-gray-600">
-          {code.length} / {maxLength} 文字
-        </span>
-
-        <button
-          onClick={handleReview}
-          disabled={isReviewing || !code}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg
-                     disabled:bg-gray-400 disabled:cursor-not-allowed
-                     hover:bg-blue-700 transition-colors"
-        >
-          {isReviewing ? 'レビュー中...' : 'レビュー実行'}
-        </button>
-      </div>
+    <div>
+      <CodeEditor value={code} onChange={setCode} maxLength={maxLength} />
+      <button onClick={handleReview}>レビュー実行</button>
     </div>
   );
 }
 ```
 
-### Material-UI v5 + Styled Components実装
-
-#### テーマ設定ディレクトリ構成
+### Material-UI v5 + Styled Components
 
 ```typescript
-// styles/theme/index.ts - メインテーマエクスポート
-import { createTheme, ThemeOptions } from '@mui/material/styles';
-import { palette } from './palette';
-import { typography } from './typography';
-import { components } from './components';
-
-const themeOptions: ThemeOptions = {
-  palette,
-  typography,
-  components,
-  shape: {
-    borderRadius: 8,
+// styles/theme/index.ts
+export const theme = createTheme({
+  palette: {
+    primary: { main: '#1976d2' },
+    secondary: { main: '#dc004e' },
+    background: { default: '#f5f5f5' }
   },
-  spacing: 8,
-};
-
-export const theme = createTheme(themeOptions);
-```
-
-```typescript
-// styles/theme/palette.ts - カラーパレット定義
-import { PaletteOptions } from '@mui/material/styles';
-
-export const palette: PaletteOptions = {
-  primary: {
-    main: '#1976d2',
-    light: '#42a5f5',
-    dark: '#1565c0',
-    contrastText: '#ffffff',
-  },
-  secondary: {
-    main: '#dc004e',
-    light: '#ff5983',
-    dark: '#9a0036',
-    contrastText: '#ffffff',
-  },
-  error: {
-    main: '#f44336',
-    light: '#ff7961',
-    dark: '#ba000d',
-  },
-  warning: {
-    main: '#ff9800',
-    light: '#ffb74d',
-    dark: '#f57c00',
-  },
-  info: {
-    main: '#2196f3',
-    light: '#64b5f6',
-    dark: '#1976d2',
-  },
-  success: {
-    main: '#4caf50',
-    light: '#81c784',
-    dark: '#388e3c',
-  },
-  background: {
-    default: '#f5f5f5',
-    paper: '#ffffff',
-  },
-  text: {
-    primary: 'rgba(0, 0, 0, 0.87)',
-    secondary: 'rgba(0, 0, 0, 0.6)',
-    disabled: 'rgba(0, 0, 0, 0.38)',
-  },
-  divider: 'rgba(0, 0, 0, 0.12)',
-};
-```
-
-```typescript
-// styles/theme/typography.ts - タイポグラフィ設定
-import { TypographyOptions } from '@mui/material/styles/createTypography';
-
-export const typography: TypographyOptions = {
-  fontFamily: [
-    '-apple-system',
-    'BlinkMacSystemFont',
-    '"Segoe UI"',
-    'Roboto',
-    '"Helvetica Neue"',
-    'Arial',
-    'sans-serif',
-    '"Apple Color Emoji"',
-    '"Segoe UI Emoji"',
-    '"Segoe UI Symbol"',
-  ].join(','),
-  h1: {
-    fontSize: '2.5rem',
-    fontWeight: 600,
-    lineHeight: 1.2,
-  },
-  h2: {
-    fontSize: '2rem',
-    fontWeight: 600,
-    lineHeight: 1.3,
-  },
-  h3: {
-    fontSize: '1.75rem',
-    fontWeight: 600,
-    lineHeight: 1.4,
-  },
-  h4: {
-    fontSize: '1.5rem',
-    fontWeight: 500,
-    lineHeight: 1.4,
-  },
-  h5: {
-    fontSize: '1.25rem',
-    fontWeight: 500,
-    lineHeight: 1.5,
-  },
-  h6: {
-    fontSize: '1rem',
-    fontWeight: 500,
-    lineHeight: 1.6,
-  },
-  body1: {
-    fontSize: '1rem',
-    lineHeight: 1.5,
-  },
-  body2: {
-    fontSize: '0.875rem',
-    lineHeight: 1.43,
-  },
-  button: {
-    textTransform: 'none',
-    fontWeight: 500,
-  },
-  caption: {
-    fontSize: '0.75rem',
-    lineHeight: 1.66,
-  },
-};
-```
-
-```typescript
-// styles/theme/components/index.ts - コンポーネントスタイル統合
-import { Components } from '@mui/material/styles';
-import { buttonStyles } from './button';
-import { cardStyles } from './card';
-import { inputStyles } from './input';
-
-export const components: Components = {
-  ...buttonStyles,
-  ...cardStyles,
-  ...inputStyles,
-};
-```
-
-```typescript
-// styles/theme/components/button.ts - ボタンスタイル定義
-import { Components } from '@mui/material/styles';
-
-export const buttonStyles: Components = {
-  MuiButton: {
-    styleOverrides: {
-      root: {
-        textTransform: 'none',
-        borderRadius: 8,
-        padding: '8px 24px',
-        fontWeight: 600,
-        boxShadow: 'none',
-        '&:hover': {
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-        },
-      },
-      containedPrimary: {
-        background: 'linear-gradient(45deg, #1976d2 30%, #42a5f5 90%)',
-        '&:hover': {
-          background: 'linear-gradient(45deg, #1565c0 30%, #1976d2 90%)',
-        },
-      },
-      sizeLarge: {
-        padding: '12px 32px',
-        fontSize: '1.1rem',
-      },
-      sizeSmall: {
-        padding: '6px 16px',
-        fontSize: '0.875rem',
-      },
-    },
-  },
-  MuiIconButton: {
-    styleOverrides: {
-      root: {
-        borderRadius: 8,
-      },
-    },
-  },
-};
+  shape: { borderRadius: 8 },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: { textTransform: 'none' }
+      }
+    }
+  }
+});
 ```
 
 #### Styled Componentsユーティリティ
@@ -653,19 +247,12 @@ export const media = {
 
 ### エラーハンドリング戦略
 
-#### エラー種別と表示方法の対応表
-
-| エラー種別 | 表示方法 | 実装例 | ユーザー体験への影響 |
-|-----------|---------|--------|-------------------|
-| **入力検証エラー** | インラインエラーメッセージ | フォーム下部に赤文字表示 | 低：即座に修正可能 |
-| **ネットワークエラー** | トースト通知 | 画面右上に3秒表示 | 中：操作の再試行が必要 |
-| **認証エラー** | モーダルダイアログ | 再ログイン促進 | 高：作業の中断 |
-| **権限エラー** | 専用エラーページ | 403ページへリダイレクト | 高：機能アクセス不可 |
-| **サーバーエラー** | エラーバウンダリ | フォールバックUI表示 | 高：ページ再読み込み必要 |
-| **レート制限** | プログレスバー付き通知 | 残り時間表示 | 中：待機が必要 |
-| **APIキーエラー** | アクションボタン付き通知 | 設定画面への誘導 | 中：設定変更が必要 |
-
-#### 実装例
+| エラー種別 | 表示方法 | 対応 |
+|-----------|---------|------|
+| 入力検証 | インライン表示 | 即座に修正可能 |
+| ネットワーク | トースト通知 | 再試行ボタン |
+| 認証エラー | モーダル | 再ログイン誘導 |
+| レート制限 | プログレスバー | 待機時間表示 |
 
 ```typescript
 // hooks/useErrorHandler.ts - エラーハンドリングフック
@@ -1368,224 +955,70 @@ export { handler as GET, handler as POST };
 # app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from contextlib import asynccontextmanager
-import logging
 
-from app.core.config import settings
-from app.api.v1.api import api_router
-from app.core.database import engine, Base
+app = FastAPI(title="AI Code Reviewer API")
 
-# ロギング設定
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """アプリケーションのライフサイクル管理"""
-    # 起動時
-    logger.info("Starting up...")
-    # DBテーブル作成（開発環境のみ）
-    if settings.ENVIRONMENT == "development":
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-    yield
-    # 終了時
-    logger.info("Shutting down...")
-
-# FastAPIインスタンス作成
-app = FastAPI(
-    title="AI Code Reviewer API",
-    version="1.0.0",
-    description="コードレビューAPIサービス",
-    lifespan=lifespan,
-    docs_url="/api/docs" if settings.ENVIRONMENT == "development" else None,
-    redoc_url="/api/redoc" if settings.ENVIRONMENT == "development" else None,
-)
-
-# ミドルウェア設定
+# CORS設定
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origins=["http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# セキュリティ: 信頼できるホストのみ許可
-app.add_middleware(
-    TrustedHostMiddleware,
-    allowed_hosts=settings.ALLOWED_HOSTS,
-)
-
-# APIルーター登録
 app.include_router(api_router, prefix="/api/v1")
 
-# ヘルスチェック
 @app.get("/health")
 async def health_check():
-    """ヘルスチェックエンドポイント"""
     return {"status": "healthy"}
 ```
 
-### Pydantic設定管理
+### 設定管理
 
 ```python
 # app/core/config.py
 from pydantic_settings import BaseSettings
-from pydantic import field_validator, PostgresDsn
-from typing import List, Optional, Any
-import secrets
 
 class Settings(BaseSettings):
-    """アプリケーション設定"""
-
-    # 基本設定
-    PROJECT_NAME: str = "AI Code Reviewer"
-    VERSION: str = "1.0.0"
-    ENVIRONMENT: str = "development"  # development, staging, production
-
     # セキュリティ
-    SECRET_KEY: str = secrets.token_urlsafe(32)
-    ALGORITHM: str = "HS256"
+    SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # 1時間
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 1週間
 
     # データベース
-    POSTGRES_USER: str
-    POSTGRES_PASSWORD: str
-    POSTGRES_HOST: str
-    POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str
-    DATABASE_URL: Optional[PostgresDsn] = None
+    DATABASE_URL: str
 
-    @field_validator("DATABASE_URL", mode="before")
-    def assemble_db_connection(cls, v: Optional[str], values: dict[str, Any]) -> Any:
-        if isinstance(v, str):
-            return v
-        return PostgresDsn.build(
-            scheme="postgresql+asyncpg",
-            username=values.data.get("POSTGRES_USER"),
-            password=values.data.get("POSTGRES_PASSWORD"),
-            host=values.data.get("POSTGRES_HOST"),
-            port=values.data.get("POSTGRES_PORT"),
-            path=f"{values.data.get('POSTGRES_DB') or ''}",
-        )
-
-    # CORS設定
-    BACKEND_CORS_ORIGINS: List[str] = [
-        "http://localhost:3000",
-        "https://localhost:3000",
-    ]
-
-    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1"]
-
-    # Google Cloud設定
+    # Google Cloud
     GCP_PROJECT_ID: str
-    GCP_LOCATION: str = "asia-northeast1"
     GCP_KMS_KEYRING: str = "api-keys"
     GCP_KMS_KEY: str = "openai-api-key"
 
-    # OpenAI設定
-    OPENAI_API_TIMEOUT: int = 30
-    OPENAI_MAX_TOKENS: int = 2000
-
-    # レート制限
-    RATE_LIMIT_PER_MINUTE: int = 10
-
     class Config:
         env_file = ".env"
-        case_sensitive = True
 
 settings = Settings()
 ```
 
-### SQLAlchemy 2.0 + AsyncIO
+### データベース設定
 
 ```python
 # app/core/database.py
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.orm import declarative_base
-from typing import AsyncGenerator
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 
-from app.core.config import settings
-
-# 非同期エンジン作成
-engine = create_async_engine(
-    str(settings.DATABASE_URL),
-    echo=settings.ENVIRONMENT == "development",  # 開発環境でSQLログ出力
-    pool_pre_ping=True,  # 接続の健全性チェック
-    pool_size=10,  # 接続プール最大サイズ
-    max_overflow=20,  # オーバーフロー時の追加接続数
-)
-
-# セッションファクトリー
-AsyncSessionLocal = async_sessionmaker(
-    engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-)
-
-# ベースクラス
+engine = create_async_engine(settings.DATABASE_URL)
+AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 Base = declarative_base()
 
-# 依存性注入用
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """データベースセッション取得"""
-    async with AsyncSessionLocal() as session:
-        try:
-            yield session
-        finally:
-            await session.close()
-```
-
-### モデル定義
-
-```python
 # app/models/user.py
-from sqlalchemy import Column, String, DateTime, Boolean, Text
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.sql import func
-import uuid
-
-from app.core.database import Base
-
 class User(Base):
-    """ユーザーモデル"""
     __tablename__ = "users"
 
-    # 主キー
-    id = Column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-        index=True
-    )
-
-    # ユーザー情報
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    name = Column(String(255), nullable=True)
-    image = Column(Text, nullable=True)
-
-    # APIキー（暗号化済み）
-    openai_api_key_encrypted = Column(Text, nullable=True)
-
-    # タイムスタンプ
-    created_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False
-    )
-    updated_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False
-    )
-    deleted_at = Column(DateTime(timezone=True), nullable=True)
-
-    # ソフトデリートフラグ
-    is_deleted = Column(Boolean, default=False, nullable=False)
+    id = Column(UUID, primary_key=True, default=uuid.uuid4)
+    email = Column(String(255), unique=True, nullable=False)
+    name = Column(String(255))
+    openai_api_key_encrypted = Column(Text)
+    created_at = Column(DateTime, server_default=func.now())
 ```
 
 ### APIルーター実装
@@ -1618,12 +1051,12 @@ async def create_code_review(
     """
     コードレビュー実行エンドポイント
 
-    - ゲスト: TinySwallowのみ、最大10,000文字
-    - ログイン: TinySwallow/GPT-4o選択可、最大50,000文字
+    - ゲスト: TinySwallowのみ、最大1,000文字
+    - ログイン: TinySwallow/GPT-4o選択可、最大20,000文字
     """
 
     # 文字数制限チェック
-    max_length = 50000 if current_user else 10000
+    max_length = 20000 if current_user else 1000
     if len(request.code) > max_length:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -2642,94 +2075,35 @@ on:
   push:
     branches: [main]
 
-env:
-  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  GCP_REGION: asia-northeast1
-
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-
-      - name: Run Backend Tests
-        run: |
-          cd apps/backend
-          pip install -r requirements-test.txt
-          pytest --cov=app --cov-fail-under=80
-
-      - name: Run E2E Smoke Tests
-        run: |
-          cd apps/frontend
-          pnpm install
-          pnpm test:e2e:smoke
+      - run: pytest --cov=app --cov-fail-under=80
+      - run: pnpm test:e2e:smoke
 
   deploy:
     needs: test
-    runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Auth to GCP
-        uses: google-github-actions/auth@v1
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Setup Cloud SDK
-        uses: google-github-actions/setup-gcloud@v1
-
-      - name: Build and Push Backend
-        run: |
-          cd apps/backend
-          gcloud builds submit --tag gcr.io/$GCP_PROJECT_ID/backend:$GITHUB_SHA
-
-      - name: Build and Push Frontend
-        run: |
-          cd apps/frontend
-          gcloud builds submit --tag gcr.io/$GCP_PROJECT_ID/frontend:$GITHUB_SHA
-
-      - name: Deploy Backend
+      - name: Deploy to Cloud Run
         run: |
           gcloud run deploy backend \
-            --image gcr.io/$GCP_PROJECT_ID/backend:$GITHUB_SHA \
-            --region $GCP_REGION \
-            --platform managed
-
-      - name: Deploy Frontend
-        run: |
-          gcloud run deploy frontend \
-            --image gcr.io/$GCP_PROJECT_ID/frontend:$GITHUB_SHA \
-            --region $GCP_REGION \
-            --platform managed
+            --image gcr.io/$PROJECT_ID/backend:$GITHUB_SHA \
+            --region asia-northeast1
 ```
 
 ---
 
 ## 📝 まとめ
 
-この実装ガイドは、MVPとして必要最小限の機能を確実に実装するための指針です。
-
 ### 重要ポイント
+- **シンプルさを優先** - MVP段階では複雑な実装は避ける
+- **仕様書に忠実** - 文字数制限は1,000文字/20,000文字で統一
+- **セキュリティ重視** - JWT認証、KMS暗号化を確実に実装
 
-1. **シンプルさを優先** - 複雑な実装は避ける
-2. **仕様書に忠実** - 勝手な機能追加はしない
-3. **セキュリティ重視** - APIキー暗号化、JWT認証は確実に
-4. **段階的実装** - まず動くものを作り、その後改善
-5. **テスト重視** - バックエンドUnit 80%以上、Smoke E2E必須
-
-### 次のステップ
-
-1. 開発環境のセットアップ
-2. タスクの細分化（tasks/current.md）
-3. 各モジュールの順次実装
-4. テスト作成と実行
-5. デプロイとモニタリング
-
-このガイドを基に、着実にMVPを完成させましょう。
+### 技術スタック
+- **Frontend**: Next.js 14, MUI v5, Monaco Editor
+- **Backend**: FastAPI, SQLAlchemy 2.0, Alembic
+- **Infra**: GCP Cloud Run, Cloud SQL, KMS, Terraform

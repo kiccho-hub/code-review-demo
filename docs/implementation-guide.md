@@ -174,28 +174,24 @@ ruff format       # フォーマット
 ### 公開ページ（未認証でアクセス可能）
 
 ```
-/                     # ホーム（コードレビュー実行）
+/new                 # 新規コードレビューページ（メイン）
 /login               # ログインページ
 ```
 
 ### 認証必須ページ
 
 ```
-/settings            # 設定ページ
-├── /api-key         # APIキー管理
-├── /coding-rules    # コーディングルール管理
-└── /profile         # プロフィール
-
-/history             # 履歴一覧・検索ページ
-/history/[id]        # 履歴詳細（セッション復元）
+/settings            # 設定ページ（APIキー管理、プロフィール）
+/settings/coding-rules  # コーディングルール管理ページ
+/reviews             # レビュー履歴一覧ページ
+/reviews/[id]        # 過去のレビューセッション詳細ページ
 ```
 
 ### ページ構成の根拠
 
-1. **メイン機能は/に集約**: コードレビューはSPAとして単一ページで完結
-2. **設定は専用ページ**: APIキー、コーディングルールなど機密性の高い設定は別ページ
-3. **履歴は別ページ**: 検索・フィルタリングUIが複雑なため分離
-4. **モーダルではなくページ**: セキュリティとUXの観点から重要な設定は専用ページ
+1. **メイン機能は/newに配置**: 新規レビューと過去のレビューを明確に区別
+2. **設定はAPIキー/プロフィールとコーディングルールを分離**: コーディングルールは複雑なCRUD操作が必要なため別ページ
+3. **履歴は/reviewsに統一**: レビュー関連のページを論理的にグループ化
 
 ---
 
@@ -220,19 +216,26 @@ apps/frontend/
 ├── app/              # App Router
 │   ├── (auth)/      # 認証グループ
 │   │   └── login/   # ログインページ
+│   ├── new/         # 新規レビューページ
+│   │   └── page.tsx # メインのコードレビュー実行画面
 │   ├── settings/    # 設定ページグループ
-│   │   ├── page.tsx         # 設定トップ
-│   │   ├── api-key/         # APIキー管理
-│   │   ├── coding-rules/    # コーディングルール
-│   │   └── profile/         # プロフィール
-│   ├── history/     # 履歴ページ
+│   │   ├── page.tsx         # 設定トップ（APIキー、プロフィール）
+│   │   └── coding-rules/    # コーディングルール管理
+│   │       └── page.tsx
+│   ├── reviews/     # レビュー履歴ページグループ
 │   │   ├── page.tsx         # 履歴一覧
 │   │   └── [id]/            # 履歴詳細
+│   │       └── page.tsx
 │   ├── api/         # API Routes
-│   └── page.tsx     # メインページ（コードレビュー）
+│   └── page.tsx     # ルートページ（/newへリダイレクト）
 ├── components/
 │   ├── ui/          # 基本UI
 │   └── features/    # 機能別コンポーネント
+│       ├── settings/        # 設定関連コンポーネント
+│       │   ├── ApiKeySection.tsx      # APIキー設定セクション
+│       │   └── ProfileSection.tsx     # プロフィール設定セクション
+│       └── coding-rules/    # コーディングルール関連
+│           └── CodingRulesManager.tsx # ルール管理コンポーネント
 ├── lib/             # ユーティリティ
 └── styles/          # スタイル設定
 ```
@@ -268,8 +271,15 @@ const nextConfig = {
 ```
 
 ```typescript
-// app/page.tsx - Server Component
-export default async function HomePage() {
+// app/page.tsx - ルートページ（リダイレクト）
+import { redirect } from 'next/navigation';
+
+export default function RootPage() {
+  redirect('/new');
+}
+
+// app/new/page.tsx - 新規レビューページ（Server Component）
+export default async function NewReviewPage() {
   return (
     <main>
       <Suspense fallback={<div>読み込み中...</div>}>
@@ -2332,7 +2342,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('認証フロー @smoke', () => {
   test('Google OAuth ログイン', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/new');
 
     // ログインボタンクリック
     await page.click('button:has-text("ログイン")');
@@ -2341,7 +2351,7 @@ test.describe('認証フロー @smoke', () => {
     await page.waitForURL(/accounts.google.com/);
 
     // 認証後のリダイレクト
-    await page.waitForURL('/');
+    await page.waitForURL('/new');
 
     // ログイン状態の確認
     await expect(page.locator('[data-testid="user-menu"]')).toBeVisible();
@@ -2399,6 +2409,8 @@ jobs:
 - **Infra**: GCP Cloud Run, Cloud SQL, KMS, Terraform
 
 ### ページ構成
-- `/` - メインページ（コードレビュー）
-- `/settings/*` - 設定ページ群（APIキー、コーディングルール）
-- `/history/*` - 履歴管理ページ
+- `/new` - 新規コードレビューページ（メイン）
+- `/settings` - 設定ページ（APIキー、プロフィール）
+- `/settings/coding-rules` - コーディングルール管理ページ
+- `/reviews` - レビュー履歴一覧ページ
+- `/reviews/[id]` - 過去のレビューセッション詳細ページ

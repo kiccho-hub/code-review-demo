@@ -102,20 +102,24 @@
 
 ---
 
-### 主要テーブルの詳細カラム
+### テーブルの詳細カラム
 
 #### usersテーブル
 
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
-| `email` | VARCHAR | NOT NULL, UK | ユーザーのメールアドレス（一意） |
-| `name` | VARCHAR | NULL | ユーザー名 |
+| `email` | VARCHAR(255) | NOT NULL, UK | ユーザーのメールアドレス（一意） |
+| `name` | VARCHAR(255) | NULL | ユーザー名 |
 | `image` | TEXT | NULL | プロフィール画像URL |
 | `openai_api_key_encrypted` | TEXT | NULL | Google Cloud KMSで暗号化されたOpenAI APIキー（Base64エンコード） |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
+
+**制約**:
+- `email`は有効なメールアドレス形式（CHECK制約）
+- `email`はシステム全体で一意（UNIQUE制約）
 
 **セキュリティ**:
 - APIキー暗号化方式: Google Cloud KMS (対称暗号)
@@ -130,13 +134,42 @@
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
-| `user_id` | UUID | FK, NOT NULL | ユーザーID |
-| `coding_rule_id` | UUID | FK, NULL | 適用したコーディングルールID |
-| `title` | VARCHAR | NULL | セッションタイトル |
-| `language` | VARCHAR | NULL | プログラミング言語 |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `user_id` | UUID | FK, NOT NULL | ユーザーID（usersテーブルへの外部キー） |
+| `coding_rule_id` | UUID | FK, NULL | 適用したコーディングルールID（coding_rulesテーブルへの外部キー） |
+| `title` | VARCHAR(500) | NULL | セッションタイトル（コードの最初の行から自動生成） |
+| `language` | VARCHAR(50) | NULL | プログラミング言語（例: 'python', 'javascript', 'java'） |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
+
+**制約**:
+- `user_id`はusersテーブルに存在する必要がある（FK制約）
+- `coding_rule_id`はcoding_rulesテーブルに存在するか、NULLである必要がある（FK制約）
+- ユーザー削除時はCASCADE削除
+- コーディングルール削除時はSET NULL
+
+---
+
+#### messagesテーブル
+
+| カラム名 | データ型 | NULL可否 | 説明 |
+|---------|---------|---------|------|
+| `id` | UUID | PK | 主キー |
+| `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID（chat_sessionsテーブルへの外部キー） |
+| `role` | VARCHAR(20) | NOT NULL | メッセージの役割（'user' または 'assistant'） |
+| `content` | TEXT | NOT NULL | メッセージ内容（コードまたはレビュー、最大20,000文字） |
+| `model_name` | VARCHAR(50) | NULL | 使用したLLMモデル（'tinyswallow' または 'gpt-4o'） |
+| `tokens_used` | INTEGER | NULL | 使用したトークン数（GPT-4oの場合のみ記録） |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
+| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
+
+**制約**:
+- `chat_session_id`はchat_sessionsテーブルに存在する必要がある（FK制約）
+- `role`は'user'または'assistant'のみ許可（CHECK制約）
+- `model_name`は'tinyswallow'または'gpt-4o'のみ許可（CHECK制約）
+- `tokens_used`は0以上の値のみ許可（CHECK制約）
+- セッション削除時はCASCADE削除
 
 ---
 
@@ -145,13 +178,19 @@
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
-| `user_id` | UUID | FK, NOT NULL | ユーザーID |
-| `rule_name` | VARCHAR | NOT NULL | ルール名（例: "Pythonバックエンド用", "React TypeScript規約"） |
-| `rule_content` | TEXT | NOT NULL | コーディングルールの詳細内容 |
-| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | アクティブ/非アクティブ |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `user_id` | UUID | FK, NOT NULL | ユーザーID（usersテーブルへの外部キー） |
+| `rule_name` | VARCHAR(255) | NOT NULL | ルール名（例: "Pythonバックエンド用", "React TypeScript規約"） |
+| `rule_content` | TEXT | NOT NULL | コーディングルールの詳細内容（最大10,000文字） |
+| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | アクティブ/非アクティブフラグ |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
+
+**制約**:
+- `user_id`はusersテーブルに存在する必要がある（FK制約）
+- `rule_name`はユーザーごとに一意（UNIQUE制約: user_id + rule_name）
+- `rule_content`は最大10,000文字まで（CHECK制約）
+- ユーザー削除時はCASCADE削除
 
 ---
 

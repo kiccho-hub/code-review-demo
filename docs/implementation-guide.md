@@ -4,9 +4,12 @@
 
 - [概要](#概要)
 - [開発原則](#開発原則)
+- [コード品質管理](#コード品質管理)
+- [ページ構成](#ページ構成)
 - [モノレポディレクトリ構成](#モノレポディレクトリ構成)
 - [フロントエンド開発](#フロントエンド開発)
 - [バックエンド開発](#バックエンド開発)
+- [セキュリティライブラリ](#セキュリティライブラリ)
 - [データベース開発](#データベース開発)
 - [インフラストラクチャ](#インフラストラクチャ)
 - [認証・セキュリティ実装](#認証セキュリティ実装)
@@ -53,6 +56,149 @@ class CodeReviewRequest(BaseModel):
 
 ---
 
+## 🔍 コード品質管理
+
+### JavaScript/TypeScript（Biome推奨）
+
+2025年現在、**Biome**がESLint+Prettierの統合代替として推奨されています。Rustベースで25倍高速。
+
+```json
+// biome.json
+{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "files": {
+    "ignore": ["**/node_modules", "**/.next", "**/dist"]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "error"
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "error"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "trailingCommas": "es5"
+    }
+  }
+}
+```
+
+```json
+// package.json
+{
+  "scripts": {
+    "lint": "biome check --write",
+    "format": "biome format --write",
+    "check": "biome check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4"
+  }
+}
+```
+
+### Python（Ruff推奨）
+
+**Ruff**はBlack+isort+flake8を統合した高速リンター/フォーマッター。
+
+```toml
+# pyproject.toml
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "S",   # flake8-bandit (security)
+  "UP",  # pyupgrade
+]
+ignore = ["E501"]  # line too long
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+```
+
+```bash
+# インストール
+pip install ruff
+
+# 使用方法
+ruff check --fix  # リント＋自動修正
+ruff format       # フォーマット
+```
+
+### VSCode設定
+
+```json
+// .vscode/settings.json
+{
+  "editor.defaultFormatter": "biomejs.biome",
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff"
+  },
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "quickfix.biome": "explicit",
+    "source.organizeImports": "explicit"
+  },
+  "biome.enabled": true,
+  "ruff.enable": true
+}
+```
+
+---
+
+## 📄 ページ構成
+
+機能仕様書に基づく適切なページ分割：
+
+### 公開ページ（未認証でアクセス可能）
+
+```
+/                     # ホーム（コードレビュー実行）
+/login               # ログインページ
+```
+
+### 認証必須ページ
+
+```
+/settings            # 設定ページ
+├── /api-key         # APIキー管理
+├── /coding-rules    # コーディングルール管理
+└── /profile         # プロフィール
+
+/history             # 履歴一覧・検索ページ
+/history/[id]        # 履歴詳細（セッション復元）
+```
+
+### ページ構成の根拠
+
+1. **メイン機能は/に集約**: コードレビューはSPAとして単一ページで完結
+2. **設定は専用ページ**: APIキー、コーディングルールなど機密性の高い設定は別ページ
+3. **履歴は別ページ**: 検索・フィルタリングUIが複雑なため分離
+4. **モーダルではなくページ**: セキュリティとUXの観点から重要な設定は専用ページ
+
+---
+
 ## 📁 モノレポディレクトリ構成
 
 ```
@@ -72,17 +218,23 @@ code-review-demo/
 ```
 apps/frontend/
 ├── app/              # App Router
-│   ├── (auth)/      # 認証ページ
+│   ├── (auth)/      # 認証グループ
+│   │   └── login/   # ログインページ
+│   ├── settings/    # 設定ページグループ
+│   │   ├── page.tsx         # 設定トップ
+│   │   ├── api-key/         # APIキー管理
+│   │   ├── coding-rules/    # コーディングルール
+│   │   └── profile/         # プロフィール
+│   ├── history/     # 履歴ページ
+│   │   ├── page.tsx         # 履歴一覧
+│   │   └── [id]/            # 履歴詳細
 │   ├── api/         # API Routes
-│   └── page.tsx
+│   └── page.tsx     # メインページ（コードレビュー）
 ├── components/
 │   ├── ui/          # 基本UI
-│   └── features/    # 機能別
+│   └── features/    # 機能別コンポーネント
 ├── lib/             # ユーティリティ
-├── styles/
-│   ├── theme/       # MUIテーマ
-│   └── styled/      # Styled Components
-└── next.config.js
+└── styles/          # スタイル設定
 ```
 
 ### バックエンド構成
@@ -946,6 +1098,142 @@ export { handler as GET, handler as POST };
 ```
 
 ---
+
+## 🛡️ セキュリティライブラリ
+
+### フロントエンド（Next.js 14）
+
+```json
+// package.json
+{
+  "dependencies": {
+    // XSS対策
+    "dompurify": "^3.1.7",
+    "isomorphic-dompurify": "^2.16.0",
+
+    // CSRF対策
+    "@edge-csrf/nextjs": "^2.4.1",
+
+    // バリデーション
+    "zod": "^3.23.8",
+    "@hookform/resolvers": "^3.9.1",
+
+    // 認証
+    "next-auth": "^4.24.10",
+    "jose": "^5.9.6",
+
+    // セキュリティヘッダー
+    "next-secure-headers": "^2.2.0"
+  }
+}
+```
+
+#### XSS防止実装
+
+```typescript
+// lib/security/xss.ts
+import DOMPurify from 'isomorphic-dompurify';
+
+export const sanitizeHTML = (dirty: string): string => {
+  return DOMPurify.sanitize(dirty, {
+    ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'code', 'pre'],
+    ALLOWED_ATTR: ['class'],
+  });
+};
+```
+
+#### CSRF対策実装
+
+```typescript
+// middleware.ts
+import { NextResponse } from 'next/server';
+import { createCsrfMiddleware } from '@edge-csrf/nextjs';
+
+const csrfMiddleware = createCsrfMiddleware({
+  secret: process.env.CSRF_SECRET!,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: 'strict',
+  },
+});
+
+export async function middleware(request: Request) {
+  const response = NextResponse.next();
+
+  // CSRF保護
+  await csrfMiddleware(request, response);
+
+  // セキュリティヘッダー
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  return response;
+}
+
+export const config = {
+  matcher: ['/api/:path*', '/settings/:path*'],
+};
+```
+
+### バックエンド（FastAPI）
+
+```txt
+# requirements.txt
+
+# セキュリティ
+passlib[bcrypt]==1.7.4      # パスワードハッシュ
+python-jose[cryptography]==3.3.0  # JWT
+pwdlib==0.2.1               # パスワード強度検証
+
+# 検証
+pydantic[email]==2.10.3
+email-validator==2.2.0
+
+# 認証・暗号化
+cryptography==43.0.3
+google-cloud-kms==2.25.0
+
+# レート制限
+slowapi==0.1.9
+```
+
+#### 入力検証の実装
+
+```python
+# app/core/validators.py
+from pydantic import BaseModel, Field, validator
+import re
+
+class SecureCodeReviewRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=20000)
+    model_name: str = Field(..., regex="^(tinyswallow|gpt-4o)$")
+
+    @validator('code')
+    def sanitize_code(cls, v):
+        # 制御文字を除去
+        return re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '', v)
+```
+
+#### レート制限実装
+
+```python
+# app/core/rate_limit.py
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=["200 per day", "50 per hour"]
+)
+
+# 使用例
+@app.post("/api/v1/review")
+@limiter.limit("10 per minute")
+async def create_review(request: Request):
+    pass
+```
 
 ## 🔧 バックエンド開発
 
@@ -2101,9 +2389,16 @@ jobs:
 ### 重要ポイント
 - **シンプルさを優先** - MVP段階では複雑な実装は避ける
 - **仕様書に忠実** - 文字数制限は1,000文字/20,000文字で統一
-- **セキュリティ重視** - JWT認証、KMS暗号化を確実に実装
+- **セキュリティライブラリ活用** - 自作せずDOMPurify、@edge-csrf、Zod等を使用
+- **コード品質** - Biome（JS/TS）、Ruff（Python）で自動化
 
 ### 技術スタック
-- **Frontend**: Next.js 14, MUI v5, Monaco Editor
-- **Backend**: FastAPI, SQLAlchemy 2.0, Alembic
+- **Frontend**: Next.js 14, MUI v5, Monaco Editor, Biome
+- **Backend**: FastAPI, SQLAlchemy 2.0, Alembic, Ruff
+- **Security**: DOMPurify, @edge-csrf/nextjs, Zod, passlib, slowapi
 - **Infra**: GCP Cloud Run, Cloud SQL, KMS, Terraform
+
+### ページ構成
+- `/` - メインページ（コードレビュー）
+- `/settings/*` - 設定ページ群（APIキー、コーディングルール）
+- `/history/*` - 履歴管理ページ

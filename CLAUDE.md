@@ -23,6 +23,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - TinySwallow-1.5BはWebAssembly経由でブラウザ内実行
   - GPT-4oはバックエンドプロキシ経由でアクセス（フロントエンドから直接呼び出さない）
 
+### ページ構成
+- `/new` - 新規コードレビューページ（メイン）
+- `/reviews` - レビュー履歴一覧ページ
+- `/reviews/[id]` - 過去のレビューセッション詳細ページ
+- `/login` - ログインページ
+- `/settings` - 設定ページ（APIキー、プロフィール）
+- `/settings/coding-rules` - コーディングルール管理ページ
+
 ### バックエンド（FastAPI）
 - **フレームワーク**: FastAPI 0.104+
 - **ORM**: SQLAlchemy 2.0+
@@ -199,7 +207,41 @@ LLMは以下の観点でコードをレビュー:
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
 - [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、パフォーマンステスト
+- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング）
 - [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
+
+## 📚 実装ガイド参照システム
+
+実装時は以下のキーワードで`implementation-guide.md`の該当セクションを素早く検索してください：
+
+### フロントエンド実装
+- **ページ構成**: `## 📄 ページ構成` （line: 170）
+- **コンポーネント実装**: `// components/ui/Button` （line: 937）
+- **エラーハンドリング**: `// hooks/useErrorHandler` （line: 410）
+- **XSS対策**: `// lib/security/sanitize` （line: 798）
+- **CSRF対策**: `// middleware.ts` （line: 1148）
+- **フォームバリデーション**: `// components/features/ApiKeyForm` （line: 666）
+- **Monaco Editor**: `// components/features/CodeEditor` （line: 972）
+- **NextAuth認証**: `// app/api/auth/[...nextauth]` （line: 1037）
+
+### バックエンド実装
+- **FastAPI基本**: `# app/main.py` （line: 1243）
+- **APIルーター**: `# app/api/v1/reviews/router` （line: 1315）
+- **サービス層**: `# app/services/review_service` （line: 1395）
+- **JWT認証**: `# app/core/security` （line: 1988）
+- **KMS暗号化**: `# app/services/kms_service` （line: 2072）
+- **レート制限**: `# app/core/rate_limiter` （line: 2160）
+- **バリデーション**: `# app/core/validators` （line: 1205）
+
+### コード品質・フォーマット
+- **Biome設定（JS/TS）**: `// biome.json` （line: 66）
+- **Ruff設定（Python）**: `# pyproject.toml` （line: 117）
+- **VSCode設定**: `// .vscode/settings.json` （line: 152）
+
+### インフラ・デプロイ
+- **Docker構成**: `# docker-compose.yml` （line: 1718）
+- **Terraform設定**: `# infrastructure/terraform` （line: 1823）
+- **CI/CD**: `# .github/workflows/deploy.yml` （line: 2359）
 
 ### ⚠️ 仕様書メンテナンスの重要原則
 
@@ -215,6 +257,67 @@ LLMは以下の観点でコードをレビュー:
 - セッション戦略: JWT専用（データベースセッションなし）
 - APIキー管理: Google Cloud KMS暗号化、バックエンドプロキシ
 - 機能ID: README.mdと機能仕様書で統一（例: コーディングルール管理 = FR-014）
+
+## 🎨 コードスタイル・フォーマット要件
+
+### TypeScript/JavaScript（フロントエンド）
+
+**必須要件**:
+- **フォーマッター**: Biome（ESLint + Prettierの代替）
+- **関数定義**: アロー関数を使用 `const functionName = () => {}`
+- **インデント**: スペース2つ
+- **クォート**: シングルクォート
+- **セミコロン**: あり
+- **保存時自動フォーマット**: 必須
+
+```typescript
+// 正しい例
+const handleReview = async (code: string): Promise<ReviewResponse> => {
+  if (!code || code.length > MAX_LENGTH) {
+    throw new Error('Invalid code length');
+  }
+  return await reviewService.execute(code);
+};
+```
+
+### Python（バックエンド）
+
+**必須要件**:
+- **フォーマッター**: Ruff（Black + isort + flake8の代替）
+- **行長**: 88文字
+- **クォート**: ダブルクォート
+- **インデント**: スペース4つ
+- **保存時自動フォーマット**: 必須
+
+```python
+# 正しい例
+async def create_code_review(
+    request: CodeReviewRequest,
+    db: AsyncSession = Depends(get_db),
+) -> CodeReviewResponse:
+    """コードレビュー実行"""
+    if len(request.code) > MAX_LENGTH:
+        raise HTTPException(
+            status_code=400, detail="Code exceeds maximum length"
+        )
+    return await review_service.execute(request)
+```
+
+### VSCode設定（推奨）
+
+開発時は以下の設定を使用してください：
+
+```json
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "biomejs.biome",
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff"
+  }
+}
+```
+
+**重要**: コードを保存する際は必ずフォーマッターが適用された状態で保存すること。
 
 ## 開発フロー方針
 

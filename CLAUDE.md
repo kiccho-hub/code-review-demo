@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
 **現在の開発状態**: 設計・仕様策定フェーズ（実装コード未作成）
-- ✅ 完成: README、機能仕様、DB仕様、セキュリティ仕様、デザイン仕様、インフラ仕様
+- ✅ 完成: README、機能仕様、DB仕様、セキュリティ仕様、デザイン仕様、インフラ仕様、テスト仕様
 - ⏳ 未実装: フロントエンド、バックエンド、Terraformコード
 
 ## アーキテクチャ
@@ -198,6 +198,7 @@ LLMは以下の観点でコードをレビュー:
 - [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
+- [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、パフォーマンステスト
 - [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
 
 ### ⚠️ 仕様書メンテナンスの重要原則

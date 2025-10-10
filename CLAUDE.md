@@ -162,6 +162,39 @@ ELSE IF ログイン状態 AND APIキー登録済み:
     モデル = ユーザー選択（TinySwallow / GPT-4o選択可能）
 ```
 
+### 6. 処理フローアーキテクチャ
+
+**6つの処理パターン**（ユーザー状態 × ネットワーク状態 × モデル選択）:
+| # | ユーザー | ネットワーク | モデル | DB保存 | ローカル保存 |
+|---|----------|------------|--------|--------|-------------|
+| 1 | ゲスト | オンライン | TinySwallow | ❌ | SessionStorage |
+| 2 | ゲスト | オフライン | TinySwallow | ❌ | SessionStorage |
+| 3 | ログイン | オンライン | TinySwallow | ✅ 非同期 | IndexedDB |
+| 4 | ログイン | オンライン | GPT-4o | ✅ 同期 | IndexedDB |
+| 5 | ログイン | オフライン | TinySwallow | ❌ | IndexedDB |
+| 6 | ログイン | オフライン | GPT-4o | 利用不可 | － |
+
+**ストレージ戦略**:
+- **SessionStorage（ゲスト用）**: プライバシー重視、ブラウザ終了で自動削除
+- **IndexedDB（ログイン用）**: 永続化、大容量、構造化データ対応
+
+### 7. プロンプトインジェクション対策
+
+**多層防御アプローチ**（MVP版ではL1〜L3を実装、L4はスコープアウト）:
+
+**L1: プロンプト堅牢化**
+- デリミタ使用（`###`、`"""`）で命令とデータを分離
+- システム指示を最上位に配置、絶対的ルールの明記
+
+**L2: 入力検証とフィルタリング**
+- 包括的な攻撃パターン検出（11カテゴリ、詳細は`security-prompt-injection-patterns.md`）
+- 重大度別処理: CRITICAL（即ブロック）、HIGH（デコード後再検証）、MEDIUM（警告・ログ）
+
+**L3: アーキテクチャレベルの制御**
+- バックエンド側での二重検証（フロントエンド検証の回避対策）
+- 最小権限の原則（コード実行、外部API呼び出し、DB/ファイルアクセスすべて禁止）
+- 出力フィルタリング（システムプロンプト漏洩検出、機密情報マスク）
+
 ## データベースマイグレーション
 
 ```bash
@@ -218,8 +251,10 @@ LLMは以下の観点でコードをレビュー:
 **実装前に必読**:
 - [README.md](README.md) - 概要、技術スタック、価値提案
 - [docs/feature-spec.md](docs/feature-spec.md) - 機能要件、UIフロー
+- [docs/processing-flow-spec.md](docs/processing-flow-spec.md) - データフロー、ストレージ戦略、6パターンの処理詳細
 - [docs/database-spec.md](docs/database-spec.md) - スキーマ、ER図、制約
-- [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル
+- [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル、プロンプトインジェクション対策
+- [docs/security-prompt-injection-patterns.md](docs/security-prompt-injection-patterns.md) - 包括的な攻撃パターンリスト
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
 - [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、パフォーマンステスト

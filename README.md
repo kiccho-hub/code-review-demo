@@ -11,6 +11,7 @@
 
 ## 📚 関連ドキュメント
 - [機能仕様書](docs/feature-spec.md) - 機能要件、ユーザー状態別機能、状態遷移
+- [処理フロー仕様書](docs/processing-flow-spec.md) - データフロー、ストレージ戦略、6パターンの処理詳細
 - [デザイン仕様書](docs/design-spec.md) - UI/UXデザイン、カラーパレット、コンポーネント設計
 - [データベース仕様書](docs/database-spec.md) - テーブル設計、ER図、インデックス戦略
 - [セキュリティ仕様書](docs/security-spec.md) - 認証、認可、入力サニタイズ、セキュリティ対策

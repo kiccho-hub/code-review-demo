@@ -24,9 +24,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - GPT-4oはバックエンドプロキシ経由でアクセス（フロントエンドから直接呼び出さない）
 
 ### ページ構成
+
+#### メインページ
 - `/new` - 新規コードレビューページ（メイン）
-- `/reviews` - レビュー履歴一覧ページ
-- `/reviews/[id]` - 過去のレビューセッション詳細ページ
+- `/history/[id]` - 過去のレビュー詳細ページ
+  - **重要**: `/new`と`/history/[id]`は同じUIを使用（履歴があるかないかの違いのみ）
+
+#### 履歴管理
+- `/history` - 履歴一覧ページ
+  - 最新の履歴から20個ずつ表示
+  - ページネーションで過去の履歴を確認可能
+
+#### サイドバー（Claude.aiスタイル）
+- 開閉可能な左サイドバー
+  - 履歴の上位10件を表示
+  - プロフィールページへのリンク
+  - ログイン状態でのみ表示
+
+#### その他のページ
 - `/login` - ログインページ
 - `/settings` - 設定ページ（APIキー、プロフィール）
 - `/settings/coding-rules` - コーディングルール管理ページ
@@ -104,6 +119,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **主要テーブル**:
 - `users`: email（UK）、name、image、openai_api_key_encrypted
 - `chat_sessions`: user_id（FK）、coding_rule_id（FK、NULL可）、title、language
+  - **生成タイミング**: `/new`ページでユーザーが入力し、アプリがレスポンスを返した時に自動生成
 - `messages`: chat_session_id（FK）、role（user/assistant）、content、model_name、tokens_used
 - `coding_rules`: user_id（FK）、rule_name、rule_content、is_active
 

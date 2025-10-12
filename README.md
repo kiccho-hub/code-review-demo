@@ -16,7 +16,7 @@
 - [データベース仕様書](docs/database-spec.md) - テーブル設計、ER図、インデックス戦略
 - [セキュリティ仕様書](docs/security-spec.md) - 認証、認可、入力サニタイズ、セキュリティ対策
 - [インフラ仕様書](docs/infra-spec.md) - GCP構成、Terraform、コスト試算
-- [テスト仕様書](docs/test-spec.md) - テスト戦略、Playwright、パフォーマンステスト
+- [テスト仕様書](docs/test-spec.md) - テスト戦略、Playwright、E2Eテスト
 - [実装ガイド](docs/implementation-guide.md) - 実装ガイド、コード例、セキュリティライブラリ
 
 ## 📋 目次

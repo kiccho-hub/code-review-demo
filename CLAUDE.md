@@ -285,9 +285,11 @@ LLMは以下の観点でコードをレビュー:
 - **バリデーション**: `# app/core/validators` （line: 1205）
 
 ### コード品質・フォーマット
-- **Biome設定（JS/TS）**: `// biome.json` （line: 66）
-- **Ruff設定（Python）**: `# pyproject.toml` （line: 117）
-- **VSCode設定**: `// .vscode/settings.json` （line: 152）
+- **Biome設定（JS/TS）**: `// biome.json` （line: 66-95）
+- **Biome package.json**: `// package.json scripts` （line: 99-109）
+- **Ruff設定（Python）**: `# pyproject.toml` （line: 117-138）
+- **Ruff使用方法**: `# インストールと使用方法` （line: 140-147）
+- **VSCode設定**: `// .vscode/settings.json` （line: 149-166）
 
 ### インフラ・デプロイ
 - **Docker構成**: `# docker-compose.yml` （line: 1718）

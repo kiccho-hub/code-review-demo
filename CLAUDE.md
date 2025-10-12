@@ -257,7 +257,7 @@ LLMは以下の観点でコードをレビュー:
 - [docs/security-prompt-injection-patterns.md](docs/security-prompt-injection-patterns.md) - 包括的な攻撃パターンリスト
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
-- [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、パフォーマンステスト
+- [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、E2Eテスト
 - [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング）
 - [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
 
@@ -609,6 +609,136 @@ alembic upgrade head
 
 ---
 
+## 🤖 開発用サブエージェント構成
+
+このプロジェクトでは、開発効率と品質を最大化するために**3つの専門サブエージェント**を使用します。
+
+### 1. implementation-agent（実装エージェント）⭐ 最優先
+
+**役割**: フロントエンド・バックエンド・インフラの一括実装
+
+**担当範囲**:
+- Next.js実装（pages, components, hooks）
+- FastAPI実装（routers, services, models）
+- Terraform（GCP設定）
+- データベースマイグレーション
+- 認証・セキュリティ実装
+
+**コード品質要件**:
+- **必須**: 生成されるコードは常にリンター/フォーマッターによって可読性の高い一貫性のあるフォーマットであること
+- **TypeScript/JavaScript**: Biomeによる自動フォーマット（インデント2、シングルクォート、セミコロンあり、アロー関数使用）
+- **Python**: Ruffによる自動フォーマット（行長88、ダブルクォート、インデント4）
+- **保存時自動フォーマット**: 必須
+
+**実行方法**:
+```bash
+/implement feature/code-review-page
+→ フロント+バック+DB+セキュリティを一括実装
+```
+
+---
+
+### 2. spec-guardian（仕様整合性守護エージェント）⭐ 重要
+
+**役割**: 実装と仕様書の整合性検証＋セキュリティ監査
+
+**チェック項目**:
+- 実装と仕様書の整合性検証
+- セキュリティ要件の実装確認（XSS、CSRF、プロンプトインジェクション対策）
+- 仕様書間の矛盾検出
+- 命名規則・コーディングスタイル確認
+- データベーススキーマと実装の一致
+- APIエンドポイントと仕様の整合性
+
+**検証対象の仕様書**:
+- ✅ feature-spec.md（機能要件）
+- ✅ database-spec.md（DB仕様）
+- ✅ security-spec.md（セキュリティ要件）
+- ✅ processing-flow-spec.md（処理フロー）
+- ✅ design-spec.md（デザイン）
+- ✅ implementation-guide.md（実装ガイド）
+
+**実行タイミング**:
+- implementation-agent完了直後（自動）
+- PR作成前
+- 仕様書更新後
+
+**出力例**:
+```
+[❌ 矛盾検出] CodeEditor.tsx:45
+  - 仕様書: 最大文字数は1,000文字（デモ版）
+  - 実装: maxLength = 500
+  - 修正提案: MAX_LENGTH = 1000に変更
+
+[✅ OK] security-spec.md vs backend/services/kms.py
+  - AES-256-GCM暗号化が正しく実装されています
+```
+
+---
+
+### 3. test-automation（テスト自動化エージェント）⭐ 必須
+
+**役割**: テストコード生成＋全テスト実行＋結果分析
+
+**担当範囲**:
+
+**テストコード生成**:
+- Vitest（フロントエンド単体テスト）
+- Playwright（E2Eテスト、@smokeタグ）
+- pytest（バックエンド単体テスト・統合テスト）
+- セキュリティテスト（プロンプトインジェクション全パターン）
+
+**テスト実行**:
+```bash
+# フロントエンド
+npm run test              # Vitest単体テスト
+npm run test:e2e          # Playwright E2E（@smoke）
+npm run test:coverage     # カバレッジレポート
+
+# バックエンド
+pytest --cov=app --cov-report=html
+pytest tests/security/test_prompt_injection.py
+```
+
+**結果分析**:
+- カバレッジレポート（目標80%以上）
+- 失敗テストの詳細分析
+- 修正提案の生成
+
+**実行タイミング**:
+- implementation-agent完了直後（自動）
+- spec-guardian検証後（自動）
+- PR作成前
+
+---
+
+### エージェント連携フロー
+
+```
+1. 仕様書確認（必須）
+   ↓
+2. implementation-agent
+   → フロント+バック+インフラを一括実装
+   → リンター/フォーマッター適用（Biome/Ruff）
+   ↓
+3. spec-guardian（自動実行）
+   → 仕様整合性チェック
+   → セキュリティ監査
+   → 問題があれば即座に修正
+   ↓
+4. test-automation（自動実行）
+   → テストコード生成
+   → 全テスト実行（単体・統合・E2E・セキュリティ）
+   → カバレッジ80%確認
+   ↓
+5. 全テストPass → PR作成
+   → オーナーレビュー → マージ
+```
+
+**注**: パフォーマンステストはMVP版では実装しません。本番環境構築後、ユーザー増加に応じて段階的に導入します。
+
+---
+
 ## 将来の拡張（MVP外）
 
 - データベースセッション（JWTから移行）- 即座の無効化対応
@@ -619,3 +749,4 @@ alembic upgrade head
 - Point-in-Time Recovery（PITR）
 - High Availability（HA）構成
 - マテリアライズドビュー（分析用）
+- パフォーマンステスト（Load, Stress, Spike, Endurance, Volume, Scalability）

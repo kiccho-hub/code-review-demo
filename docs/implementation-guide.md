@@ -205,15 +205,13 @@ ruff format       # フォーマット
 
 ```
 /settings            # 設定ページ（APIキー管理、プロフィール）
-/settings/coding-rules  # コーディングルール管理ページ
 ```
 
 ### ページ構成の根拠
 
 1. **メイン機能は/newに配置**: 新規レビューと過去のレビューで同じUIを再利用
-2. **設定はAPIキー/プロフィールとコーディングルールを分離**: コーディングルールは複雑なCRUD操作が必要なため別ページ
-3. **履歴は/historyに統一**: レビュー関連のページを論理的にグループ化
-4. **サイドバーで履歴の上位10件を表示**: Claude.aiのようなUXを提供
+2. **履歴は/historyに統一**: レビュー関連のページを論理的にグループ化
+3. **サイドバーで履歴の上位10件を表示**: Claude.aiのようなUXを提供
 
 ---
 
@@ -245,19 +243,15 @@ apps/frontend/
 │   │   └── [id]/            # 履歴詳細（/newと同じUIを使用）
 │   │       └── page.tsx
 │   ├── settings/    # 設定ページグループ
-│   │   ├── page.tsx         # 設定トップ（APIキー、プロフィール）
-│   │   └── coding-rules/    # コーディングルール管理
-│   │       └── page.tsx
+│   │   └── page.tsx         # 設定トップ（APIキー、プロフィール）
 │   ├── api/         # API Routes
 │   └── page.tsx     # ルートページ（/newへリダイレクト）
 ├── components/
 │   ├── ui/          # 基本UI
 │   └── features/    # 機能別コンポーネント
-│       ├── settings/        # 設定関連コンポーネント
-│       │   ├── ApiKeySection.tsx      # APIキー設定セクション
-│       │   └── ProfileSection.tsx     # プロフィール設定セクション
-│       └── coding-rules/    # コーディングルール関連
-│           └── CodingRulesManager.tsx # ルール管理コンポーネント
+│       └── settings/        # 設定関連コンポーネント
+│           ├── ApiKeySection.tsx      # APIキー設定セクション
+│           └── ProfileSection.tsx     # プロフィール設定セクション
 ├── lib/             # ユーティリティ
 └── styles/          # スタイル設定
 ```
@@ -2435,4 +2429,3 @@ jobs:
 - `/history` - 履歴一覧ページ（20件ずつページネーション）
 - `/history/[id]` - 過去のレビュー詳細ページ（/newと同じUI）
 - `/settings` - 設定ページ（APIキー、プロフィール）
-- `/settings/coding-rules` - コーディングルール管理ページ

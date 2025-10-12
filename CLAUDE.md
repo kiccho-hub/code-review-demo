@@ -44,7 +44,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 #### その他のページ
 - `/login` - ログインページ
 - `/settings` - 設定ページ（APIキー、プロフィール）
-- `/settings/coding-rules` - コーディングルール管理ページ
 
 ### バックエンド（FastAPI）
 - **フレームワーク**: FastAPI 0.104+
@@ -118,16 +117,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **主要テーブル**:
 - `users`: email（UK）、name、image、openai_api_key_encrypted
-- `chat_sessions`: user_id（FK）、coding_rule_id（FK、NULL可）、title、language
+- `chat_sessions`: user_id（FK）、title、language
   - **生成タイミング**: `/new`ページでユーザーが入力し、アプリがレスポンスを返した時に自動生成
 - `messages`: chat_session_id（FK）、role（user/assistant）、content、model_name、tokens_used
-- `coding_rules`: user_id（FK）、rule_name、rule_content、is_active
 
 **外部キー制約のCASCADE設定**:
 - `chat_sessions.user_id` → CASCADE（ユーザー削除 = セッション削除）
-- `chat_sessions.coding_rule_id` → SET NULL（ルール削除 = セッション保持）
 - `messages.chat_session_id` → CASCADE（セッション削除 = メッセージ削除）
-- `coding_rules.user_id` → CASCADE（ユーザー削除 = ルール削除）
 
 ### 5. ユーザー状態別機能
 
@@ -140,7 +136,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ログイン + オンライン:
   ✅ モデル選択（TinySwallow / GPT-4o）
   ✅ 履歴管理（全機能）
-  ✅ コーディングルール（DB接続時）
+  ✅ SSEストリーミング表示
+  ✅ 差分表示・適用機能
 
 ログイン + オフライン:
   ✅ TinySwallowのみ
@@ -180,20 +177,27 @@ ELSE IF ログイン状態 AND APIキー登録済み:
 
 ### 7. プロンプトインジェクション対策
 
-**多層防御アプローチ**（MVP版ではL1〜L3を実装、L4はスコープアウト）:
+**多層防御アプローチ**（MVP版ではL1、L3を実装。L2は将来実装予定）:
 
-**L1: プロンプト堅牢化**
+**L1: プロンプト堅牢化**（MVP版で実装）
 - デリミタ使用（`###`、`"""`）で命令とデータを分離
 - システム指示を最上位に配置、絶対的ルールの明記
 
-**L2: 入力検証とフィルタリング**
-- 包括的な攻撃パターン検出（11カテゴリ、詳細は`security-prompt-injection-patterns.md`）
-- 重大度別処理: CRITICAL（即ブロック）、HIGH（デコード後再検証）、MEDIUM（警告・ログ）
+**L2: 入力検証**（Phase 2で実装予定）
+- 11カテゴリの攻撃パターン検出とブロック
+- 重大度（CRITICAL / HIGH / MEDIUM）に応じた処理
+- フロントエンドとバックエンドでの二重検証
+- 詳細は[セキュリティ仕様書 Phase 2](docs/security-spec.md)を参照
 
-**L3: アーキテクチャレベルの制御**
-- バックエンド側での二重検証（フロントエンド検証の回避対策）
+**L3: アーキテクチャレベルの制御**（MVP版で実装）
+- 基本的な入力検証（文字数制限、プログラミング言語ホワイトリスト）
 - 最小権限の原則（コード実行、外部API呼び出し、DB/ファイルアクセスすべて禁止）
 - 出力フィルタリング（システムプロンプト漏洩検出、機密情報マスク）
+
+**MVP版でのスコープ判断**:
+- L1+L3の組み合わせで、MVP規模に必要十分なセキュリティレベルを確保
+- L2は実装コストと誤検知リスクを考慮し、Phase 2（本番環境）で実装
+- 実際の攻撃パターンを観測してから、より効果的なL2防御を設計
 
 ## データベースマイグレーション
 
@@ -244,7 +248,7 @@ LLMは以下の観点でコードをレビュー:
 - モデル選択UIの表示/非表示
 - GPT-4oの有効/無効
 - 履歴保存・読み込み可否
-- コーディングルール機能の可否
+- SSEストリーミング表示の有効/無効
 
 ## 仕様書ドキュメント
 
@@ -309,7 +313,7 @@ LLMは以下の観点でコードをレビュー:
 - モデル名: 「TinySwallow-1.5B」「GPT-4o」で統一（スペースやハイフンに注意）
 - セッション戦略: JWT専用（データベースセッションなし）
 - APIキー管理: Google Cloud KMS暗号化、バックエンドプロキシ
-- 機能ID: README.mdと機能仕様書で統一（例: コーディングルール管理 = FR-014）
+- 機能ID: README.mdと機能仕様書で統一
 
 ## 🎨 コードスタイル・フォーマット要件
 

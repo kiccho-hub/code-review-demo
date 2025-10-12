@@ -87,7 +87,6 @@
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
 - プログラミング言語別のフィルタリングに対応
-- 適用したコーディングルールを記録（`coding_rule_id`）
 
 > 📖 **処理フロー仕様書**: セッションの作成タイミングとデータベース保存パターンについては、[処理フロー仕様書](processing-flow-spec.md)を参照してください。
 
@@ -96,11 +95,6 @@
 - role: 'user'（ユーザーが入力したコード）、'assistant'（LLMが生成したレビュー）
 - model_name: 使用したLLMモデル（TinySwallow-1.5B / gpt-4o）
 - tokens_used: コスト計算や統計分析に使用
-
-**4. coding_rules**
-- ユーザーごとのコーディングルールを管理
-- ルール名で識別し、レビュー時にドロップダウンから選択して適用
-- is_active: アクティブ/非アクティブフラグ（デフォルト: true）
 
 ---
 
@@ -137,7 +131,6 @@
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
 | `user_id` | UUID | FK, NOT NULL | ユーザーID（usersテーブルへの外部キー） |
-| `coding_rule_id` | UUID | FK, NULL | 適用したコーディングルールID（coding_rulesテーブルへの外部キー） |
 | `title` | VARCHAR(500) | NULL | セッションタイトル（コードの最初の行から自動生成） |
 | `language` | VARCHAR(50) | NULL | プログラミング言語（例: 'python', 'javascript', 'java'） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
@@ -146,9 +139,7 @@
 
 **制約**:
 - `user_id`はusersテーブルに存在する必要がある（FK制約）
-- `coding_rule_id`はcoding_rulesテーブルに存在するか、NULLである必要がある（FK制約）
 - ユーザー削除時はCASCADE削除
-- コーディングルール削除時はSET NULL
 
 ---
 
@@ -175,27 +166,6 @@
 
 ---
 
-#### coding_rulesテーブル
-
-| カラム名 | データ型 | NULL可否 | 説明 |
-|---------|---------|---------|------|
-| `id` | UUID | PK | 主キー |
-| `user_id` | UUID | FK, NOT NULL | ユーザーID（usersテーブルへの外部キー） |
-| `rule_name` | VARCHAR(255) | NOT NULL | ルール名（例: "Pythonバックエンド用", "React TypeScript規約"） |
-| `rule_content` | TEXT | NOT NULL | コーディングルールの詳細内容（最大10,000文字） |
-| `is_active` | BOOLEAN | NOT NULL, DEFAULT true | アクティブ/非アクティブフラグ |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
-| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
-
-**制約**:
-- `user_id`はusersテーブルに存在する必要がある（FK制約）
-- `rule_name`はユーザーごとに一意（UNIQUE制約: user_id + rule_name）
-- `rule_content`は最大10,000文字まで（CHECK制約）
-- ユーザー削除時はCASCADE削除
-
----
-
 ## 🔍 インデックス戦略
 
 ### 基本方針
@@ -216,10 +186,6 @@
 **messagesテーブル**:
 - `idx_messages_session_id` (chat_session_id) - FK、セッション内メッセージ取得
 - `idx_messages_session_created` (chat_session_id, created_at ASC) - メッセージの時系列表示
-
-**coding_rulesテーブル**:
-- `idx_coding_rules_user_id` (user_id) - FK、ユーザー別ルール取得
-- `idx_coding_rules_user_active` (user_id, is_active) - アクティブルールのフィルタリング
 
 ---
 
@@ -289,7 +255,6 @@
 **teams テーブル**
 - 目的: チーム機能
 - メリット: 複数ユーザーでの履歴共有
-- コーディングルールのチーム管理
 
 ---
 
@@ -312,9 +277,7 @@
 | 子テーブル | 親テーブル | 削除時の動作 |
 |-----------|-----------|-------------|
 | chat_sessions | users | CASCADE |
-| chat_sessions | coding_rules | SET NULL |
 | messages | chat_sessions | CASCADE |
-| coding_rules | users | CASCADE |
 
 ### CASCADE DELETEの利点
 

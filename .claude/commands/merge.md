@@ -1,24 +1,59 @@
-PRがマージされた後、task-managerエージェントを使用してマージ処理を行い、GitHub IssuesとTASKS.mdを同期してください。
+PRがマージされた後、task-managerエージェントを使用してGitHub IssuesとTASKS.mdの完全同期を実行してください。
 
 ## 実行手順
 
-### Step 1: Task-Managerエージェントを起動してマージ処理
+### Step 1: Task-Managerエージェントによる完全同期
 
 **task-managerエージェントに以下をリクエスト**:
 
-マージされたPRに関連するGitHub Issueをクローズし、TASKS.mdを更新してください。
+```
+GitHub IssuesとTASKS.mdの完全同期を実行してください。
 
-**実施内容**:
-1. マージされたPRに関連するGitHub Issue番号を特定
-2. そのIssueをクローズ（`gh issue close` コマンド使用）
-3. TASKS.mdの該当タスクのステータスを🟢完了に更新
-4. 完了日を記入
-5. 進捗率を更新
-6. GitHub IssuesとTASKS.mdの同期状態を確認・報告
+【実施内容】
 
-**情報**:
-- マージされたPR: #[PR番号]
-- 関連Issue: #[Issue番号]（判明している場合）
+1. **最新のGitHub Issues状態を取得**
+   ```bash
+   gh issue list --state all --limit 50 --json number,title,state,closedAt
+   ```
+
+2. **TASKS.mdの現在の状態を読み取り**
+   - 各Phaseのステータス（🔵/✅）
+   - 完了日
+   - 進捗率
+
+3. **不一致を検出して修正**
+   - GitHub Issue "CLOSED" but TASKS.md "🔵 Open" → TASKS.mdを✅ Closedに更新
+   - GitHub Issue "OPEN" but TASKS.md "✅ Closed" → 警告を表示（異常ケース）
+   - 完了日が未記入 → GitHub IssueのclosedAtから取得して記入
+   - 進捗率を再計算（完了Issue数 / 全Issue数）
+
+4. **TASKS.mdを更新**
+   - 最終更新日時を現在時刻に更新
+   - 不一致があった全てのPhaseを修正
+   - Phase別サマリー、日別スケジュール、Phase別タスク一覧のすべてを更新
+   - 進捗率を正確に計算（例: 1/20 = 5%）
+
+5. **変更をコミット・プッシュ**
+   ```bash
+   git add TASKS.md
+   git commit -m "docs: Sync TASKS.md with GitHub Issues
+
+   Updated status for Phase(s): [Phase番号リスト]
+   Progress: [X]/20 Issues completed ([XX]%)
+
+   🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+   Co-Authored-By: Claude <noreply@anthropic.com>"
+   git push origin main
+   ```
+
+6. **同期結果レポート**
+   - 更新されたPhase一覧
+   - 現在の進捗率
+   - GitHub IssuesとTASKS.mdの整合性状態
+```
+
+**重要**: PR番号やIssue番号を指定する必要はありません。task-managerが**全体の同期状態を自動チェック**して必要な更新を行います。
 
 ### Step 2: ローカル環境のクリーンアップ
 
@@ -64,17 +99,20 @@ task-managerの処理完了後、以下を実行:
 ### Step 3: 同期結果の確認
 
 task-managerから以下の情報を確認:
-- ✅ GitHub Issue #[番号] がクローズされたこと
-- ✅ TASKS.mdが更新されたこと（ステータス・完了日・進捗率）
-- ✅ GitHub IssuesとTASKS.mdの同期状態
-- ⚠️ 同期に関する問題があれば報告
+- ✅ 全GitHub Issuesの状態チェック完了
+- ✅ TASKS.mdとの不一致を検出・修正完了
+- ✅ 更新されたPhase一覧（例: Phase 0, Phase 5）
+- ✅ 進捗率更新完了（例: 3/20 = 15%）
+- ✅ TASKS.mdのコミット・プッシュ完了
+- ⚠️ 異常な不一致があれば警告表示
 
 ## 注意事項
 
 ### Task-Manager使用に関して
 - **GitHub Issuesが正（source of truth）**: TASKS.mdはGitHub Issuesに合わせて更新される
-- task-managerが自動的にステータス同期とIssueクローズを実施
-- 手動でIssueをクローズしたりTASKS.mdを編集したりしない
+- task-managerが**全体の同期状態を自動チェック**して必要な更新を実施
+- PR番号やIssue番号を個別に指定する必要なし（完全自動同期）
+- 手動でTASKS.mdを編集しない（task-managerが自動更新）
 
 ### ブランチ削除に関して
 - mainブランチ以外のマージ済みブランチのみを削除する
@@ -86,12 +124,32 @@ task-managerから以下の情報を確認:
 ```
 ✅ マージ処理完了
 
-【Task-Manager実行結果】
-- GitHub Issue #XX をクローズしました
-- TASKS.md を更新しました
-  - Phase X.X: 🟢完了
-  - 完了日: YYYY-MM-DD
-  - 進捗率: XX/130 タスク完了 (XX%)
+【Task-Manager完全同期結果】
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GitHub Issues ↔ TASKS.md 同期完了
+
+更新されたPhase:
+  - Phase 3 (#16): 🔵 Open → ✅ Closed (2025-10-15)
+  - Phase 7 (#20): 🔵 Open → ✅ Closed (2025-10-19)
+
+進捗状況:
+  - 完了: 3/20 Issues (15%)
+  - Open: 17 Issues
+  - Closed: 3 Issues
+
+TASKS.md更新内容:
+  ✅ 最終更新日時を更新
+  ✅ 日別スケジュール表を更新
+  ✅ Phase別サマリー表を更新
+  ✅ 各Phase詳細セクションを更新
+  ✅ 進捗率を再計算
+
+Git操作:
+  ✅ TASKS.mdをコミット
+  ✅ mainブランチにプッシュ完了
+
+整合性チェック: ✅ GitHub Issues ↔ TASKS.md 完全一致
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 【ローカル環境クリーンアップ】
 - mainブランチに切り替え: ✅
@@ -101,8 +159,8 @@ task-managerから以下の情報を確認:
   - リモート: feature/xxx-xxx ✅
 - リモートブランチ同期: ✅
 
-【同期状態】
-- GitHub Issues: Open XX件、Closed XX件
-- TASKS.md: 🔵 XX件、🟡 XX件、🟢 XX件
-- 同期状態: ✅ 整合性あり
+【最終状態】
+GitHub Issues: 17 Open / 3 Closed
+TASKS.md: 17 🔵 / 3 ✅
+同期状態: ✅ 完全一致
 ```

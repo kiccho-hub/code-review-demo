@@ -151,16 +151,14 @@
 | `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID（chat_sessionsテーブルへの外部キー） |
 | `role` | VARCHAR(20) | NOT NULL | メッセージの役割（'user' または 'assistant'） |
 | `content` | TEXT | NOT NULL | メッセージ内容（コードまたはレビュー、最大20,000文字） |
-| `model_name` | VARCHAR(50) | NULL | 使用したLLMモデル（'tinyswallow' または 'gpt-4o'） |
+| `model_name` | VARCHAR(50) | NULL | 使用したLLMモデル（'TinySwallow-1.5B' または 'GPT-4o'） |
 | `tokens_used` | INTEGER | NULL | 使用したトークン数（GPT-4oの場合のみ記録） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
-| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
 
 **制約**:
 - `chat_session_id`はchat_sessionsテーブルに存在する必要がある（FK制約）
 - `role`は'user'または'assistant'のみ許可（CHECK制約）
-- `model_name`は'tinyswallow'または'gpt-4o'のみ許可（CHECK制約）
+- `model_name`は'TinySwallow-1.5B'または'GPT-4o'のみ許可（CHECK制約）
 - `tokens_used`は0以上の値のみ許可（CHECK制約）
 - セッション削除時はCASCADE削除
 

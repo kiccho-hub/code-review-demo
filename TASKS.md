@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-13 20:30 JST
+**最終更新**: 2025-10-14 00:00 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -36,7 +36,7 @@
 - **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
 - **1日の開発時間**: 2.5時間
 - **総開発時間**: 31.5時間
-- **進捗率**: 10% (2/20 Issues完了)
+- **進捗率**: 15% (3/20 Issues完了)
 
 ### Phase別進捗管理表
 
@@ -44,7 +44,7 @@
 |-------|-------|---------|-----------|---------|-----------|--------|-----|
 | Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 10/14 (月) | 0.5h | ✅ Closed | 2025-10-13 | [#35](https://github.com/kiccho-hub/code-review-demo/pull/35) |
 | Phase 1 | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 開発環境セットアップ | 10/14 (月) | 2.0h | ✅ Closed | 2025-10-13 | [#37](https://github.com/kiccho-hub/code-review-demo/pull/37) |
-| Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 10/15 (火) | 2.5h | 🔵 Open | - | - |
+| Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 10/15 (火) | 2.5h | ✅ Closed | 2025-10-13 | - |
 | Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 10/16 (水) | 2.5h | 🔵 Open | - | - |
 | Phase 4 | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | APIキー管理（簡易版） | 10/17 (木) | 1.5h | 🔵 Open | - | - |
 | Phase 5 | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | バックエンドAPI基盤 | 10/17-18 | 2.5h | 🔵 Open | - | - |
@@ -62,7 +62,7 @@
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
-| **合計** | **20 Issues** | - | - | **31.5h** | **2 Closed / 18 Open** | - | **2 PRs** |
+| **合計** | **20 Issues** | - | - | **31.5h** | **3 Closed / 17 Open** | - | **2 PRs** |
 
 ### PR マージ後の同期手順
 
@@ -133,15 +133,21 @@ git push
 
 ---
 
-### Phase 2: データベース基盤
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #15 | 🔵 Open | 10/15 (火) | 2.5h | [Phase 2: データベース基盤](https://github.com/kiccho-hub/code-review-demo/issues/15) |
+### Phase 2: データベース基盤 ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #15 | ✅ Closed | 10/15 (火) | 2.5h | 2025-10-13 | [Phase 2: データベース基盤](https://github.com/kiccho-hub/code-review-demo/issues/15) |
 
 **タスク概要**:
 - SQLAlchemy 2.0 / Alembic セットアップ
 - テーブル定義（users, chat_sessions, messages）
 - CASCADE設定、マイグレーション作成・適用
+
+**完了内容**:
+- SQLAlchemy 2.0とAlembicのセットアップ完了
+- データベースモデル定義（users, chat_sessions, messages）
+- 外部キー制約とCASCADE設定の実装
+- 初期マイグレーション作成・適用完了
 
 ---
 
@@ -380,16 +386,17 @@ git push
 ### 現在の進捗状況
 - ✅ Phase 0完了（PR #35）
 - ✅ Phase 1完了（PR #37）
-- 🎯 **次: Phase 2 - データベース基盤（Issue #15）**
+- ✅ Phase 2完了（Issue #15）
+- 🎯 **次: Phase 3 - 認証基盤（簡易版：ローカル開発）（Issue #16）**
 
-### Phase 2 開始手順
+### Phase 3 開始手順
 
-1. **Issue確認**: [Phase 2: データベース基盤 (#15)](https://github.com/kiccho-hub/code-review-demo/issues/15)
-2. **タスク実施**: SQLAlchemy 2.0 / Alembic セットアップ、テーブル定義
+1. **Issue確認**: [Phase 3: 認証基盤（簡易版：ローカル開発） (#16)](https://github.com/kiccho-hub/code-review-demo/issues/16)
+2. **タスク実施**: NextAuth.js / Google OAuth 2.0 設定、JWT検証、依存性注入
 3. **PR作成・マージ**: フィーチャーブランチ → main
-4. **GitHub IssueをClose**: `gh issue close 15 --comment "Phase完了: PR #XX でマージ済み"`
-5. **TASKS.md更新**: Phase別進捗管理表のPhase 2行を更新
-6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 2 completed"`
+4. **GitHub IssueをClose**: `gh issue close 16 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 3行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 3 completed"`
 
 ---
 

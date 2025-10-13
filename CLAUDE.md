@@ -16,9 +16,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## アーキテクチャ
 
-### フロントエンド（Next.js 14）
-- **フレームワーク**: Next.js 14（App Router、Server Components）
-- **UIライブラリ**: Material-UI v5 + styled-components
+### フロントエンド（Next.js 15）
+- **フレームワーク**: Next.js 15（App Router、Server Components）
+- **React**: React 19
+- **UIライブラリ**: Material-UI v7 + Emotion
 - **コードエディタ**: Monaco Editor（VS Code同等）
 - **認証**: NextAuth.js（Google OAuth 2.0 + JWTセッション戦略）
 - **LLM統合**:
@@ -696,7 +697,7 @@ git checkout -b feature/mvp-local-development
 # - Node.js 18+
 # - Python 3.11+
 # - Docker Desktop
-# - Next.js 14 プロジェクト初期化
+# - Next.js 15 プロジェクト初期化（React 19）
 # - FastAPI プロジェクト初期化
 # - Biome/Ruff設定
 # - docker-compose.yml作成（PostgreSQL）

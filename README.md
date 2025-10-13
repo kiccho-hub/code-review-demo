@@ -26,6 +26,7 @@
 - [主要機能](#-主要機能)
 - [技術スタック](#-技術スタック)
 - [アーキテクチャ](#-アーキテクチャ)
+- [ローカル開発セットアップ](#-ローカル開発セットアップ)
 - [クイックスタート](#-クイックスタート)
 
 ---
@@ -225,6 +226,121 @@
 ### システム構成図
 
 ![システム構成図](docs/assets/images/system-architecture.png)
+
+---
+
+## 🚀 ローカル開発セットアップ
+
+### 必要な環境
+
+- Node.js 18+ ([公式サイト](https://nodejs.org/))
+- Python 3.11+ ([公式サイト](https://www.python.org/))
+- Docker Desktop ([公式サイト](https://www.docker.com/products/docker-desktop/))
+- Git
+
+### セットアップ手順
+
+#### 1. リポジトリのクローン
+
+```bash
+git clone https://github.com/kiccho-hub/code-review-demo.git
+cd code-review-demo
+```
+
+#### 2. 環境変数の設定
+
+```bash
+# フロントエンド
+cd frontend
+cp .env.example .env.local
+# .env.localを編集
+
+# バックエンド
+cd ../backend
+cp .env.example .env
+# .envを編集
+```
+
+#### 3. PostgreSQLの起動（Docker Compose）
+
+```bash
+# プロジェクトルートで実行
+docker-compose up -d
+```
+
+#### 4. バックエンドセットアップ
+
+```bash
+cd backend
+
+# 仮想環境作成・有効化
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# 依存パッケージインストール
+pip install -r requirements.txt
+
+# DBマイグレーション実行
+alembic upgrade head
+
+# 開発サーバー起動
+uvicorn app.main:app --reload
+# → http://localhost:8000
+```
+
+#### 5. フロントエンドセットアップ
+
+```bash
+cd frontend
+
+# 依存パッケージインストール
+npm install
+
+# 開発サーバー起動
+npm run dev
+# → http://localhost:3000
+```
+
+### よく使うコマンド
+
+```bash
+# Docker Compose
+docker-compose up -d      # PostgreSQL起動
+docker-compose down        # PostgreSQL停止
+docker-compose logs -f     # ログ確認
+
+# バックエンド（backend/ディレクトリで実行）
+uvicorn app.main:app --reload         # 開発サーバー起動
+pytest                                # テスト実行
+ruff format .                         # コードフォーマット
+alembic revision --autogenerate -m "message"  # マイグレーション作成
+alembic upgrade head                  # マイグレーション適用
+
+# フロントエンド（frontend/ディレクトリで実行）
+npm run dev             # 開発サーバー起動
+npm run format          # コードフォーマット（Biome）
+npm run build           # ビルド
+npm run test            # テスト実行
+```
+
+### トラブルシューティング
+
+#### PostgreSQL接続エラー
+```bash
+# Dockerコンテナの状態確認
+docker-compose ps
+
+# PostgreSQLログ確認
+docker-compose logs postgres
+```
+
+#### ポート競合エラー
+```bash
+# ポート使用状況確認
+lsof -i :3000  # フロントエンド
+lsof -i :8000  # バックエンド
+lsof -i :5432  # PostgreSQL
+```
 
 ---
 

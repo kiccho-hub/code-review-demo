@@ -220,7 +220,7 @@ ruff format       # フォーマット
 ```
 code-review-demo/
 ├── apps/
-│   ├── frontend/        # Next.js 14
+│   ├── frontend/        # Next.js 15
 │   └── backend/         # FastAPI
 ├── packages/            # 共有コード
 ├── infrastructure/      # Terraform/Docker
@@ -274,7 +274,7 @@ apps/backend/
 
 ## 🎨 フロントエンド開発
 
-### Next.js 14実装
+### Next.js 15実装
 
 ```javascript
 // next.config.js
@@ -336,7 +336,7 @@ export default function CodeReviewClient() {
 }
 ```
 
-### Material-UI v5 + Styled Components
+### Material-UI v7 + Emotion
 
 ```typescript
 // styles/theme/index.ts
@@ -1127,7 +1127,7 @@ export { handler as GET, handler as POST };
 
 ## 🛡️ セキュリティライブラリ
 
-### フロントエンド（Next.js 14）
+### フロントエンド（Next.js 15）
 
 ```json
 // package.json
@@ -2419,7 +2419,7 @@ jobs:
 - **コード品質** - Biome（JS/TS）、Ruff（Python）で自動化
 
 ### 技術スタック
-- **Frontend**: Next.js 14, MUI v5, Monaco Editor, Biome
+- **Frontend**: Next.js 15, MUI v7, Monaco Editor, Biome
 - **Backend**: FastAPI, SQLAlchemy 2.0, Alembic, Ruff
 - **Security**: DOMPurify, @edge-csrf/nextjs, Zod, passlib, slowapi
 - **Infra**: GCP Cloud Run, Cloud SQL, KMS, Terraform

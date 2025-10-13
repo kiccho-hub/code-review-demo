@@ -186,9 +186,9 @@
 
 | 技術 | バージョン | 用途 |
 |-----|----------|------|
-| **Next.js** | 14 | React フレームワーク、App Router、Server Components |
-| **Material-UI** | v5 | UIコンポーネント |
-| **styled-components** | - | スタイリング（MUI styled） |
+| **Next.js** | 15 | React フレームワーク、App Router、Server Components |
+| **Material-UI** | v7 | UIコンポーネント |
+| **Emotion** | - | スタイリング（MUI styled） |
 | **Monaco Editor** | - | コードエディタ（VS Code同等） |
 | **NextAuth.js** | - | 認証（Google OAuth 2.0） |
 | **react-markdown** | - | マークダウンレンダリング |

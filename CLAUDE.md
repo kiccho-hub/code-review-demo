@@ -82,10 +82,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 2. 認証とセッション管理
 
 **戦略**: JWT専用（データベースセッションなし）
-- JWTをHTTP-only Cookieに保存（アクセストークン7日、リフレッシュトークン30日）
+- JWTをHTTP-only Cookieに保存（アクセストークン1時間、リフレッシュトークン7日）
 - Google OAuthは認証のみ（Google APIの利用なし）
 - OAuthトークンはデータベースに保存しない
 - ユーザー基本情報（email、name、image）のみ永続化
+- **MVP版スコープ**: アクセストークンの保持のためにデータベースは利用しない（JWTのみ）
 
 **理由**: サーバーレス環境に最適、スケーラブル、セキュリティリスク低減
 

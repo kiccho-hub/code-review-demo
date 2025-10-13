@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-13
+**最終更新**: 2025-10-13 14:00 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -36,13 +36,13 @@
 **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
 **1日の開発時間**: 2.5時間
 **総開発時間**: 30時間
-**進捗率**: 0% (0/20 Issues完了)
+**進捗率**: 5% (1/20 Issues完了)
 
 ### 日別スケジュール
 
 | 日付 | 曜日 | Phase | 開発時間 | 累積時間 | Issue | ステータス | 完了日 |
 |------|------|-------|---------|---------|-------|-----------|--------|
-| 10/14 | 月 | Phase 0 | 0.5h | 0.5h | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | 🔵 Open | - |
+| 10/14 | 月 | Phase 0 | 0.5h | 0.5h | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | ✅ Closed | 2025-10-13 |
 | 10/14 | 月 | Phase 1 | 2.0h | 2.5h | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 🔵 Open | - |
 | 10/15 | 火 | Phase 2 | 2.5h | 5.0h | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | 🔵 Open | - |
 | 10/16 | 水 | Phase 3 | 2.5h | 7.5h | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 🔵 Open | - |
@@ -71,7 +71,7 @@
 
 | Phase | Issue | タイトル | 見積工数 | ステータス | 完了日 |
 |-------|-------|---------|---------|-----------|--------|
-| Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 0.5h | 🔵 Open | - |
+| Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 0.5h | ✅ Closed | 2025-10-13 |
 | Phase 1 | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 開発環境セットアップ | 2.0h | 🔵 Open | - |
 | Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 2.5h | 🔵 Open | - |
 | Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 2.5h | 🔵 Open | - |
@@ -91,7 +91,7 @@
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 0.5h | 🔵 Open | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 0.5h | 🔵 Open | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 0.5h | 🔵 Open | - |
-| **合計** | **20 Issues** | - | **31.5h** | **0 Closed** | **-** |
+| **合計** | **20 Issues** | - | **31.5h** | **1 Closed** | **-** |
 
 ### PR マージ後の同期手順
 
@@ -119,14 +119,19 @@ git push
 
 ## 🎯 Phase別タスク一覧（GitHub Issues連携）
 
-### Phase 0: プロジェクト準備
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #13 | 🔵 Open | 10/14 (月) | 0.5h | [Phase 0: プロジェクト準備](https://github.com/kiccho-hub/code-review-demo/issues/13) |
+### Phase 0: プロジェクト準備 ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #13 | ✅ Closed | 10/14 (月) | 0.5h | 2025-10-13 | [Phase 0: プロジェクト準備](https://github.com/kiccho-hub/code-review-demo/issues/13) |
 
 **タスク概要**:
 - .gitignore 確認・更新
 - README.md にローカル開発手順セクション追加
+
+**完了内容**:
+- PR #35でマージ完了
+- .gitignoreにNode.js、Python、Docker関連の除外パターン追加
+- README.mdにローカル開発環境セットアップセクション追加
 
 ---
 

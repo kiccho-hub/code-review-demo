@@ -814,6 +814,67 @@ git checkout -b feature/mvp-local-development
 - pytest（バックエンド単体テスト・統合テスト）
 - セキュリティテスト（プロンプトインジェクション全パターン）
 
+**テストコード品質要件**:
+- **必須**: すべてのテストケースに日本語でテストの目的・内容をコメントで記載すること
+- **コメント形式**:
+  - **Python（pytest）**: docstring（`"""テストの説明"""`）でテスト目的を記載
+  - **TypeScript（Vitest/Playwright）**: `// テストの説明` または `/* テストの説明 */` でテスト目的を記載
+- **コメント内容**: 「何をテストしているか」「期待される動作」を明確に記載
+
+**テストコメントの例**:
+
+```python
+# Python（pytest）の例
+@pytest.mark.asyncio
+async def test_create_user(db_session: AsyncSession):
+    """
+    ユーザー作成テスト。
+    全フィールド（email, name, image, openai_api_key）を持つユーザーを作成し、
+    UUID自動生成、タイムスタンプ自動設定が正しく動作するか検証する。
+    """
+    user = User(
+        email="test@example.com",
+        name="Test User",
+        image="https://example.com/avatar.png",
+        openai_api_key="sk-test-key-123",
+    )
+
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+
+    # UUID自動生成を検証
+    assert user.id is not None
+    assert isinstance(user.id, uuid.UUID)
+
+    # フィールド値を検証
+    assert user.email == "test@example.com"
+    assert user.name == "Test User"
+    assert user.openai_api_key == "sk-test-key-123"
+
+    # タイムスタンプ自動設定を検証
+    assert user.created_at is not None
+    assert user.updated_at is not None
+    assert user.deleted_at is None
+```
+
+```typescript
+// TypeScript（Vitest）の例
+describe('CodeEditor', () => {
+  test('最大文字数制限を超えた場合、エラーメッセージを表示する', async () => {
+    // 最大文字数（1,000文字）を超える入力をシミュレート
+    const longCode = 'a'.repeat(1001);
+    const { getByRole, getByText } = render(<CodeEditor />);
+
+    const editor = getByRole('textbox');
+    await userEvent.type(editor, longCode);
+
+    // エラーメッセージが表示されることを検証
+    expect(getByText('コードは1,000文字以内で入力してください')).toBeInTheDocument();
+  });
+});
+```
+
 **テスト実行**:
 ```bash
 # フロントエンド

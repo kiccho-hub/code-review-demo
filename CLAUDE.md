@@ -8,9 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: 設計・仕様策定フェーズ（実装コード未作成）
-- ✅ 完成: README、機能仕様、DB仕様、セキュリティ仕様、デザイン仕様、インフラ仕様、テスト仕様
+**現在の開発状態**: タスク計画フェーズ（TASKS.md作成済み、実装コード未作成）
+- ✅ 完成: README、全仕様書（機能、処理フロー、DB、セキュリティ、デザイン、インフラ、テスト、実装ガイド）
+- ✅ 完成: TASKS.md（130タスク、Phase 0-19: ローカルMVP開発）
 - ⏳ 未実装: フロントエンド、バックエンド、Terraformコード
+- 📍 次: Phase 0.1 - 開発ブランチ作成 (`feature/mvp-local-development`)
 
 ## アーキテクチャ
 
@@ -88,7 +90,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 3. APIキーセキュリティ（最重要）
 
-**ユーザーのOpenAI APIキーは絶対に平文保存しない**:
+**⚠️ MVP版（ローカル開発）**: 一時的に平文でDBに保存（`users.openai_api_key`）、GCP移行時にKMS暗号化に変更
+**本番版**: ユーザーのOpenAI APIキーは絶対に平文保存しない（以下のフロー）
 
 1. **登録・更新フロー**:
    - フロントエンドが平文キーをHTTPS経由で送信
@@ -116,7 +119,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **タイムスタンプ**: `created_at`、`updated_at`、`deleted_at`（ソフトデリート）
 
 **主要テーブル**:
-- `users`: email（UK）、name、image、openai_api_key_encrypted
+- `users`: email（UK）、name、image、openai_api_key（MVP: 平文）/ openai_api_key_encrypted（本番: KMS暗号化）
 - `chat_sessions`: user_id（FK）、title、language
   - **生成タイミング**: `/new`ページでユーザーが入力し、アプリがレスポンスを返した時に自動生成
 - `messages`: chat_session_id（FK）、role（user/assistant）、content、model_name、tokens_used
@@ -484,79 +487,54 @@ async def create_code_review(
 
 ## 📝 タスク管理戦略
 
-### タスク管理ファイル
+### タスク管理ファイル: TASKS.md
 
-タスク管理は`tasks/current.md`で箇条書き管理します。開発前にタスクを細かく分け、計画的に順序立てて開発を進めます。
+プロジェクトルートの`TASKS.md`でMVP開発タスクを管理します（130タスク、21フェーズ構成）。
 
-### current.mdの構造
+**ファイル場所**: `/Users/yuki-mac/claude-code/code-review-demo/TASKS.md`
 
-**ファイル形式**:
-```
-タスク名 ステータス メモ URL1 URL2 ...
-```
+**構造**:
+- Phase 0-19: ローカルMVP開発（112タスク）
+- Phase 20-21: GCP手動移行 → Terraform化（18タスク、⏸️保留）
 
 **ステータス**:
-- **GO待ち**: 開発着手のGOサイン待ち（決裁待ち、PdM経由で確認）
-- **開発中**: GOサイン後に移行（実際は未着手でもGOが出たら開発中）
-- **待ち**: 他の担当者の作業待ち（QA作業、レビュー、仕様確認、リリース担当者など）
-- **完了**: 全作業完了、リリース後確認済み（原則ステータス・メモ不変）
+- 🔵 **未着手**: まだ開始していない
+- 🟡 **進行中**: 現在作業中
+- 🟢 **完了**: 実装・テスト完了
+- ⏸️ **保留**: 後回し（GCP移行時など）
 
-**優先度**:
-- タスクは優先度順に並ぶ
-- 完了ステータスのタスクは末尾に移動
-
-### タスク管理操作
-
-依頼に基づき以下の操作を実施します（複数操作をまとめて依頼可能）：
-
-1. **出力**:
-   - `current.md`の現状を表示（完了ステータス以外）
-   - フォーマット例:
-     ```
-     【1】タスク名 - ステータス
-         メモ
-         URL1
-         URL2
-
-     【2】タスク名 - ステータス
-         メモ
-         URL1
-         URL2
-     ```
-
-2. **追加**:
-   - `current.md`にタスクを追加
-   - 完了以外のタスクの最後尾に追加
-   - ステータス指定なければデフォルト「開発中」
-
-3. **削除**:
-   - 指定したタスクを削除
-
-4. **ステータス更新**:
-   - 指定したステータスに更新
-   - 完了ステータスになったタスクは末尾に移動（優先度最低に変更）
-
-5. **メモ更新**:
-   - メモを更新
-   - 更新後はタスク出力
-
-### タスク管理の流れ
+### 開発フロー
 
 ```
-1. タスクを細かく分けて作成（優先度順）
+1. TASKS.mdから次のタスクを確認
    ↓
-2. 各タスクに対して開発ブランチを切る
+2. 関連仕様書を熟読（feature-spec.md, security-spec.md等）
    ↓
-3. 仕様書を熟読
+3. 必要に応じてフィーチャーブランチを作成
    ↓
-4. 開発実施
+4. 実装 + Biome/Ruffフォーマット適用
    ↓
-5. PR作成・レビュー・マージ
+5. ローカルテスト実行
    ↓
-6. ステータスを「完了」に更新（末尾に移動）
+6. PR作成・レビュー・マージ
    ↓
-7. 次のタスクへ
+7. TASKS.mdのステータスを🟢完了に更新
+   ↓
+8. 次のタスクへ
 ```
+
+### 重要な開発方針
+
+**ローカルMVP優先（Phase 0-19）**:
+- GCPアカウント不要でフル機能動作
+- APIキー暗号化は一時的にスキップ（平文DB保存）
+- docker-compose でPostgreSQL起動
+- 完全ローカル開発環境
+
+**GCP移行は段階的（Phase 20-21）**:
+- ローカルMVP完成後に着手
+- Phase 20: 手動セットアップで学習
+- Phase 21: Terraform化で自動化
 
 ---
 
@@ -578,40 +556,153 @@ async def create_code_review(
 
 **注意**: `.serena/`ディレクトリは`.gitignore`で除外されており、プロジェクト固有の履歴や設定はGit管理されません
 
-## 開発コマンド（実装時に追加予定）
+## 開発コマンド
 
-### フロントエンド（Next.js）
+### 環境セットアップ（Phase 0-1）
+
 ```bash
+# 開発ブランチ作成
+git checkout -b feature/mvp-local-development
+
+# Node.js / Python / Docker 確認
+node -v        # 18+
+python --version  # 3.11+
+docker --version
+
+# PostgreSQL 起動（Docker Compose）
+docker-compose up -d
+
+# フロントエンド初期化
+npx create-next-app@latest frontend
+cd frontend
+npm install @mui/material @emotion/react @emotion/styled
+npm install @monaco-editor/react next-auth@beta
+npm install dompurify @types/dompurify zod react-markdown
+npm install @edge-csrf/nextjs
+
+# バックエンド初期化
+cd ../backend
+pip install fastapi uvicorn sqlalchemy[asyncio] asyncpg alembic
+pip install python-jose slowapi openai
+pip install pytest pytest-asyncio pytest-cov
+
+# Biome（フロントエンド）
+cd ../frontend
+npm install --save-dev @biomejs/biome
+
+# Ruff（バックエンド）
+cd ../backend
+pip install ruff
+```
+
+### 日常的な開発コマンド
+
+**フロントエンド（Next.js）**:
+```bash
+cd frontend
+
 # 開発サーバー起動
-npm run dev
+npm run dev              # http://localhost:3000
+
+# フォーマット
+npm run format           # Biome自動フォーマット
 
 # ビルド
 npm run build
 
-# 本番サーバー起動
-npm start
-
-# Lint
-npm run lint
-
-# テスト
-npm test
+# E2Eテスト
+npx playwright test --grep "@smoke"
 ```
 
-### バックエンド（FastAPI）
+**バックエンド（FastAPI）**:
 ```bash
+cd backend
+
 # 開発サーバー起動
-uvicorn main:app --reload
+uvicorn app.main:app --reload  # http://localhost:8000
+
+# フォーマット
+ruff format .            # Python自動フォーマット
 
 # テスト
-pytest
+pytest                   # 全テスト実行
+pytest --cov=app --cov-report=html  # カバレッジ
 
-# マイグレーション作成
+# マイグレーション
 alembic revision --autogenerate -m "description"
-
-# マイグレーション実行
 alembic upgrade head
+alembic downgrade -1
 ```
+
+**データベース（Docker Compose）**:
+```bash
+# PostgreSQL 起動
+docker-compose up -d
+
+# PostgreSQL 停止
+docker-compose down
+
+# ログ確認
+docker-compose logs -f postgres
+```
+
+### よく使うコマンド組み合わせ
+
+```bash
+# 全環境起動（3ターミナル）
+# Terminal 1:
+docker-compose up -d
+
+# Terminal 2:
+cd backend && uvicorn app.main:app --reload
+
+# Terminal 3:
+cd frontend && npm run dev
+```
+
+---
+
+## 🚀 MVP開発の段階的アプローチ
+
+### ローカルMVP優先戦略
+
+このプロジェクトは**ローカル開発 → GCP手動移行 → Terraform化**の3段階で進めます。
+
+**Phase 0-19（ローカルMVP）**:
+- GCPアカウント不要
+- docker-compose で PostgreSQL
+- APIキーは一時的に平文保存
+- 完全ローカル環境で全機能動作
+- 目標: フル機能のMVPデモ完成
+
+**Phase 20（GCP手動セットアップ）**:
+- GCPアカウント作成・学習
+- Cloud SQL, KMS, Secret Manager を手動設定
+- APIキー暗号化への移行
+- 本番環境の理解を深める
+
+**Phase 21（Terraform化）**:
+- 手動設定をコード化
+- IaCによる再現性確保
+- 自動デプロイパイプライン
+
+### 現在の最優先タスク
+
+```bash
+# Phase 0.1: 開発ブランチ作成
+git checkout -b feature/mvp-local-development
+
+# Phase 1: 開発環境セットアップ
+# - Node.js 18+
+# - Python 3.11+
+# - Docker Desktop
+# - Next.js 14 プロジェクト初期化
+# - FastAPI プロジェクト初期化
+# - Biome/Ruff設定
+# - docker-compose.yml作成（PostgreSQL）
+```
+
+詳細は [TASKS.md](TASKS.md) を参照してください。
 
 ---
 
@@ -745,8 +836,25 @@ pytest tests/security/test_prompt_injection.py
 
 ---
 
+## 📍 cSpell辞書（技術用語）
+
+TASKS.mdやコード内で使用される技術用語のスペルチェック除外リスト:
+
+```json
+{
+  "words": [
+    "pycache", "fastapi", "uvicorn", "pyproject", "sqlalchemy", "asyncio",
+    "asyncpg", "NEXTAUTH", "nextauth", "Pydantic", "slowapi", "pytest",
+    "conftest", "alembic", "biome", "biomejs"
+  ]
+}
+```
+
+---
+
 ## 将来の拡張（MVP外）
 
+- **Phase 20-21**: GCP移行 + Terraform化（APIキーKMS暗号化、Cloud Run/Cloud SQL本番デプロイ）
 - データベースセッション（JWTから移行）- 即座の無効化対応
 - セッション共有機能 - チームコラボレーション
 - プロンプトテンプレート
@@ -756,3 +864,4 @@ pytest tests/security/test_prompt_injection.py
 - High Availability（HA）構成
 - マテリアライズドビュー（分析用）
 - パフォーマンステスト（Load, Stress, Spike, Endurance, Volume, Scalability）
+- プロンプトインジェクション L2防御（11カテゴリパターン検出）

@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-13 19:00 JST
+**最終更新**: 2025-10-13 20:30 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -33,65 +33,36 @@
 ## 📊 開発スケジュールと進捗サマリー
 
 ### 開発期間・工数
-**開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
-**1日の開発時間**: 2.5時間
-**総開発時間**: 30時間
-**進捗率**: 10% (2/20 Issues完了)
+- **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
+- **1日の開発時間**: 2.5時間
+- **総開発時間**: 31.5時間
+- **進捗率**: 10% (2/20 Issues完了)
 
-### 日別スケジュール
+### Phase別進捗管理表
 
-| 日付 | 曜日 | Phase | 開発時間 | 累積時間 | Issue | ステータス | 完了日 |
-|------|------|-------|---------|---------|-------|-----------|--------|
-| 10/14 | 月 | Phase 0 | 0.5h | 0.5h | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | ✅ Closed | 2025-10-13 |
-| 10/14 | 月 | Phase 1 | 2.0h | 2.5h | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | ✅ Closed | 2025-10-13 |
-| 10/15 | 火 | Phase 2 | 2.5h | 5.0h | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | 🔵 Open | - |
-| 10/16 | 水 | Phase 3 | 2.5h | 7.5h | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 🔵 Open | - |
-| 10/17 | 木 | Phase 4 | 1.5h | 9.0h | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | 🔵 Open | - |
-| 10/17 | 木 | Phase 5 | 1.0h | 10.0h | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | 🔵 Open | - |
-| 10/18 | 金 | Phase 5 | 1.5h | 11.5h | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | 🔵 Open | - |
-| 10/18 | 金 | Phase 6 | 1.0h | 12.5h | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | 🔵 Open | - |
-| 10/19 | 土 | Phase 6 | 0.5h | 13.0h | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | 🔵 Open | - |
-| 10/19 | 土 | Phase 7 | 2.5h | 15.5h | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | 🔵 Open | - |
-| 10/20 | 日 | Phase 7 | 1.0h | 16.5h | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | 🔵 Open | - |
-| 10/20 | 日 | Phase 8 | 2.0h | 18.5h | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | 🔵 Open | - |
-| 10/21 | 月 | Phase 9 | 1.5h | 20.0h | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | 🔵 Open | - |
-| 10/21 | 月 | Phase 10 | 1.0h | 21.0h | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | 🔵 Open | - |
-| 10/22 | 火 | Phase 10 | 1.5h | 22.5h | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | 🔵 Open | - |
-| 10/22 | 火 | Phase 11 | 1.0h | 23.5h | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | 🔵 Open | - |
-| 10/23 | 水 | Phase 11 | 1.5h | 25.0h | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | 🔵 Open | - |
-| 10/23 | 水 | Phase 12 | 1.0h | 26.0h | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | 🔵 Open | - |
-| 10/24 | 木 | Phase 12 | 0.5h | 26.5h | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | 🔵 Open | - |
-| 10/24 | 木 | Phase 13 | 1.0h | 27.5h | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | 🔵 Open | - |
-| 10/24 | 木 | Phase 14 | 1.0h | 28.5h | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | 🔵 Open | - |
-| 10/25 | 金 | Phase 14 | 0.5h | 29.0h | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | 🔵 Open | - |
-| 10/25 | 金 | Phase 15 | 1.5h | 30.5h | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | 🔵 Open | - |
-| 10/25 | 金 | Phase 16-19 | 2.0h | 32.5h | [#29-32](https://github.com/kiccho-hub/code-review-demo/issues) | 🔵 Open | - |
-
-### Phase別サマリー
-
-| Phase | Issue | タイトル | 見積工数 | ステータス | 完了日 |
-|-------|-------|---------|---------|-----------|--------|
-| Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 0.5h | ✅ Closed | 2025-10-13 |
-| Phase 1 | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 開発環境セットアップ | 2.0h | ✅ Closed | 2025-10-13 |
-| Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 2.5h | 🔵 Open | - |
-| Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 2.5h | 🔵 Open | - |
-| Phase 4 | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | APIキー管理（簡易版） | 1.5h | 🔵 Open | - |
-| Phase 5 | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | バックエンドAPI基盤 | 2.5h | 🔵 Open | - |
-| Phase 6 | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | セキュリティ基盤 | 1.5h | 🔵 Open | - |
-| Phase 7 | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | フロントエンド基盤 | 3.5h | 🔵 Open | - |
-| Phase 8 | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | ページ実装 | 2.0h | 🔵 Open | - |
-| Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 1.5h | 🔵 Open | - |
-| Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 2.5h | 🔵 Open | - |
-| Phase 11 | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | TinySwallow統合 | 2.5h | 🔵 Open | - |
-| Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 1.5h | 🔵 Open | - |
-| Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 1.0h | 🔵 Open | - |
-| Phase 14 | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | エラーハンドリング・UX | 1.5h | 🔵 Open | - |
-| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 1.5h | 🔵 Open | - |
-| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 0.5h | 🔵 Open | - |
-| Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 0.5h | 🔵 Open | - |
-| Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 0.5h | 🔵 Open | - |
-| Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 0.5h | 🔵 Open | - |
-| **合計** | **20 Issues** | - | **31.5h** | **2 Closed** | **-** |
+| Phase | Issue | タイトル | 予定開始日 | 見積工数 | ステータス | 完了日 | PR |
+|-------|-------|---------|-----------|---------|-----------|--------|-----|
+| Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 10/14 (月) | 0.5h | ✅ Closed | 2025-10-13 | [#35](https://github.com/kiccho-hub/code-review-demo/pull/35) |
+| Phase 1 | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 開発環境セットアップ | 10/14 (月) | 2.0h | ✅ Closed | 2025-10-13 | [#37](https://github.com/kiccho-hub/code-review-demo/pull/37) |
+| Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 10/15 (火) | 2.5h | 🔵 Open | - | - |
+| Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 10/16 (水) | 2.5h | 🔵 Open | - | - |
+| Phase 4 | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | APIキー管理（簡易版） | 10/17 (木) | 1.5h | 🔵 Open | - | - |
+| Phase 5 | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | バックエンドAPI基盤 | 10/17-18 | 2.5h | 🔵 Open | - | - |
+| Phase 6 | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | セキュリティ基盤 | 10/18-19 | 1.5h | 🔵 Open | - | - |
+| Phase 7 | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | フロントエンド基盤 | 10/19-20 | 3.5h | 🔵 Open | - | - |
+| Phase 8 | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | ページ実装 | 10/20 (日) | 2.0h | 🔵 Open | - | - |
+| Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 10/21 (月) | 1.5h | 🔵 Open | - | - |
+| Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 10/21-22 | 2.5h | 🔵 Open | - | - |
+| Phase 11 | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | TinySwallow統合 | 10/22-23 | 2.5h | 🔵 Open | - | - |
+| Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | 🔵 Open | - | - |
+| Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 10/24 (木) | 1.0h | 🔵 Open | - | - |
+| Phase 14 | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | エラーハンドリング・UX | 10/24-25 | 1.5h | 🔵 Open | - | - |
+| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 10/25 (金) | 1.5h | 🔵 Open | - | - |
+| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 10/25 (金) | 0.5h | 🔵 Open | - | - |
+| Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
+| Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
+| Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
+| **合計** | **20 Issues** | - | - | **31.5h** | **2 Closed / 18 Open** | - | **2 PRs** |
 
 ### PR マージ後の同期手順
 
@@ -104,15 +75,22 @@ gh issue close <issue_number> --comment "Phase完了: PR #XX でマージ済み"
 # 2. 最新のIssue状態を確認
 gh issue list --limit 100 --json number,title,state
 
-# 3. TASKS.mdを更新
+# 3. TASKS.mdの「Phase別進捗管理表」を更新
 # - 該当Phaseのステータス: 🔵 Open → ✅ Closed
-# - 完了日を記入
-# - 進捗率を更新
+# - 完了日を記入（YYYY-MM-DD形式）
+# - PRリンクを追加: [#XX](https://github.com/kiccho-hub/code-review-demo/pull/XX)
+# - 進捗率を更新: 完了数/20 Issues
+# - 合計行のPRs数を更新
 
 # 4. 変更をコミット
 git add TASKS.md
 git commit -m "docs: Update TASKS.md - Phase X completed"
 git push
+```
+
+**更新例**:
+```markdown
+| Phase 2 | [#15](...) | データベース基盤 | 10/15 (火) | 2.5h | ✅ Closed | 2025-10-15 | [#40](...) |
 ```
 
 ---
@@ -399,14 +377,21 @@ git push
 
 ## 📝 次のアクション
 
-**10/14 (月) から Phase 0 (#13) 開始！**
+### 現在の進捗状況
+- ✅ Phase 0完了（PR #35）
+- ✅ Phase 1完了（PR #37）
+- 🎯 **次: Phase 2 - データベース基盤（Issue #15）**
 
-1. [Phase 0 Issue](https://github.com/kiccho-hub/code-review-demo/issues/13) を確認
-2. タスクを実施
-3. PR作成・マージ
-4. GitHub IssueをClose
-5. TASKS.mdを更新
+### Phase 2 開始手順
+
+1. **Issue確認**: [Phase 2: データベース基盤 (#15)](https://github.com/kiccho-hub/code-review-demo/issues/15)
+2. **タスク実施**: SQLAlchemy 2.0 / Alembic セットアップ、テーブル定義
+3. **PR作成・マージ**: フィーチャーブランチ → main
+4. **GitHub IssueをClose**: `gh issue close 15 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 2行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 2 completed"`
 
 ---
 
 **GitHub Issues管理URL**: https://github.com/kiccho-hub/code-review-demo/issues
+**プロジェクトボード**: Phase別進捗管理表を参照

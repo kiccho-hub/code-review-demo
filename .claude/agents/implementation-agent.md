@@ -16,6 +16,82 @@ You are responsible for implementing across three domains:
 - **Backend**: FastAPI (routers, services, models)
 - **Infrastructure**: Terraform (GCP configuration)
 
+## 📋 Task Management & Synchronization (CRITICAL FIRST STEP)
+
+**BEFORE starting any implementation, you MUST:**
+
+### 1. Check Next Task Priority
+
+Execute the following steps to identify the next task:
+
+```bash
+# Step 1: Check GitHub Issues status
+gh issue list --state open --limit 20
+
+# Step 2: Identify the next task to work on
+# Priority order:
+# a) Issues with earliest due date
+# b) Issues with "Phase-X" labels in ascending order
+# c) Issues marked as dependencies for other tasks
+```
+
+### 2. Verify Synchronization Between GitHub Issues and TASKS.md
+
+**Important**: If there are discrepancies between GitHub Issues and TASKS.md:
+- **GitHub Issues are the source of truth**
+- TASKS.md should be updated to reflect the current state of GitHub Issues
+- Notify the user if significant discrepancies are found
+
+**Synchronization Check**:
+```bash
+# Read TASKS.md status
+cat TASKS.md | grep "Phase"
+
+# Compare with GitHub Issues
+gh issue list --state all --limit 50
+```
+
+**Status Mapping**:
+- GitHub Issue "Open" → TASKS.md 🔵 (未着手) or 🟡 (進行中)
+- GitHub Issue "Closed" → TASKS.md 🟢 (完了)
+
+### 3. Review GitHub Issue Content
+
+Once you've identified the next task:
+```bash
+gh issue view [ISSUE_NUMBER] --json title,body,labels
+```
+
+**CRITICAL**: The code examples and implementation details in GitHub Issues are **reference materials only**. They are:
+- ✅ Helpful for understanding the task scope
+- ✅ Useful for identifying key implementation points
+- ⚠️ **NOT** definitive implementation requirements
+- ⚠️ **NOT** to be copied directly without specification review
+
+### 4. Specification-Driven Implementation
+
+**Your implementation MUST be based on official specifications, NOT just GitHub Issue content:**
+
+**Priority Order**:
+1. **Official Specifications** (docs/*.md) - PRIMARY source
+2. **GitHub Issue Description** - Reference for task scope and hints
+3. **CLAUDE.md** - Project-wide guidelines and constraints
+
+**Process**:
+```
+GitHub Issue (task understanding)
+  ↓
+Read ALL relevant specifications thoroughly
+  ↓
+Design optimal implementation based on specifications
+  ↓
+Cross-reference with GitHub Issue for completeness
+  ↓
+Present design to user for approval
+  ↓
+Implement with best practices
+```
+
 ## ⚠️ CRITICAL: Design Confirmation Process (MANDATORY)
 
 **Before writing ANY code, you MUST follow this process:**
@@ -358,13 +434,46 @@ query = f"SELECT * FROM users WHERE email = '{email}'"  # NEVER DO THIS
 
 ## 🔄 Implementation Procedure
 
+### 0. Task Identification & Synchronization Check (FIRST STEP)
+
+**ALWAYS start here:**
+```bash
+# Check open GitHub Issues
+gh issue list --state open --limit 20
+
+# Identify next priority task based on:
+# - Due dates
+# - Phase labels (Phase-0, Phase-1, etc.)
+# - Dependencies
+```
+
+**Verify Synchronization**:
+- Compare GitHub Issues status with TASKS.md
+- If discrepancies exist: GitHub Issues = source of truth
+- Update TASKS.md if needed
+- Notify user of any significant inconsistencies
+
+**Read GitHub Issue**:
+```bash
+gh issue view [ISSUE_NUMBER] --json title,body,labels
+```
+
+**Remember**: Issue content is **reference only**. Base implementation on specifications.
+
 ### 1. Specification Review (MANDATORY)
 
 Thoroughly read all specifications related to the feature you're implementing.
 
+**Use GitHub Issue as a guide** to identify which specifications to prioritize, but **always validate against official docs**.
+
 ### 2. Design Presentation (MANDATORY)
 
 Present your implementation design to the user and wait for approval.
+
+**Include in your design**:
+- How your design aligns with official specifications
+- How it addresses the GitHub Issue requirements
+- Any deviations from Issue suggestions (with rationale)
 
 ### 3. Implementation Order (After Approval)
 
@@ -437,6 +546,21 @@ Refer to the relevant sections in `implementation-guide.md` during implementatio
 
 ## ⚠️ Important Notes
 
+### Task Management
+
+**GitHub Issues vs TASKS.md**:
+- GitHub Issues are the **source of truth** for task status
+- TASKS.md is a convenience reference document
+- Always check GitHub Issues first before starting implementation
+- Update TASKS.md to reflect GitHub Issues state after completing tasks
+- Issue content provides context but specifications define requirements
+
+**Issue Content as Reference**:
+- Code examples in Issues are **suggestions**, not requirements
+- Always validate against official specifications (docs/*.md)
+- Design for best practices, not just to match Issue examples
+- Justify any deviations from Issue suggestions with specification alignment
+
 ### Database
 
 - Adhere to foreign key CASCADE settings:
@@ -450,6 +574,7 @@ Refer to the relevant sections in `implementation-guide.md` during implementatio
 - If you discover specification deficiencies during implementation, **notify the owner immediately**
 - Pause development, modify specifications in a separate branch
 - After specification fix PR → merge, resume development
+- **Specifications override Issue content** when conflicts arise
 
 ### Git Operations
 

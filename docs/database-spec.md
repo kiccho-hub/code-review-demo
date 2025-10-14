@@ -80,7 +80,9 @@
 **1. users**
 - ユーザーの基本情報を管理
 - Google認証時に取得した情報（email, name, image）を保存
-- OpenAI APIキーを暗号化して保存（`openai_api_key_encrypted`カラム）
+- OpenAI APIキーを`openai_api_key_encrypted`カラムに保存
+  - **ローカル環境（MVP）**: 平文で保存（暗号化なし）
+  - **デプロイ環境（本番）**: Google Cloud KMSで暗号化して保存
 - NextAuth.jsのJWTセッション戦略を使用（OAuth連携情報はDBに保存しない）
 
 **2. chat_sessions**
@@ -108,7 +110,7 @@
 | `email` | VARCHAR(255) | NOT NULL, UK | ユーザーのメールアドレス（一意） |
 | `name` | VARCHAR(255) | NULL | ユーザー名 |
 | `image` | TEXT | NULL | プロフィール画像URL |
-| `openai_api_key_encrypted` | TEXT | NULL | Google Cloud KMSで暗号化されたOpenAI APIキー（Base64エンコード） |
+| `openai_api_key_encrypted` | TEXT | NULL | OpenAI APIキー（**ローカル**: 平文、**本番**: Google Cloud KMSで暗号化） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
 | `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
@@ -118,10 +120,10 @@
 - `email`はシステム全体で一意（UNIQUE制約）
 
 **セキュリティ**:
-- APIキー暗号化方式: Google Cloud KMS (対称暗号)
-- 平文のキーは保存しない
-- 暗号化キーはKMS内部に隔離
-- アクセス権限: Cloud Runのサービスアカウントのみ
+- **ローカル環境（MVP）**: `openai_api_key_encrypted`に平文で保存（暗号化なし）
+- **デプロイ環境（本番）**: Google Cloud KMS (対称暗号) で暗号化して保存
+  - 暗号化キーはKMS内部に隔離
+  - アクセス権限: Cloud Runのサービスアカウントのみ
 
 ---
 

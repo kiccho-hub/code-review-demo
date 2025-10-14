@@ -5,6 +5,8 @@ FastAPI application entry point for Code Review Demo.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.users import router as users_router
+
 app = FastAPI(
     title="Code Review Demo API",
     description="AIコードレビューアプリケーション - Backend API",
@@ -19,6 +21,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# API v1 ルーター登録
+app.include_router(users_router, prefix="/api/v1/users", tags=["users"])
 
 
 @app.get("/")

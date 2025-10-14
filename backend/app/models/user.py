@@ -22,7 +22,7 @@ class User(Base):
         email: Unique email address (indexed)
         name: User's display name
         image: Profile image URL
-        openai_api_key: OpenAI API key (plaintext for MVP, will be encrypted in Phase 20)
+        openai_api_key_encrypted: OpenAI API key (ローカル: 平文、本番: KMS暗号化)
         created_at: Timestamp when record was created (UTC)
         updated_at: Timestamp when record was last updated (UTC)
         deleted_at: Soft delete timestamp (NULL if not deleted)
@@ -34,7 +34,8 @@ class User(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     name = Column(String(100), nullable=False)
     image = Column(Text, nullable=True)
-    openai_api_key = Column(Text, nullable=True)  # MVP: plaintext storage
+    # ローカル環境（MVP）: 平文で保存、本番環境: Google Cloud KMSで暗号化
+    openai_api_key_encrypted = Column(Text, nullable=True)
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

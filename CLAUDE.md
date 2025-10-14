@@ -8,11 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: タスク計画フェーズ（TASKS.md作成済み、実装コード未作成）
-- ✅ 完成: README、全仕様書（機能、処理フロー、DB、セキュリティ、デザイン、インフラ、テスト、実装ガイド）
-- ✅ 完成: TASKS.md（130タスク、Phase 0-19: ローカルMVP開発）
-- ⏳ 未実装: フロントエンド、バックエンド、Terraformコード
-- 📍 次: Phase 0.1 - 開発ブランチ作成 (`feature/mvp-local-development`)
+**現在の開発状態**: Phase 3実装中（Phase 0-2完了）
+- ✅ 完了: Phase 0-2（環境セットアップ、DB基盤）
+- 🟡 進行中: Phase 3 - 認証基盤（NextAuth.js + Google OAuth）
+- ⏳ 未着手: Phase 4-19（APIキー管理、フロント/バック実装、テスト）
+- 📍 次: Phase 3完了後 → Phase 4（APIキー管理）開始
+- 📊 進捗率: 20% (4/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -119,8 +120,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 3. APIキーセキュリティ（最重要）
 
-**⚠️ MVP版（ローカル開発）**: 一時的に平文でDBに保存（`users.openai_api_key`）、GCP移行時にKMS暗号化に変更
-**本番版**: ユーザーのOpenAI APIキーは絶対に平文保存しない（以下のフロー）
+**カラム名**: `users.openai_api_key_encrypted`（全環境共通）
+**暗号化方針**: 環境によって異なる
+
+| 環境 | 暗号化方式 | 保存形式 | 理由 |
+|-----|----------|---------|------|
+| **ローカル（MVP）** | なし | 平文 | 開発効率優先、GCPアカウント不要 |
+| **デプロイ（本番）** | Google Cloud KMS | 暗号文（Base64） | セキュリティ・ベストプラクティス準拠 |
+
+**本番版フロー**:
 
 1. **登録・更新フロー**:
    - フロントエンドが平文キーをHTTPS経由で送信
@@ -148,7 +156,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **タイムスタンプ**: `created_at`、`updated_at`、`deleted_at`（ソフトデリート）
 
 **主要テーブル**:
-- `users`: email（UK）、name、image、openai_api_key（MVP: 平文）/ openai_api_key_encrypted（本番: KMS暗号化）
+- `users`: email（UK）、name、image、openai_api_key_encrypted（ローカル: 平文、本番: KMS暗号化）
 - `chat_sessions`: user_id（FK）、title、language
   - **生成タイミング**: `/new`ページでユーザーが入力し、アプリがレスポンスを返した時に自動生成
 - `messages`: chat_session_id（FK）、role（user/assistant）、content、model_name、tokens_used
@@ -234,6 +242,9 @@ ELSE IF ログイン状態 AND APIキー登録済み:
 ## データベースマイグレーション
 
 ```bash
+# 現在のマイグレーション状態確認
+alembic current
+
 # 新規マイグレーション作成
 alembic revision --autogenerate -m "説明"
 
@@ -242,9 +253,18 @@ alembic upgrade head
 
 # 1つ前にロールバック
 alembic downgrade -1
+
+# マイグレーション履歴確認
+alembic history
+
+# 特定バージョンにダウングレード
+alembic downgrade <revision_id>
 ```
 
-**重要**: 本番環境では必ずバックアップ取得後にマイグレーション実行
+**重要**:
+- 本番環境では必ずバックアップ取得後にマイグレーション実行
+- マイグレーションファイル作成後、必ず内容を確認してから適用
+- `autogenerate`は完璧ではないため、手動で修正が必要な場合あり
 
 ## コードレビュー観点
 
@@ -612,6 +632,59 @@ async def create_code_review(
 
 ---
 
+## 📁 プロジェクト構造
+
+```
+code-review-demo/
+├── frontend/              # Next.js 15 (React 19)
+│   ├── app/              # App Router
+│   │   ├── api/auth/[...nextauth]/ # NextAuth.js
+│   │   ├── login/        # ログインページ
+│   │   ├── new/          # 新規レビューページ
+│   │   ├── history/      # 履歴ページ
+│   │   └── settings/     # 設定ページ
+│   ├── components/       # 再利用可能コンポーネント
+│   ├── types/            # TypeScript型定義
+│   ├── tests/            # Vitestテスト
+│   ├── e2e/              # Playwright E2Eテスト
+│   ├── biome.json        # Biomeフォーマッター設定
+│   └── package.json
+│
+├── backend/              # FastAPI
+│   ├── app/
+│   │   ├── api/v1/       # APIルーター
+│   │   ├── core/         # セキュリティ、設定
+│   │   ├── models/       # SQLAlchemyモデル
+│   │   ├── services/     # ビジネスロジック
+│   │   └── main.py       # FastAPIエントリーポイント
+│   ├── alembic/          # DBマイグレーション
+│   ├── tests/            # pytestテスト
+│   ├── pyproject.toml    # Ruff設定
+│   └── requirements.txt
+│
+├── mockups/              # HTMLモックアップ
+│   ├── assets/css/design-tokens.css  # デザイントークン
+│   ├── index.html        # ランディングページ
+│   ├── new-page.html     # メインUI
+│   ├── history-list.html # 履歴一覧
+│   ├── login.html        # ログイン
+│   ├── settings.html     # 設定
+│   └── README.md         # モックアップ仕様
+│
+├── docs/                 # 仕様書
+│   ├── feature-spec.md
+│   ├── database-spec.md
+│   ├── security-spec.md
+│   ├── design-spec.md
+│   ├── implementation-guide.md
+│   └── ...
+│
+├── docker-compose.yml    # PostgreSQL 15
+├── TASKS.md             # GitHub Issues連携タスク管理
+├── CLAUDE.md            # このファイル
+└── README.md            # プロジェクト概要
+```
+
 ## Serena MCPサーバー連携
 
 このプロジェクトではSerena MCPサーバーを使用してコード解析とプロジェクト管理を行います。
@@ -630,9 +703,37 @@ async def create_code_review(
 
 **注意**: `.serena/`ディレクトリは`.gitignore`で除外されており、プロジェクト固有の履歴や設定はGit管理されません
 
+## 📋 GitHub Issues連携
+
+このプロジェクトはGitHub Issuesでタスク管理を行っています。
+
+**GitHub Issues URL**: https://github.com/kiccho-hub/code-review-demo/issues
+
+**タスク確認コマンド**:
+```bash
+# 全Issue一覧
+gh issue list --limit 100
+
+# Issue詳細確認
+gh issue view <issue_number>
+
+# IssueをClose（PRマージ後）
+gh issue close <issue_number> --comment "Phase完了: PR #XX でマージ済み"
+```
+
+**PR作成後の手順**:
+1. PRをマージ
+2. GitHub IssueをClose
+3. TASKS.mdの進捗管理表を更新（ステータス、完了日、PRリンク）
+4. コミット: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase X completed"`
+
+詳細は [TASKS.md](TASKS.md) を参照してください。
+
+---
+
 ## 開発コマンド
 
-### 環境セットアップ（Phase 0-1）
+### 環境セットアップ（Phase 0-1 - 完了済み）
 
 ```bash
 # 開発ブランチ作成
@@ -728,10 +829,47 @@ docker-compose logs -f postgres
 docker-compose up -d
 
 # Terminal 2:
-cd backend && uvicorn app.main:app --reload
+cd backend && source venv/bin/activate && uvicorn app.main:app --reload
 
 # Terminal 3:
 cd frontend && npm run dev
+```
+
+### トラブルシューティング
+
+**PostgreSQL接続エラー**:
+```bash
+# コンテナ状態確認
+docker-compose ps
+
+# ログ確認
+docker-compose logs -f postgres
+
+# 再起動
+docker-compose down && docker-compose up -d
+```
+
+**Alembicマイグレーションエラー**:
+```bash
+# 現在のマイグレーションバージョン確認
+alembic current
+
+# マイグレーション履歴確認
+alembic history
+
+# 最新版にアップグレード
+alembic upgrade head
+```
+
+**ポート競合エラー**:
+```bash
+# ポート使用状況確認
+lsof -i :3000  # フロントエンド
+lsof -i :8000  # バックエンド
+lsof -i :5432  # PostgreSQL
+
+# プロセス終了
+kill -9 <PID>
 ```
 
 ---
@@ -762,21 +900,23 @@ cd frontend && npm run dev
 
 ### 現在の最優先タスク
 
-```bash
-# Phase 0.1: 開発ブランチ作成
-git checkout -b feature/mvp-local-development
+**Phase 3: 認証基盤（NextAuth.js + Google OAuth）**
 
-# Phase 1: 開発環境セットアップ
-# - Node.js 18+
-# - Python 3.11+
-# - Docker Desktop
-# - Next.js 15 プロジェクト初期化（React 19）
-# - FastAPI プロジェクト初期化
-# - Biome/Ruff設定
-# - docker-compose.yml作成（PostgreSQL）
+```bash
+# 現在のタスク（Issue #16）
+# 1. NextAuth.js設定（/app/api/auth/[...nextauth]/route.ts）
+# 2. Google OAuth 2.0 設定（Google Cloud Console）
+# 3. JWT検証ミドルウェア
+# 4. バックエンドの依存性注入（get_current_user）
+# 5. 認証テスト（pytest）
 ```
 
-詳細は [TASKS.md](TASKS.md) を参照してください。
+**⚠️ 手動作業が必要**:
+- Google Cloud ConsoleでOAuth 2.0クライアントID作成
+- `.env.local`に`GOOGLE_CLIENT_ID`と`GOOGLE_CLIENT_SECRET`を設定
+- `NEXTAUTH_SECRET`の生成: `openssl rand -base64 32`
+
+詳細は [GitHub Issue #16](https://github.com/kiccho-hub/code-review-demo/issues/16) を参照してください。
 
 ---
 

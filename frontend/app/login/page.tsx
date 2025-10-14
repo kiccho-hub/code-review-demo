@@ -52,6 +52,185 @@ const ShieldCheckIcon = () => (
 );
 
 /**
+ * ログインページコンポーネント
+ * Google OAuth 2.0によるログインとゲストアクセスを提供
+ */
+const LoginPage = () => {
+  const router = useRouter();
+
+  /**
+   * Googleログインボタンのクリックハンドラー
+   */
+  const handleGoogleSignIn = () => {
+    signIn('google', { callbackUrl: '/new' });
+  };
+
+  /**
+   * ゲストアクセスボタンのクリックハンドラー
+   */
+  const handleGuestAccess = () => {
+    router.push('/new');
+  };
+
+  return (
+    <LoginContainer>
+      {/* アニメーション背景 */}
+      <AnimatedBackground>
+        <FloatingShape
+          sx={{
+            width: '300px',
+            height: '300px',
+            background: '#60A5FA',
+            top: '10%',
+            left: '10%',
+          }}
+          delay="0s"
+        />
+        <FloatingShape
+          sx={{
+            width: '200px',
+            height: '200px',
+            background: '#C084FC',
+            top: '60%',
+            right: '15%',
+          }}
+          delay="5s"
+        />
+        <FloatingShape
+          sx={{
+            width: '150px',
+            height: '150px',
+            background: '#93C5FD',
+            bottom: '20%',
+            left: '20%',
+          }}
+          delay="10s"
+        />
+      </AnimatedBackground>
+
+      {/* メインコンテンツ */}
+      <ContentBox>
+        <LoginCard>
+          {/* ロゴセクション */}
+          <Box sx={{ mb: 5 }} data-testid="login-logo">
+            <LogoBox>
+              <CodeIcon />
+            </LogoBox>
+            <PageTitle>AI Code Reviewer</PageTitle>
+            <PageSubtitle>
+              AIによる高度なコードレビューで
+              <br />
+              コード品質を向上
+            </PageSubtitle>
+          </Box>
+
+          {/* ウェルカムセクション */}
+          <Box sx={{ mb: 5 }}>
+            <SectionTitle>ようこそ</SectionTitle>
+            <SectionDescription>
+              Googleアカウントでログインして、
+              <br />
+              すべての機能を利用しましょう
+            </SectionDescription>
+
+            {/* 機能リスト */}
+            <FeatureList data-testid="feature-list">
+              <FeatureItem>
+                <FeatureIcon>🤖</FeatureIcon>
+                <Box>
+                  <FeatureTitle>2種類のAIモデル</FeatureTitle>
+                  <FeatureDescription>
+                    TinySwallow-1.5B（オンデバイス）とGPT-4o（クラウド）から選択可能
+                  </FeatureDescription>
+                </Box>
+              </FeatureItem>
+              <FeatureItem>
+                <FeatureIcon>📝</FeatureIcon>
+                <Box>
+                  <FeatureTitle>レビュー履歴の保存</FeatureTitle>
+                  <FeatureDescription>
+                    過去のレビューをいつでも検索・参照できます
+                  </FeatureDescription>
+                </Box>
+              </FeatureItem>
+              <FeatureItem>
+                <FeatureIcon>🔒</FeatureIcon>
+                <Box>
+                  <FeatureTitle>セキュアなAPIキー管理</FeatureTitle>
+                  <FeatureDescription>
+                    OpenAI APIキーは暗号化して安全に保存されます
+                  </FeatureDescription>
+                </Box>
+              </FeatureItem>
+            </FeatureList>
+          </Box>
+
+          {/* Googleログインボタン */}
+          <Box sx={{ mb: 3 }}>
+            <GoogleLoginButton
+              onClick={handleGoogleSignIn}
+              data-testid="google-login-button"
+            >
+              <GoogleIcon />
+              Googleでログイン
+            </GoogleLoginButton>
+
+            {/* セキュリティバッジ */}
+            <SecurityBadge sx={{ mt: 2 }} data-testid="security-badge">
+              <ShieldCheckIcon />
+              安全な認証
+            </SecurityBadge>
+          </Box>
+
+          {/* 区切り線 */}
+          <DividerContainer>
+            <DividerLine sx={{ mr: 2 }} />
+            または
+            <DividerLine sx={{ ml: 2 }} />
+          </DividerContainer>
+
+          {/* ゲストアクセス */}
+          <GuestAccessBox>
+            <GuestAccessTitle>
+              <span>🚀</span>
+              ゲストとして続ける
+            </GuestAccessTitle>
+            <GuestAccessDescription>
+              ログインせずにTinySwallow-1.5Bを使用できます
+              <br />
+              （履歴は保存されません）
+            </GuestAccessDescription>
+            <GuestButton
+              onClick={handleGuestAccess}
+              data-testid="guest-access-button"
+            >
+              ゲストで始める
+            </GuestButton>
+          </GuestAccessBox>
+
+          {/* フッター */}
+          <Footer>
+            <FooterText>
+              ログインすることで、
+              <FooterLink href="#">利用規約</FooterLink>と
+              <FooterLink href="#">プライバシーポリシー</FooterLink>
+              に同意したものとみなされます
+            </FooterText>
+            <FooterLinks>
+              <FooterLink href="#">ヘルプ</FooterLink>
+              <FooterLink href="#">お問い合わせ</FooterLink>
+              <FooterLink href="#">ドキュメント</FooterLink>
+            </FooterLinks>
+          </Footer>
+        </LoginCard>
+      </ContentBox>
+    </LoginContainer>
+  );
+};
+
+export default LoginPage;
+
+/**
  * ログインページ全体のコンテナ（グラデーション背景）
  */
 const LoginContainer = styled(Box)({
@@ -404,182 +583,3 @@ const FooterLinks = styled(Box)({
   gap: '16px',
   flexWrap: 'wrap',
 });
-
-/**
- * ログインページコンポーネント
- * Google OAuth 2.0によるログインとゲストアクセスを提供
- */
-const LoginPage = () => {
-  const router = useRouter();
-
-  /**
-   * Googleログインボタンのクリックハンドラー
-   */
-  const handleGoogleSignIn = () => {
-    signIn('google', { callbackUrl: '/new' });
-  };
-
-  /**
-   * ゲストアクセスボタンのクリックハンドラー
-   */
-  const handleGuestAccess = () => {
-    router.push('/new');
-  };
-
-  return (
-    <LoginContainer>
-      {/* アニメーション背景 */}
-      <AnimatedBackground>
-        <FloatingShape
-          sx={{
-            width: '300px',
-            height: '300px',
-            background: '#60A5FA',
-            top: '10%',
-            left: '10%',
-          }}
-          delay="0s"
-        />
-        <FloatingShape
-          sx={{
-            width: '200px',
-            height: '200px',
-            background: '#C084FC',
-            top: '60%',
-            right: '15%',
-          }}
-          delay="5s"
-        />
-        <FloatingShape
-          sx={{
-            width: '150px',
-            height: '150px',
-            background: '#93C5FD',
-            bottom: '20%',
-            left: '20%',
-          }}
-          delay="10s"
-        />
-      </AnimatedBackground>
-
-      {/* メインコンテンツ */}
-      <ContentBox>
-        <LoginCard>
-          {/* ロゴセクション */}
-          <Box sx={{ mb: 5 }} data-testid="login-logo">
-            <LogoBox>
-              <CodeIcon />
-            </LogoBox>
-            <PageTitle>AI Code Reviewer</PageTitle>
-            <PageSubtitle>
-              AIによる高度なコードレビューで
-              <br />
-              コード品質を向上
-            </PageSubtitle>
-          </Box>
-
-          {/* ウェルカムセクション */}
-          <Box sx={{ mb: 5 }}>
-            <SectionTitle>ようこそ</SectionTitle>
-            <SectionDescription>
-              Googleアカウントでログインして、
-              <br />
-              すべての機能を利用しましょう
-            </SectionDescription>
-
-            {/* 機能リスト */}
-            <FeatureList data-testid="feature-list">
-              <FeatureItem>
-                <FeatureIcon>🤖</FeatureIcon>
-                <Box>
-                  <FeatureTitle>2種類のAIモデル</FeatureTitle>
-                  <FeatureDescription>
-                    TinySwallow-1.5B（オンデバイス）とGPT-4o（クラウド）から選択可能
-                  </FeatureDescription>
-                </Box>
-              </FeatureItem>
-              <FeatureItem>
-                <FeatureIcon>📝</FeatureIcon>
-                <Box>
-                  <FeatureTitle>レビュー履歴の保存</FeatureTitle>
-                  <FeatureDescription>
-                    過去のレビューをいつでも検索・参照できます
-                  </FeatureDescription>
-                </Box>
-              </FeatureItem>
-              <FeatureItem>
-                <FeatureIcon>🔒</FeatureIcon>
-                <Box>
-                  <FeatureTitle>セキュアなAPIキー管理</FeatureTitle>
-                  <FeatureDescription>
-                    OpenAI APIキーは暗号化して安全に保存されます
-                  </FeatureDescription>
-                </Box>
-              </FeatureItem>
-            </FeatureList>
-          </Box>
-
-          {/* Googleログインボタン */}
-          <Box sx={{ mb: 3 }}>
-            <GoogleLoginButton
-              onClick={handleGoogleSignIn}
-              data-testid="google-login-button"
-            >
-              <GoogleIcon />
-              Googleでログイン
-            </GoogleLoginButton>
-
-            {/* セキュリティバッジ */}
-            <SecurityBadge sx={{ mt: 2 }} data-testid="security-badge">
-              <ShieldCheckIcon />
-              安全な認証
-            </SecurityBadge>
-          </Box>
-
-          {/* 区切り線 */}
-          <DividerContainer>
-            <DividerLine sx={{ mr: 2 }} />
-            または
-            <DividerLine sx={{ ml: 2 }} />
-          </DividerContainer>
-
-          {/* ゲストアクセス */}
-          <GuestAccessBox>
-            <GuestAccessTitle>
-              <span>🚀</span>
-              ゲストとして続ける
-            </GuestAccessTitle>
-            <GuestAccessDescription>
-              ログインせずにTinySwallow-1.5Bを使用できます
-              <br />
-              （履歴は保存されません）
-            </GuestAccessDescription>
-            <GuestButton
-              onClick={handleGuestAccess}
-              data-testid="guest-access-button"
-            >
-              ゲストで始める
-            </GuestButton>
-          </GuestAccessBox>
-
-          {/* フッター */}
-          <Footer>
-            <FooterText>
-              ログインすることで、
-              <FooterLink href="#">利用規約</FooterLink>と
-              <FooterLink href="#">プライバシーポリシー</FooterLink>
-              に同意したものとみなされます
-            </FooterText>
-            <FooterLinks>
-              <FooterLink href="#">ヘルプ</FooterLink>
-              <FooterLink href="#">お問い合わせ</FooterLink>
-              <FooterLink href="#">ドキュメント</FooterLink>
-            </FooterLinks>
-          </Footer>
-        </LoginCard>
-      </ContentBox>
-    </LoginContainer>
-  );
-};
-
-export default LoginPage;

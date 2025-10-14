@@ -59,14 +59,14 @@ async def test_database_connection(db_session: AsyncSession):
 async def test_create_user(db_session: AsyncSession):
     """
     ユーザー作成テスト。
-    全フィールド（email, name, image, openai_api_key）を持つユーザーを作成し、
+    全フィールド（email, name, image, openai_api_key_encrypted）を持つユーザーを作成し、
     UUID自動生成、タイムスタンプ自動設定が正しく動作するか検証する。
     """
     user = User(
         email="test@example.com",
         name="Test User",
         image="https://example.com/avatar.png",
-        openai_api_key="sk-test-key-123",
+        openai_api_key_encrypted="sk-test-key-123",  # ローカル: 平文、本番: KMS暗号化
     )
 
     db_session.add(user)
@@ -80,7 +80,7 @@ async def test_create_user(db_session: AsyncSession):
     # フィールド値を検証
     assert user.email == "test@example.com"
     assert user.name == "Test User"
-    assert user.openai_api_key == "sk-test-key-123"
+    assert user.openai_api_key_encrypted == "sk-test-key-123"
 
     # タイムスタンプ自動設定を検証
     assert user.created_at is not None

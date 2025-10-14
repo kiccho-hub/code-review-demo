@@ -26,27 +26,54 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - TinySwallow-1.5BはWebAssembly経由でブラウザ内実行
   - GPT-4oはバックエンドプロキシ経由でアクセス（フロントエンドから直接呼び出さない）
 
-### ページ構成
+### ページ構成とモックアップ
 
-#### メインページ
-- `/new` - 新規コードレビューページ（メイン）
-- `/history/[id]` - 過去のレビュー詳細ページ
-  - **重要**: `/new`と`/history/[id]`は同じUIを使用（履歴があるかないかの違いのみ）
+**⭐ 重要**: 実装時は`mockups/`ディレクトリのHTMLモックアップと`mockups/README.md`を参照してください。
 
-#### 履歴管理
-- `/history` - 履歴一覧ページ
-  - 最新の履歴から20個ずつ表示
-  - ページネーションで過去の履歴を確認可能
+### ページルートとモックアップのマッピング
 
-#### サイドバー（Claude.aiスタイル）
+| アプリルート | モックアップファイル | 説明 | 認証要否 |
+|-------------|-------------------|------|---------|
+| `/` | `mockups/index.html` | ランディングページ（ホーム） | 不要 |
+| `/new` | `mockups/new-page.html` | 新規コードレビューページ（メイン） | 任意 |
+| `/history` | `mockups/history-list.html` | レビュー履歴一覧ページ | 必須 |
+| `/history/[id]` | `mockups/new-page.html` ⚠️ | 過去のレビュー詳細ページ | 必須 |
+| `/login` | `mockups/login.html` | ログインページ（Google OAuth） | 不要 |
+| `/settings` | `mockups/settings.html` | 設定ページ（プロフィール、APIキー） | 必須 |
+
+**⚠️ 重要**: `/new`と`/history/[id]`は同じUI（`new-page.html`）を使用します。履歴データがあるかないかの違いのみです。
+
+### デザインシステム（design-tokens.css）
+
+全モックアップで使用されるデザイントークンが`mockups/assets/css/design-tokens.css`に定義されています：
+
+- **カラーシステム**: Primary（#3B82F6）、Secondary（#8B5CF6）
+- **タイポグラフィ**: Type Scale 1.250（12px〜36px）
+- **スペーシング**: 8pxベース（4px〜80px）
+- **シャドウ**: 青色ベースのソフトシャドウ
+- **レイアウト定数**: ヘッダー高さ（64px）、サイドバー幅（280px）等
+
+詳細は`mockups/README.md`の「デザインシステム概要」セクションを参照してください。
+
+### 共通UIコンポーネント
+
+実装時に再利用可能なコンポーネントとして切り出すべき7つのパターン：
+
+1. **Header** - ロゴ、ナビゲーション、ユーザーメニュー
+2. **Sidebar** - 開閉トグル（矩形＋シェブロンアイコン）、履歴10件、プロフィール
+3. **ModelSelector** - TinySwallow/GPT-4o選択、状態制御
+4. **CustomSelect** - Material-UI風ドロップダウン、チェックマーク付き
+5. **CodeEditor** - Monaco Editor統合、文字数カウント
+6. **ReviewResult** - Sparkles SVGアバター、Markdown表示、SSE対応
+7. **Banner** - info/warning/error の3種類
+
+実装コード例は`mockups/README.md`の「共通UIコンポーネント」セクションを参照してください。
+
+### サイドバー（Claude.aiスタイル）
 - 開閉可能な左サイドバー
   - 履歴の上位10件を表示
   - プロフィールページへのリンク
   - ログイン状態でのみ表示
-
-#### その他のページ
-- `/login` - ログインページ
-- `/settings` - 設定ページ（APIキー、プロフィール）
 
 ### バックエンド（FastAPI）
 - **フレームワーク**: FastAPI 0.104+

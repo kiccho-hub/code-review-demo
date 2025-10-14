@@ -85,3 +85,6 @@ temp/
 
 # Serena MCP configuration (project-specific settings and history)
 .serena/
+
+# Design mockups (implementation reference only, not for version control)
+mockups/

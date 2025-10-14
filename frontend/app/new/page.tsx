@@ -52,6 +52,7 @@ const NewPage = () => {
               borderRadius: 2,
               border: '1px solid #E5E7EB',
             }}
+            data-testid="session-status"
           >
             <Typography
               variant="body2"
@@ -81,6 +82,7 @@ const NewPage = () => {
                   variant="outlined"
                   onClick={handleBackToLogin}
                   sx={{ textTransform: 'none' }}
+                  data-testid="back-to-login-button"
                 >
                   ログインページへ戻る
                 </Button>
@@ -169,6 +171,7 @@ const NewPage = () => {
                   color="error"
                   onClick={handleSignOut}
                   sx={{ textTransform: 'none' }}
+                  data-testid="logout-button"
                 >
                   ログアウト
                 </Button>

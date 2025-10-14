@@ -162,7 +162,7 @@ const LoginPage = () => {
             }}
           >
             {/* Logo Section */}
-            <Box sx={{ mb: 5 }}>
+            <Box sx={{ mb: 5 }} data-testid="login-logo">
               <Box
                 sx={{
                   width: '80px',
@@ -238,6 +238,7 @@ const LoginPage = () => {
                   margin: 0,
                   textAlign: 'left',
                 }}
+                data-testid="feature-list"
               >
                 <Box
                   component="li"
@@ -354,6 +355,7 @@ const LoginPage = () => {
             <Box sx={{ mb: 3 }}>
               <button
                 onClick={handleGoogleSignIn}
+                data-testid="google-login-button"
                 style={{
                   width: '100%',
                   height: '56px',
@@ -405,6 +407,7 @@ const LoginPage = () => {
                   color: '#15803D',
                   mt: 2,
                 }}
+                data-testid="security-badge"
               >
                 <ShieldCheckIcon />
                 安全な認証
@@ -479,6 +482,7 @@ const LoginPage = () => {
               </p>
               <button
                 onClick={handleGuestAccess}
+                data-testid="guest-access-button"
                 style={{
                   width: '100%',
                   height: '48px',

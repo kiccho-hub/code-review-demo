@@ -196,7 +196,7 @@ const SectionDescription = styled('p')({
 /**
  * Googleログインボタン
  */
-const GoogleLoginButton = styled('button')(({ theme }) => ({
+const GoogleLoginButton = styled('button')({
   width: '100%',
   height: '56px',
   backgroundColor: 'white',

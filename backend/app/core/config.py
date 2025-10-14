@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     )
     APP_NAME: str = "Code Review Demo"
     DEBUG: bool = True
+    NEXTAUTH_SECRET: str = "dev-secret-key-change-in-production"
 
     class Config:
         env_file = ".env"

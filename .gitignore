@@ -88,3 +88,6 @@ temp/
 
 # Design mockups (implementation reference only, not for version control)
 mockups/
+
+# Test reports (stored in test agent context)
+TEST-EXECUTION-REPORT-*.md

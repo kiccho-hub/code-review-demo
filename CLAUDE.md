@@ -359,6 +359,51 @@ LLMは以下の観点でコードをレビュー:
 - **セミコロン**: あり
 - **保存時自動フォーマット**: 必須
 
+**React/Next.jsコンポーネント配置ルール**:
+- **メインコンポーネント（ページコンポーネント）**: ファイル上部に配置
+  - 例: `const LoginPage = () => { ... }`
+  - 例: `const NewPage = () => { ... }`
+- **styled components**: ファイル下部（メインコンポーネントの前）に配置
+  - 例: `const FooterLinks = styled(Box)({ ... })`
+  - 例: `const GoogleLoginButton = styled('button')({ ... })`
+- **アイコンコンポーネント**: ファイル最上部（importの直後）に配置
+  - 例: `const GoogleIcon = () => ( <svg>...</svg> )`
+
+**ファイル構成の順序**:
+```typescript
+// 1. import文
+import { useState } from 'react';
+import { styled } from '@mui/material/styles';
+
+// 2. アイコンコンポーネント（SVG等）
+const GoogleIcon = () => (
+  <svg>...</svg>
+);
+
+// 3. メインコンポーネント（export default）
+const LoginPage = () => {
+  const [state, setState] = useState();
+
+  return (
+    <Container>
+      <StyledButton>ログイン</StyledButton>
+    </Container>
+  );
+};
+
+export default LoginPage;
+
+// 4. styled components（メインコンポーネントの後）
+const Container = styled(Box)({
+  padding: '24px',
+});
+
+const StyledButton = styled('button')({
+  backgroundColor: '#3B82F6',
+});
+```
+
+**コード例（正しい配置）**:
 ```typescript
 // 正しい例
 const handleReview = async (code: string): Promise<ReviewResponse> => {

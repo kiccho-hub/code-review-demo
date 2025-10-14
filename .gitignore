@@ -91,3 +91,10 @@ mockups/
 
 # Test reports (stored in test agent context)
 TEST-EXECUTION-REPORT-*.md
+
+# Playwright HTML reports (exclude from Git)
+frontend/playwright-report/
+
+# Playwright test results (except .last-run.json for test status tracking)
+frontend/test-results/*
+!frontend/test-results/.last-run.json

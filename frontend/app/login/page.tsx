@@ -220,7 +220,7 @@ const GoogleLoginButton = styled('button')({
       '0 10px 15px -3px rgba(59, 130, 246, 0.1), 0 4px 6px -4px rgba(59, 130, 246, 0.1)',
     transform: 'translateY(-2px)',
   },
-}));
+});
 
 /**
  * セキュリティバッジ

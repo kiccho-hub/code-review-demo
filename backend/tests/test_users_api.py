@@ -182,7 +182,12 @@ async def test_create_user_already_exists(
 
     # 409 Conflictを検証
     assert response.status_code == status.HTTP_409_CONFLICT
-    assert response.json()["detail"] == "User already exists"
+
+    # 409レスポンスには既存ユーザーのデータが含まれることを検証
+    data = response.json()
+    assert data["id"] == str(test_user.id)
+    assert data["email"] == test_user.email
+    assert data["name"] == test_user.name  # 元のユーザー名（payloadのnameではない）
 
     # データベースには元のユーザーのみが存在することを検証
     result = await db_session.execute(

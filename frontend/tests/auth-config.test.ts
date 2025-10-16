@@ -6,7 +6,7 @@
  * Integration tests for actual authentication flow are in E2E tests.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 describe('NextAuth Configuration Validation', () => {
   const originalEnv = process.env;

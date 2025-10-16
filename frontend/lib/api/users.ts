@@ -26,23 +26,13 @@ export interface UserResponse {
  * ユーザーIDでユーザー情報を取得する
  *
  * @param userId ユーザーID（UUID）
- * @returns ユーザー情報、または存在しない場合はnull
+ * @returns ユーザー情報
+ * @throws 404: ユーザーが見つからない（トークンが不正、またはDBから削除された）
+ * @throws 500: サーバーエラー
  */
-export async function getUser(userId: string): Promise<UserResponse | null> {
-  try {
-    const response = await apiClient.get<UserResponse>(
-      `/api/v1/users/${userId}`
-    );
-    return response.data;
-  } catch (error) {
-    const axiosError = error as AxiosError;
-    if (axiosError.response?.status === 404) {
-      // ユーザーが存在しない
-      return null;
-    }
-    // その他のエラーは再スロー
-    throw error;
-  }
+export async function getUser(userId: string): Promise<UserResponse> {
+  const response = await apiClient.get<UserResponse>(`/api/v1/users/${userId}`);
+  return response.data;
 }
 
 /**

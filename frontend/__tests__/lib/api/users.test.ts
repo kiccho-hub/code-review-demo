@@ -42,7 +42,7 @@ describe('getUser', () => {
     );
   });
 
-  it('ユーザーが存在しない場合（404）、nullを返す', async () => {
+  it('ユーザーが存在しない場合（404）、エラーをスロー', async () => {
     // Arrange: 404エラーをモック
     const mockError: Partial<AxiosError> = {
       response: {
@@ -56,17 +56,14 @@ describe('getUser', () => {
     };
     mockedApiClient.get.mockRejectedValue(mockError);
 
-    // Act: getUser関数を実行
-    const result = await getUser(mockUserId);
-
-    // Assert: nullが返されることを検証
-    expect(result).toBeNull();
+    // Act & Assert: エラーがスローされることを検証
+    await expect(getUser(mockUserId)).rejects.toEqual(mockError);
     expect(mockedApiClient.get).toHaveBeenCalledWith(
       `/api/v1/users/${mockUserId}`
     );
   });
 
-  it('404以外のエラーの場合、エラーを再スロー', async () => {
+  it('サーバーエラー（500）の場合、エラーを再スロー', async () => {
     // Arrange: 500エラーをモック
     const mockError: Partial<AxiosError> = {
       response: {

@@ -34,7 +34,20 @@ export const authOptions: NextAuthOptions = {
 
           // 既存のuserIdがあれば、まずDBから取得を試みる
           if (token.userId) {
-            backendUser = await getUser(token.userId as string);
+            try {
+              backendUser = await getUser(token.userId as string);
+              console.log('User already exists:', backendUser.id);
+            } catch (error: any) {
+              // 404エラー: ユーザーがDBから削除された（異常事態）
+              // この場合は新規作成を試みる
+              if (error.response?.status === 404) {
+                console.warn('User not found in DB, recreating:', token.userId);
+                backendUser = null;
+              } else {
+                // その他のエラーは再スロー
+                throw error;
+              }
+            }
           }
 
           // ユーザーが存在しない場合、新規作成
@@ -45,8 +58,6 @@ export const authOptions: NextAuthOptions = {
               image: user.image,
             });
             console.log('User created:', backendUser.id);
-          } else {
-            console.log('User already exists:', backendUser.id);
           }
 
           // UUIDをトークンに保存

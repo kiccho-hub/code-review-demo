@@ -1,6 +1,6 @@
 import NextAuth, { type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import { createUser } from '@/lib/api/users';
+import { createUser, getUser } from '@/lib/api/users';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -29,17 +29,28 @@ export const authOptions: NextAuthOptions = {
         token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
 
         // バックエンドでユーザーを作成または取得
-        // createUser関数は409 Conflictの場合、既存ユーザー情報を返す
         try {
-          const backendUser = await createUser({
-            email: user.email ?? '',
-            name: user.name ?? '',
-            image: user.image,
-          });
+          let backendUser;
+
+          // 既存のuserIdがあれば、まずDBから取得を試みる
+          if (token.userId) {
+            backendUser = await getUser(token.userId as string);
+          }
+
+          // ユーザーが存在しない場合、新規作成
+          if (!backendUser) {
+            backendUser = await createUser({
+              email: user.email ?? '',
+              name: user.name ?? '',
+              image: user.image,
+            });
+            console.log('User created:', backendUser.id);
+          } else {
+            console.log('User already exists:', backendUser.id);
+          }
 
           // UUIDをトークンに保存
           token.userId = backendUser.id;
-          console.log('User registered/retrieved:', backendUser.id);
         } catch (error) {
           console.error('Error during user registration:', error);
           // エラーをthrowしてログインを失敗させる

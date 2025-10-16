@@ -23,7 +23,30 @@ export interface UserResponse {
 }
 
 /**
- * ユーザーを作成する
+ * ユーザーIDでユーザー情報を取得する
+ *
+ * @param userId ユーザーID（UUID）
+ * @returns ユーザー情報、または存在しない場合はnull
+ */
+export async function getUser(userId: string): Promise<UserResponse | null> {
+  try {
+    const response = await apiClient.get<UserResponse>(
+      `/api/v1/users/${userId}`
+    );
+    return response.data;
+  } catch (error) {
+    const axiosError = error as AxiosError;
+    if (axiosError.response?.status === 404) {
+      // ユーザーが存在しない
+      return null;
+    }
+    // その他のエラーは再スロー
+    throw error;
+  }
+}
+
+/**
+ * 新規ユーザーを作成する
  *
  * @param data ユーザー作成リクエスト
  * @returns 作成されたユーザー情報
@@ -33,25 +56,9 @@ export interface UserResponse {
 export async function createUser(
   data: UserCreateRequest
 ): Promise<UserResponse> {
-  const response = await apiClient.post<UserResponse>('/api/v1/users', data);
-  return response.data;
-}
-
-/**
- * ユーザーを作成または取得する（upsertパターン）
- *
- * 既存ユーザーの場合は409を受け取り、レスポンスボディからユーザー情報を取得します。
- *
- * @param data ユーザー作成リクエスト
- * @returns ユーザー情報（新規作成または既存）
- */
-export async function createOrGetUser(
-  data: UserCreateRequest
-): Promise<UserResponse> {
   try {
-    // 新規ユーザー作成を試みる
-    const user = await createUser(data);
-    return user;
+    const response = await apiClient.post<UserResponse>('/api/v1/users', data);
+    return response.data;
   } catch (error) {
     const axiosError = error as AxiosError<UserResponse>;
     if (axiosError.response?.status === 409) {

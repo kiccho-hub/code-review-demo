@@ -1,6 +1,6 @@
 import NextAuth, { type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import { createOrGetUser } from '@/lib/api/users';
+import { createUser } from '@/lib/api/users';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -29,8 +29,9 @@ export const authOptions: NextAuthOptions = {
         token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
 
         // バックエンドでユーザーを作成または取得
+        // createUser関数は409 Conflictの場合、既存ユーザー情報を返す
         try {
-          const backendUser = await createOrGetUser({
+          const backendUser = await createUser({
             email: user.email ?? '',
             name: user.name ?? '',
             image: user.image,

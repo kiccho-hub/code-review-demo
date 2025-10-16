@@ -1,9 +1,9 @@
 'use client';
 
-import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 
 /**
  * Googleアイコンコンポーネント

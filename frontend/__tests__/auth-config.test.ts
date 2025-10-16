@@ -6,8 +6,6 @@
  * Integration tests for actual authentication flow are in E2E tests.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-
 describe('NextAuth Configuration Validation', () => {
   const originalEnv = process.env;
 
@@ -142,18 +140,6 @@ describe('TypeScript Type Definitions', () => {
 });
 
 describe('Security Configuration', () => {
-  it('should have debug mode disabled in production', () => {
-    const nodeEnv = 'production';
-    const debugMode = nodeEnv === 'development';
-    expect(debugMode).toBe(false);
-  });
-
-  it('should enable debug mode in development', () => {
-    const nodeEnv = 'development';
-    const debugMode = nodeEnv === 'development';
-    expect(debugMode).toBe(true);
-  });
-
   it('should validate session maxAge is reasonable (not too short)', () => {
     const maxAge = 60 * 60; // 1 hour
     const minimumAcceptableAge = 30 * 60; // 30 minutes

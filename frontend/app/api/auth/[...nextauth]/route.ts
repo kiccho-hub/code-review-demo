@@ -1,5 +1,6 @@
-import NextAuth, { NextAuthOptions } from 'next-auth';
+import NextAuth, { type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
+import { createUser, getUser } from '@/lib/api/users';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -19,31 +20,52 @@ export const authOptions: NextAuthOptions = {
   },
 
   callbacks: {
-    async jwt({ token, user, account }) {
-      // 初回ログイン時: ユーザー情報とアクセストークンの発行時刻を記録
+    async jwt({ token, user }) {
+      // 初回ログイン時のみ: ユーザー情報とアクセストークンの発行時刻を記録
       if (user) {
-        token.id = user.id;
         token.email = user.email;
         token.name = user.name;
-        token.image = user.image; // Issue #6: token.picture → token.image に統一
-        token.accessTokenIssuedAt = Math.floor(Date.now() / 1000); // Unix timestamp (秒)
+        token.image = user.image;
+        token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
 
-        // バックエンドAPIにユーザー情報を送信（ユーザー作成/更新）
+        // バックエンドでユーザーを作成または取得
         try {
-          await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              email: user.email,
-              name: user.name,
+          let backendUser;
+
+          // 既存のuserIdがあれば、まずDBから取得を試みる
+          if (token.userId) {
+            try {
+              backendUser = await getUser(token.userId as string);
+              console.log('User already exists:', backendUser.id);
+            } catch (error: any) {
+              // 404エラー: ユーザーがDBから削除された（異常事態）
+              // この場合は新規作成を試みる
+              if (error.response?.status === 404) {
+                console.warn('User not found in DB, recreating:', token.userId);
+                backendUser = null;
+              } else {
+                // その他のエラーは再スロー
+                throw error;
+              }
+            }
+          }
+
+          // ユーザーが存在しない場合、新規作成
+          if (!backendUser) {
+            backendUser = await createUser({
+              email: user.email ?? '',
+              name: user.name ?? '',
               image: user.image,
-            }),
-          });
+            });
+            console.log('User created:', backendUser.id);
+          }
+
+          // UUIDをトークンに保存
+          token.userId = backendUser.id;
         } catch (error) {
-          console.error('Failed to save user to database:', error);
-          // エラー時もログインは継続（ユーザー体験を優先）
+          console.error('Error during user registration:', error);
+          // エラーをthrowしてログインを失敗させる
+          throw error;
         }
       }
 
@@ -53,7 +75,6 @@ export const authOptions: NextAuthOptions = {
       const accessTokenMaxAge = 60 * 60; // 1時間（秒）
 
       if (now - accessTokenIssuedAt > accessTokenMaxAge) {
-        // アクセストークンを再発行（リフレッシュ）
         token.accessTokenIssuedAt = now;
         console.log('Access token refreshed for user:', token.email);
       }
@@ -64,15 +85,15 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       // セッションオブジェクトにユーザー情報を追加
       if (session.user) {
-        session.user.id = token.id as string;
+        session.user.id = token.userId as string; // UUID
         session.user.email = token.email as string;
         session.user.name = token.name as string;
-        session.user.image = token.image as string; // Issue #6: token.picture → token.image に統一
+        session.user.image = token.image as string;
       }
       return session;
     },
 
-    async signIn({ user, account, profile }) {
+    async signIn() {
       // サインイン時の追加検証（必要に応じて実装）
       // 現時点ではGoogle OAuthの検証に委ねる
       return true;

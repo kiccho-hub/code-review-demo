@@ -1,9 +1,9 @@
 'use client';
 
-import { useSession, signOut } from 'next-auth/react';
-import { Box, Button, Container, Typography, Paper } from '@mui/material';
+import { Box, Button, Container, Paper, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useRouter } from 'next/navigation';
+import { signOut, useSession } from 'next-auth/react';
 
 /**
  * ページ全体のコンテナ

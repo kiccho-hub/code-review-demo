@@ -30,10 +30,10 @@ export interface UserResponse {
  * @throws 404: ユーザーが見つからない（トークンが不正、またはDBから削除された）
  * @throws 500: サーバーエラー
  */
-export async function getUser(userId: string): Promise<UserResponse> {
+export const getUser = async (userId: string): Promise<UserResponse> => {
   const response = await apiClient.get<UserResponse>(`/api/v1/users/${userId}`);
   return response.data;
-}
+};
 
 /**
  * 新規ユーザーを作成する
@@ -43,9 +43,9 @@ export async function getUser(userId: string): Promise<UserResponse> {
  * @throws 409: ユーザーが既に存在する（レスポンスボディに既存ユーザー情報を含む）
  * @throws 500: サーバーエラー
  */
-export async function createUser(
+export const createUser = async (
   data: UserCreateRequest
-): Promise<UserResponse> {
+): Promise<UserResponse> => {
   try {
     const response = await apiClient.post<UserResponse>('/api/v1/users', data);
     return response.data;
@@ -61,4 +61,4 @@ export async function createUser(
     // その他のエラーは再スロー
     throw error;
   }
-}
+};

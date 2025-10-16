@@ -6,7 +6,6 @@
  * Integration tests for actual authentication flow are in E2E tests.
  */
 
-
 describe('NextAuth Configuration Validation', () => {
   const originalEnv = process.env;
 

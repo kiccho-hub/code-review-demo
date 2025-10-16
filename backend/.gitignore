@@ -60,3 +60,8 @@ alembic/versions/*.py
 *.db
 *.sqlite
 *.sqlite3
+
+# Test execution reports
+TEST-EXECUTION-REPORT-*.md
+*test*report*.md
+*TEST*.md

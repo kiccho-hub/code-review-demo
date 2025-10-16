@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-14 00:00 JST
+**最終更新**: 2025-10-17 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -45,7 +45,7 @@
 | Phase 0 | [#13](https://github.com/kiccho-hub/code-review-demo/issues/13) | プロジェクト準備 | 10/14 (月) | 0.5h | ✅ Closed | 2025-10-13 | [#35](https://github.com/kiccho-hub/code-review-demo/pull/35) |
 | Phase 1 | [#14](https://github.com/kiccho-hub/code-review-demo/issues/14) | 開発環境セットアップ | 10/14 (月) | 2.0h | ✅ Closed | 2025-10-13 | [#37](https://github.com/kiccho-hub/code-review-demo/pull/37) |
 | Phase 2 | [#15](https://github.com/kiccho-hub/code-review-demo/issues/15) | データベース基盤 | 10/15 (火) | 2.5h | ✅ Closed | 2025-10-13 | [#38](https://github.com/kiccho-hub/code-review-demo/pull/38) |
-| Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 10/16 (水) | 2.5h | ✅ Closed | 2025-10-15 | [#39](https://github.com/kiccho-hub/code-review-demo/pull/39) |
+| Phase 3 | [#16](https://github.com/kiccho-hub/code-review-demo/issues/16) | 認証基盤（簡易版） | 10/16 (水) | 2.5h | ✅ Closed | 2025-10-14 | [#39](https://github.com/kiccho-hub/code-review-demo/pull/39) |
 | Phase 4 | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | APIキー管理（簡易版） | 10/17 (木) | 1.5h | 🔵 Open | - | - |
 | Phase 5 | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | バックエンドAPI基盤 | 10/17-18 | 2.5h | 🔵 Open | - | - |
 | Phase 6 | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | セキュリティ基盤 | 10/18-19 | 1.5h | 🔵 Open | - | - |
@@ -151,16 +151,22 @@ git push
 
 ---
 
-### Phase 3: 認証基盤（簡易版：ローカル開発）
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #16 | 🔵 Open | 10/16 (水) | 2.5h | [Phase 3: 認証基盤（簡易版：ローカル開発）](https://github.com/kiccho-hub/code-review-demo/issues/16) |
+### Phase 3: 認証基盤（簡易版：ローカル開発） ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #16 | ✅ Closed | 10/16 (水) | 2.5h | 2025-10-14 | [Phase 3: 認証基盤（簡易版：ローカル開発）](https://github.com/kiccho-hub/code-review-demo/issues/16) |
 
 **タスク概要**:
 - NextAuth.js / Google OAuth 2.0 設定
 - JWT検証、依存性注入
 
-**⚠️ 手動作業**: Google Cloud ConsoleでOAuth 2.0クライアントID作成、.env.local設定
+**完了内容**:
+- PR #39でマージ完了
+- NextAuth.js 5.0.0-betaのセットアップ完了
+- Google OAuth 2.0プロバイダー設定
+- JWT認証戦略の実装
+- ログインページのデザイン実装
+- 認証フロー検証
 
 ---
 
@@ -386,17 +392,18 @@ git push
 ### 現在の進捗状況
 - ✅ Phase 0完了（PR #35）
 - ✅ Phase 1完了（PR #37）
-- ✅ Phase 2完了（Issue #15）
-- 🎯 **次: Phase 3 - 認証基盤（簡易版：ローカル開発）（Issue #16）**
+- ✅ Phase 2完了（PR #38）
+- ✅ Phase 3完了（PR #39）
+- 🎯 **次: Phase 4 - APIキー管理（簡易版：環境変数、後でKMS移行）（Issue #17）**
 
-### Phase 3 開始手順
+### Phase 4 開始手順
 
-1. **Issue確認**: [Phase 3: 認証基盤（簡易版：ローカル開発） (#16)](https://github.com/kiccho-hub/code-review-demo/issues/16)
-2. **タスク実施**: NextAuth.js / Google OAuth 2.0 設定、JWT検証、依存性注入
+1. **Issue確認**: [Phase 4: APIキー管理（簡易版：環境変数、後でKMS移行） (#17)](https://github.com/kiccho-hub/code-review-demo/issues/17)
+2. **タスク実施**: APIキー登録・取得・削除API実装、OpenAI疎通確認、フロントエンドAPIキー管理UI
 3. **PR作成・マージ**: フィーチャーブランチ → main
-4. **GitHub IssueをClose**: `gh issue close 16 --comment "Phase完了: PR #XX でマージ済み"`
-5. **TASKS.md更新**: Phase別進捗管理表のPhase 3行を更新
-6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 3 completed"`
+4. **GitHub IssueをClose**: `gh issue close 17 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 4行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 4 completed"`
 
 ---
 

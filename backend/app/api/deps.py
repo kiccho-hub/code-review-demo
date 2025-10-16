@@ -16,6 +16,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
 
+# 再エクスポート: get_dbをこのモジュールから利用可能にする
+__all__ = ["get_db", "get_current_user", "get_current_user_optional"]
+
 security = HTTPBearer()
 
 

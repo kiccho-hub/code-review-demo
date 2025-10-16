@@ -29,6 +29,31 @@ class UserCreate(BaseModel):
         }
 
 
+class UserUpdate(BaseModel):
+    """
+    ユーザー更新リクエストスキーマ。
+    Profileページから送信される更新情報。
+    全てのフィールドはオプション（部分更新対応）。
+    """
+
+    name: Optional[str] = Field(
+        None, min_length=1, max_length=100, description="ユーザー名"
+    )
+    image: Optional[str] = Field(None, description="プロフィール画像URL")
+    openai_api_key_encrypted: Optional[str] = Field(
+        None, description="OpenAI APIキー（ローカル: 平文、本番: KMS暗号化）"
+    )
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "name": "山田太郎",
+                "image": "https://lh3.googleusercontent.com/a/updated-user",
+                "openai_api_key_encrypted": "sk-proj-new-key-123",
+            }
+        }
+
+
 class UserResponse(BaseModel):
     """
     ユーザー情報レスポンススキーマ。

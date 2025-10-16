@@ -20,7 +20,7 @@ export const authOptions: NextAuthOptions = {
 
   callbacks: {
     async jwt({ token, user, account }) {
-      // 初回ログイン時: ユーザー情報とアクセストークンの発行時刻を記録
+      // 初回ログイン時のみ: ユーザー情報とアクセストークンの発行時刻を記録
       if (user) {
         token.id = user.id;
         token.email = user.email;
@@ -28,19 +28,42 @@ export const authOptions: NextAuthOptions = {
         token.image = user.image; // Issue #6: token.picture → token.image に統一
         token.accessTokenIssuedAt = Math.floor(Date.now() / 1000); // Unix timestamp (秒)
 
-        // バックエンドAPIにユーザー情報を送信（ユーザー作成/更新）
+        // バックエンドAPIにユーザー情報を送信（新規ユーザーの場合のみ作成）
         try {
-          await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              email: user.email,
-              name: user.name,
-              image: user.image,
-            }),
-          });
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email: user.email,
+                name: user.name,
+                image: user.image,
+              }),
+            }
+          );
+
+          // 409 Conflict（既存ユーザー）の場合は正常として扱う
+          if (response.ok || response.status === 409) {
+            // 成功または既存ユーザー: 何もしない
+            if (response.status === 409) {
+              console.log(
+                'User already exists, skipping creation:',
+                user.email
+              );
+            } else {
+              console.log('User created successfully:', user.email);
+            }
+          } else {
+            // その他のエラー
+            console.error(
+              'Failed to create user:',
+              response.status,
+              await response.text()
+            );
+          }
         } catch (error) {
           console.error('Failed to save user to database:', error);
           // エラー時もログインは継続（ユーザー体験を優先）

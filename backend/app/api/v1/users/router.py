@@ -4,38 +4,36 @@ NextAuth.jsからの認証情報を受け取り、DBにユーザーを作成/更
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
 
-router = APIRouter()
+router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=UserResponse)
 async def create_user(
     user_data: UserCreate, db: AsyncSession = Depends(get_db)
 ) -> UserResponse:
     """
-    新規ユーザーを作成する。
+    新規ユーザーを作成する、または既存ユーザーを返す。
 
-    NextAuth.jsのGoogle OAuth認証後、初回ログイン時に呼び出される。
-    既存ユーザーの場合は409 Conflictを返し、レスポンスボディに既存ユーザー情報を含める。
+    NextAuth.jsのGoogle OAuth認証後に呼び出される。
+    既存ユーザーの場合は200 OKで既存ユーザー情報を返す。
+    新規ユーザーの場合は201 Createdで新規ユーザー情報を返す。
 
     Args:
         user_data: ユーザー作成リクエスト（email, name, image）
         db: データベースセッション
 
     Returns:
-        作成されたユーザー情報
+        ユーザー情報（新規または既存）
 
     Raises:
         HTTPException:
-            - 409: ユーザーが既に存在する（レスポンスボディに既存ユーザー情報を含む）
             - 500: データベースエラー
     """
     try:
@@ -44,20 +42,9 @@ async def create_user(
         existing_user = result.scalar_one_or_none()
 
         if existing_user:
-            # 既存ユーザーの場合は409 Conflictを返す
-            # レスポンスボディに既存ユーザー情報を含める（JSONResponse使用）
-            return JSONResponse(
-                status_code=status.HTTP_409_CONFLICT,
-                content={
-                    "id": str(existing_user.id),
-                    "email": existing_user.email,
-                    "name": existing_user.name,
-                    "image": existing_user.image,
-                    "openai_api_key_encrypted": existing_user.openai_api_key_encrypted,
-                    "created_at": existing_user.created_at.isoformat(),
-                    "updated_at": existing_user.updated_at.isoformat(),
-                },
-            )
+            # 既存ユーザーの場合は200 OKで既存ユーザー情報を返す
+            # ログイン時は既存ユーザーの情報をそのまま返す
+            return existing_user
 
         # 新規ユーザーを作成
         new_user = User(

@@ -6,13 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user, get_db
+from app.api.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.api_key import (
     ApiKeyRegisterRequest,
     ApiKeyStatusResponse,
     ApiKeyUpdateRequest,
-    ApiKeyValidationResponse,
 )
 from app.services.openai_service import OpenAIService
 
@@ -56,15 +55,11 @@ async def get_api_key_status(
         )
 
     # APIキーが登録されているか確認
-    is_registered = (
-        user.openai_api_key_encrypted is not None
-        and user.openai_api_key_encrypted != ""
-    )
+    api_key_value = user.openai_api_key_encrypted
+    is_registered = bool(api_key_value is not None and api_key_value != "")
 
     # 登録済みの場合はマスク表示
-    masked_key = (
-        mask_api_key(user.openai_api_key_encrypted) if is_registered else None
-    )
+    masked_key = mask_api_key(str(api_key_value)) if is_registered else None
 
     # ログにはユーザーIDのみ記録（APIキーは記録しない）
     logger.info(f"API key status checked for user_id={user.id}")
@@ -94,8 +89,12 @@ async def register_api_key(
     is_valid, error_message = await OpenAIService.validate_api_key(request.api_key)
 
     if not is_valid:
-        logger.warning(f"API key registration failed for user_id={current_user.id}: {error_message}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_message)
+        logger.warning(
+            f"API key registration failed for user_id={current_user.id}: {error_message}"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=error_message
+        )
 
     # 2. ユーザー情報を再取得
     result = await db.execute(select(User).where(User.id == current_user.id))
@@ -120,7 +119,7 @@ async def register_api_key(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="APIキーの保存に失敗しました",
-        )
+        ) from e
 
     # 4. マスク表示で返却
     masked_key = mask_api_key(request.api_key)
@@ -153,8 +152,12 @@ async def update_api_key(
     is_valid, error_message = await OpenAIService.validate_api_key(request.api_key)
 
     if not is_valid:
-        logger.warning(f"API key update failed for user_id={current_user.id}: {error_message}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_message)
+        logger.warning(
+            f"API key update failed for user_id={current_user.id}: {error_message}"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=error_message
+        )
 
     # 2. ユーザー情報を再取得
     result = await db.execute(select(User).where(User.id == current_user.id))
@@ -179,7 +182,7 @@ async def update_api_key(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="APIキーの更新に失敗しました",
-        )
+        ) from e
 
     # 4. マスク表示で返却
     masked_key = mask_api_key(request.api_key)
@@ -223,7 +226,7 @@ async def delete_api_key(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="APIキーの削除に失敗しました",
-        )
+        ) from e
 
     # ログにはユーザーIDのみ記録
     logger.info(f"API key deleted for user_id={user.id}")

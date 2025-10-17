@@ -942,6 +942,18 @@ kill -9 <PID>
 - **Python**: Ruffによる自動フォーマット（行長88、ダブルクォート、インデント4）
 - **保存時自動フォーマット**: 必須
 
+**フロントエンド実装の追加要件**:
+- **実装範囲**: フロントエンドオンリー（バックエンド・インフラは別途指示がある場合のみ）
+- **Styled Componentsネーミング**: 説明的なコメントは不要。内容の分かる明確なネーミングとすること（例: `HeaderBox`, `KeyIcon`, `LoadingBox`）
+  - ただし、機能上の特記事項がある場合のみコメントで記載（例: sticky position、独立スクロール、z-index制御など）
+- **Provider集約**: ThemeProvider、SessionProviderなど全てのProviderは`app/providers.tsx`に集約し、ページ全体に反映されるようにする
+- **Git管理**: 適切にコミットを行い、意味のある単位で変更を管理する（例: "feat: Add styled components to ApiKeySection", "refactor: Remove all sx props from settings page"）
+- **Mockup準拠検証**: 実装完了後、`mockups/`ディレクトリの対象ページHTMLを確認し、レスポンシブを含めデザイン通りに実装されているか確認する
+  - 相違が無くなるまで確認と修正を繰り返す
+  - 特にモバイル（`theme.breakpoints.down('sm')`）での表示を必ず確認
+- **実装ルール遵守**: 全ての実装完了後、エージェントへの指示と実装ガイドを確認し、指定された実装ルールに完全に従っているか検証する
+  - 違反があれば即座に修正し、完全に指示に従うまで修正を繰り返す
+
 **実装完了後の自動品質保証サイクル**:
 
 1. **実装フェーズ**:

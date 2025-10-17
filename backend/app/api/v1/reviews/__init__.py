@@ -1,1 +1,5 @@
 """Reviews API package."""
+
+from app.api.v1.reviews.router import router
+
+__all__ = ["router"]

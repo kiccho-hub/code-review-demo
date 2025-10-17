@@ -6,7 +6,7 @@ OpenAI APIプロキシサービス。
 import logging
 from typing import AsyncGenerator
 
-import openai
+from openai import AsyncOpenAI
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +24,10 @@ class OpenAIService:
         OpenAIServiceを初期化する。
 
         Args:
-            api_key: ユーザーのOpenAI APIキー（本番環境ではKMSで復号化済み）
+            api_key: ユーザーのOpenAI APIキー（復号化済みの平文）
         """
         self.api_key = api_key
-        openai.api_key = api_key
+        self.client = AsyncOpenAI(api_key=api_key)
 
     async def create_review_stream(
         self, prompt: str, model: str = "gpt-4o"
@@ -36,7 +36,7 @@ class OpenAIService:
         OpenAI APIをストリーミングで呼び出す。
 
         Args:
-            prompt: レビュー用プロンプト
+            prompt: レビュー用プロンプト（システムプロンプトとユーザープロンプトを含む）
             model: 使用モデル（デフォルト: gpt-4o）
 
         Yields:
@@ -46,14 +46,13 @@ class OpenAIService:
             Exception: OpenAI API呼び出しエラー
         """
         try:
-            response = await openai.ChatCompletion.acreate(
+            response = await self.client.chat.completions.create(
                 model=model,
                 messages=[
                     {
-                        "role": "system",
-                        "content": "あなたは優秀なコードレビュアーです。",
-                    },
-                    {"role": "user", "content": prompt},
+                        "role": "user",
+                        "content": prompt,
+                    }
                 ],
                 max_tokens=4000,
                 temperature=0.7,
@@ -70,4 +69,5 @@ class OpenAIService:
             raise
         finally:
             # セキュリティ: APIキーをメモリから削除
-            openai.api_key = None
+            self.api_key = None
+            self.client = None

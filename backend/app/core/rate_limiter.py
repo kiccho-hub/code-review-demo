@@ -12,7 +12,7 @@ from fastapi import HTTPException, Request, status
 # Limiterインスタンスを作成（メモリストレージ使用）
 limiter = Limiter(
     key_func=get_remote_address,
-    default_limits=["200 per day", "50 per hour"],
+    default_limits=["200/day", "50/hour"],
     storage_uri="memory://",  # MVP版: メモリストレージ、本番版: Redis
 )
 

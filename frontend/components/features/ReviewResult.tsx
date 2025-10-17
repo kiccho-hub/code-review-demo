@@ -127,13 +127,13 @@ const MessageContent = styled(Box)({
 
 const MessageBubble = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
-  borderRadius: theme.shape.borderRadius * 2,
+  borderRadius: '16px',
   fontSize: '1rem',
   lineHeight: 1.6,
   backgroundColor: 'white',
   border: `1px solid ${theme.palette.grey[300]}`,
   color: theme.palette.text.primary,
-  borderBottomLeftRadius: theme.shape.borderRadius,
+  borderBottomLeftRadius: '8px',
 
   // Markdownスタイル
   '& p': {
@@ -164,7 +164,7 @@ const MessageBubble = styled(Box)(({ theme }) => ({
     backgroundColor: '#1E1E1E',
     color: '#D4D4D4',
     padding: theme.spacing(1.5),
-    borderRadius: theme.shape.borderRadius,
+    borderRadius: '8px',
     overflow: 'auto',
     margin: theme.spacing(1.5, 0),
     fontFamily: 'monospace',
@@ -175,7 +175,7 @@ const MessageBubble = styled(Box)(({ theme }) => ({
   '& code': {
     backgroundColor: theme.palette.grey[100],
     padding: '2px 6px',
-    borderRadius: theme.shape.borderRadius / 2,
+    borderRadius: '4px',
     fontFamily: 'monospace',
     fontSize: '0.9em',
   },
@@ -205,7 +205,7 @@ const ActionButton = styled('button')(({ theme }) => ({
   padding: theme.spacing(0.5, 1),
   backgroundColor: 'transparent',
   border: 'none',
-  borderRadius: theme.shape.borderRadius / 2,
+  borderRadius: '4px',
   cursor: 'pointer',
   transition: 'all 0.2s ease',
   color: theme.palette.grey[600],

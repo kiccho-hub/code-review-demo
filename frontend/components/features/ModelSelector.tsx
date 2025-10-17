@@ -196,7 +196,7 @@ const SelectDropdown = styled(Box, {
   right: 0,
   backgroundColor: 'white',
   border: `1px solid ${theme.palette.grey[300]}`,
-  borderRadius: theme.shape.borderRadius * 2,
+  borderRadius: '16px',
   boxShadow: theme.shadows[8],
   overflow: 'hidden',
   maxHeight: '300px',

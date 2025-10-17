@@ -43,9 +43,7 @@ test.describe('セキュリティヘッダー', () => {
     expect(csp).toContain('http://localhost:8000'); // バックエンドAPI
   });
 
-  test('X-Frame-Options ヘッダーが DENY に設定されている', async ({
-    page,
-  }) => {
+  test('X-Frame-Options ヘッダーが DENY に設定されている', async ({ page }) => {
     // ホームページにアクセス
     const response = await page.goto('http://localhost:3000');
 

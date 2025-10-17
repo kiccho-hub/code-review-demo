@@ -3,7 +3,11 @@
  * ページ横断的に使用する統一デザインのボタン
  */
 
-import { Button as MuiButton, type ButtonProps } from '@mui/material';
+import {
+  Button as MuiButton,
+  type ButtonProps,
+  CircularProgress,
+} from '@mui/material';
 import { styled } from '@mui/material/styles';
 
 /**
@@ -21,6 +25,10 @@ const StyledButton = styled(MuiButton)(({ theme }) => ({
   },
 }));
 
+interface CustomButtonProps extends ButtonProps {
+  loading?: boolean;
+}
+
 /**
  * 汎用Buttonコンポーネント
  *
@@ -31,9 +39,21 @@ const StyledButton = styled(MuiButton)(({ theme }) => ({
  * // Outlined Button
  * <Button variant="outlined" color="primary">キャンセル</Button>
  *
+ * // Loading Button
+ * <Button variant="contained" color="primary" loading>処理中...</Button>
+ *
  * // Error Button
  * <Button variant="contained" color="error">削除</Button>
  */
-export const Button = (props: ButtonProps) => {
-  return <StyledButton {...props} />;
+export const Button = ({
+  loading,
+  children,
+  disabled,
+  ...props
+}: CustomButtonProps) => {
+  return (
+    <StyledButton disabled={disabled || loading} {...props}>
+      {loading ? <CircularProgress size={20} color="inherit" /> : children}
+    </StyledButton>
+  );
 };

@@ -55,12 +55,16 @@ test.describe('API Key Management @smoke', () => {
 
     // バリデーションエラーメッセージが表示されることを確認
     // 実際のエラーメッセージ: 'APIキーは "sk-" で始まる必要があります'
-    const errorMessage = page.locator('text=/sk-.*で始まる|APIキーの形式|無効|Invalid/i');
+    const errorMessage = page.locator(
+      'text=/sk-.*で始まる|APIキーの形式|無効|Invalid/i'
+    );
     await expect(errorMessage).toBeVisible({ timeout: 3000 });
   });
 
   // TODO: Google OAuth実装後に有効化（現在はゲストセッションでは設定ページにアクセス不可）
-  test.skip('should show validation error for short API key', async ({ page }) => {
+  test.skip('should show validation error for short API key', async ({
+    page,
+  }) => {
     // APIキー入力フィールドを探す（placeholderで特定）
     const apiKeyInput = page.getByPlaceholder(/sk-proj/i);
     await expect(apiKeyInput).toBeVisible({ timeout: 5000 });
@@ -76,7 +80,9 @@ test.describe('API Key Management @smoke', () => {
 
     // バリデーションエラーメッセージが表示されることを確認
     // 実際のエラーメッセージ: 'APIキーが短すぎます'
-    const errorMessage = page.locator('text=/短すぎ|20文字以上|文字数|Invalid/i');
+    const errorMessage = page.locator(
+      'text=/短すぎ|20文字以上|文字数|Invalid/i'
+    );
     await expect(errorMessage).toBeVisible({ timeout: 3000 });
   });
 

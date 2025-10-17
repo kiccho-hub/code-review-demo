@@ -4,7 +4,12 @@
  * sanitize.tsの各関数が正しくXSS攻撃を防止できることを検証します。
  */
 
-import { sanitizeHTML, sanitizeCode, sanitizeURL, sanitizeMarkdown } from '@/lib/security/sanitize';
+import {
+  sanitizeHTML,
+  sanitizeCode,
+  sanitizeURL,
+  sanitizeMarkdown,
+} from '@/lib/security/sanitize';
 
 describe('sanitizeHTML', () => {
   test('危険なscriptタグを除去すること', () => {
@@ -47,7 +52,9 @@ describe('sanitizeCode', () => {
     const code = '<div>Hello & "World"</div>';
     const result = sanitizeCode(code);
 
-    expect(result).toBe('&lt;div&gt;Hello &amp; &quot;World&quot;&lt;&#x2F;div&gt;');
+    expect(result).toBe(
+      '&lt;div&gt;Hello &amp; &quot;World&quot;&lt;&#x2F;div&gt;'
+    );
   });
 
   test('スラッシュをエスケープすること', () => {

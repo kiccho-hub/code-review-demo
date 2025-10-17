@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user_optional
 from app.api.v1.reviews.schemas import CodeReviewRequest
 from app.core.database import get_db
 from app.core.rate_limiter import limiter
@@ -89,7 +89,7 @@ async def create_code_review_stream(
     request: Request,
     review_request: CodeReviewRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     コードレビュー実行（ストリーミング）エンドポイント。

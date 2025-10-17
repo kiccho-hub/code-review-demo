@@ -48,6 +48,12 @@ export const registerApiKey = async (
     throw new Error('認証が必要です。ログインしてください。');
   }
 
+  // デバッグログ: セッション情報
+  console.log('[API DEBUG] Session:', {
+    user: session.user?.email,
+    expires: session.expires,
+  });
+
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/register`, {
     method: 'POST',
     credentials: 'include', // Cookieを自動送信
@@ -57,8 +63,15 @@ export const registerApiKey = async (
     body: JSON.stringify({ api_key: apiKey }),
   });
 
+  // デバッグログ: レスポンス情報
+  console.log('[API DEBUG] Response status:', response.status);
+  console.log('[API DEBUG] Response headers:', {
+    contentType: response.headers.get('content-type'),
+  });
+
   if (!response.ok) {
     const error = await response.json();
+    console.error('[API DEBUG] Error response:', error);
     throw new Error(error.detail || 'APIキーの登録に失敗しました');
   }
 
@@ -77,6 +90,12 @@ export const updateApiKey = async (
     throw new Error('認証が必要です。ログインしてください。');
   }
 
+  // デバッグログ: セッション情報
+  console.log('[API DEBUG] Session:', {
+    user: session.user?.email,
+    expires: session.expires,
+  });
+
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/update`, {
     method: 'PUT',
     credentials: 'include', // Cookieを自動送信
@@ -86,8 +105,15 @@ export const updateApiKey = async (
     body: JSON.stringify({ api_key: apiKey }),
   });
 
+  // デバッグログ: レスポンス情報
+  console.log('[API DEBUG] Response status:', response.status);
+  console.log('[API DEBUG] Response headers:', {
+    contentType: response.headers.get('content-type'),
+  });
+
   if (!response.ok) {
     const error = await response.json();
+    console.error('[API DEBUG] Error response:', error);
     throw new Error(error.detail || 'APIキーの更新に失敗しました');
   }
 

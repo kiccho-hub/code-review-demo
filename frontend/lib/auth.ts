@@ -118,5 +118,18 @@ export const authOptions: NextAuthOptions = {
     error: '/auth/error',
   },
 
+  // Cookie設定（開発環境用）
+  cookies: {
+    sessionToken: {
+      name: 'next-auth.session-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+  },
+
   debug: process.env.NODE_ENV === 'development',
 };

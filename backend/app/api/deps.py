@@ -6,7 +6,8 @@
 
 from typing import Optional
 
-from fastapi import Cookie, Depends, HTTPException, status
+import fastapi
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -102,14 +103,18 @@ async def get_current_user_optional(
 
 
 async def get_current_user_from_cookie(
-    session_token: Optional[str] = Cookie(None, alias="next-auth.session-token"),
+    request: "fastapi.Request",
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """
     Cookieから認証情報を取得し、現在のユーザーを返す（Cookie認証）
 
+    開発環境と本番環境の両方に対応したCookie取得ロジック:
+    - 開発環境（HTTP）: next-auth.session-token
+    - 本番環境（HTTPS）: __Secure-next-auth.session-token
+
     Args:
-        session_token: next-auth.session-token Cookie
+        request: FastAPIリクエストオブジェクト
         db: データベースセッション
 
     Returns:
@@ -118,7 +123,22 @@ async def get_current_user_from_cookie(
     Raises:
         HTTPException: Cookie未提供、またはトークン検証失敗時（401 Unauthorized）
     """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    # Cookie取得（開発/本番両対応）
+    session_token = (
+        request.cookies.get("next-auth.session-token")
+        or request.cookies.get("__Secure-next-auth.session-token")
+    )
+
+    # デバッグログ: Cookieの存在確認
+    logger.info(f"[AUTH DEBUG] Available cookies: {list(request.cookies.keys())}")
+    logger.info(f"[AUTH DEBUG] Session token found: {bool(session_token)}")
+
     if not session_token:
+        logger.warning("[AUTH DEBUG] No session token found in cookies")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
@@ -126,12 +146,16 @@ async def get_current_user_from_cookie(
 
     try:
         # JWT検証
+        logger.info(f"[AUTH DEBUG] Decoding JWT with secret: {settings.NEXTAUTH_SECRET[:10]}...")
         payload = jwt.decode(
             session_token, settings.NEXTAUTH_SECRET, algorithms=["HS256"]
         )
 
         email: Optional[str] = payload.get("email")
+        logger.info(f"[AUTH DEBUG] Decoded email: {email}")
+
         if email is None:
+            logger.warning("[AUTH DEBUG] Email not found in JWT payload")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token payload",
@@ -142,14 +166,17 @@ async def get_current_user_from_cookie(
         user = result.scalar_one_or_none()
 
         if user is None:
+            logger.warning(f"[AUTH DEBUG] User not found for email: {email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
 
+        logger.info(f"[AUTH DEBUG] User authenticated successfully: {user.id}")
         return user
 
-    except JWTError:
+    except JWTError as e:
+        logger.error(f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",

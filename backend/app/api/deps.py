@@ -35,8 +35,12 @@ async def get_current_user(
     """
     JWTトークンを検証し、現在のユーザーを取得（認証必須）
 
+    フロントエンドプロキシから送信されたJWTトークン（Authorizationヘッダー）を検証します。
+    - フロントエンド: JWEトークン（Cookie）→ JWTに変換 → Authorizationヘッダーで送信
+    - バックエンド: Authorizationヘッダーから取得 → JWT検証 → ユーザー取得
+
     Args:
-        credentials: Bearer Token
+        credentials: Bearer Token（Authorizationヘッダー経由）
         db: データベースセッション
 
     Returns:
@@ -45,14 +49,21 @@ async def get_current_user(
     Raises:
         HTTPException: トークン検証失敗時（401 Unauthorized）
     """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
     try:
         token = credentials.credentials
+        logger.info(f"[AUTH DEBUG] Validating JWT from Authorization header: {token[:20]}...")
 
         # JWT検証
         payload = jwt.decode(token, settings.NEXTAUTH_SECRET, algorithms=["HS256"])
+        logger.info(f"[AUTH DEBUG] JWT payload decoded: {payload}")
 
         email: Optional[str] = payload.get("email")
         if email is None:
+            logger.warning("[AUTH DEBUG] Email not found in JWT payload")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token payload",
@@ -63,14 +74,17 @@ async def get_current_user(
         user = result.scalar_one_or_none()
 
         if user is None:
+            logger.warning(f"[AUTH DEBUG] User not found for email: {email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
 
+        logger.info(f"[AUTH DEBUG] User authenticated successfully: {user.id}")
         return user
 
-    except JWTError:
+    except JWTError as e:
+        logger.error(f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -123,6 +137,8 @@ async def get_current_user_from_cookie(
     Raises:
         HTTPException: Cookie未提供、またはトークン検証失敗時（401 Unauthorized）
     """
+    import base64
+    import json
     import logging
 
     logger = logging.getLogger(__name__)
@@ -143,6 +159,32 @@ async def get_current_user_from_cookie(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
         )
+
+    # JWE（暗号化トークン）とJWT（署名のみ）を判定
+    if session_token and session_token.startswith("eyJ"):
+        try:
+            # トークンヘッダーをデコードして形式を確認
+            header_part = session_token.split(".")[0]
+            # Base64デコード時にパディングを追加
+            padding = "=" * (4 - len(header_part) % 4)
+            header = json.loads(
+                base64.urlsafe_b64decode(header_part + padding).decode()
+            )
+            logger.info(f"[AUTH DEBUG] Token header: {header}")
+
+            # JWE形式の場合（enc フィールドが存在）
+            if "enc" in header:
+                logger.error(
+                    "[AUTH ERROR] JWE token detected, but backend expects JWT. "
+                    "Please configure NextAuth.js to use JWT encoding instead of JWE."
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="JWE tokens are not supported. Please reconfigure authentication.",
+                )
+        except (IndexError, json.JSONDecodeError, UnicodeDecodeError):
+            # ヘッダーのデコードに失敗した場合はJWT検証に進む
+            logger.warning("[AUTH DEBUG] Failed to decode token header, proceeding with JWT validation")
 
     try:
         # JWT検証

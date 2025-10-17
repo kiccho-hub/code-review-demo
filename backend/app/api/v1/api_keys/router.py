@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user_from_cookie, get_db
+from app.api.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.api_key import (
     ApiKeyRegisterRequest,
@@ -36,7 +36,7 @@ def mask_api_key(api_key: str) -> str:
 
 @router.get("/status", response_model=ApiKeyStatusResponse)
 async def get_api_key_status(
-    current_user: User = Depends(get_current_user_from_cookie),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -70,7 +70,7 @@ async def get_api_key_status(
 @router.post("/register", response_model=ApiKeyStatusResponse)
 async def register_api_key(
     request: ApiKeyRegisterRequest,
-    current_user: User = Depends(get_current_user_from_cookie),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -133,7 +133,7 @@ async def register_api_key(
 @router.put("/update", response_model=ApiKeyStatusResponse)
 async def update_api_key(
     request: ApiKeyUpdateRequest,
-    current_user: User = Depends(get_current_user_from_cookie),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -195,7 +195,7 @@ async def update_api_key(
 
 @router.delete("/delete", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_api_key(
-    current_user: User = Depends(get_current_user_from_cookie),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """

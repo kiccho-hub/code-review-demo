@@ -1,6 +1,14 @@
 /**
  * APIキー管理のAPIクライアント
- * 認証: HTTP-only Cookieによる自動認証（Authorization Bearerヘッダーは不要）
+ *
+ * ## 認証フロー:
+ * 1. フロントエンド: プロキシ経由でバックエンドAPI呼び出し（`/api/backend-proxy/v1/...`）
+ * 2. プロキシ: JWEトークン（Cookie）→ JWT変換 → Authorizationヘッダーに付与
+ * 3. バックエンド: JWTを検証 → ユーザー認証
+ *
+ * ## エンドポイント構造:
+ * - 旧: `http://localhost:8000/api/v1/api-keys/status` （Cookie認証、非推奨）
+ * - 新: `/api/backend-proxy/v1/api-keys/status` （プロキシ経由、推奨）
  */
 
 import { getSession } from 'next-auth/react';
@@ -9,7 +17,8 @@ import {
   ApiKeyValidationResponse,
 } from '@/types/apiKey';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// プロキシ経由でバックエンドAPIを呼び出す（相対パス）
+const PROXY_BASE_URL = '/api/backend-proxy';
 
 /**
  * APIキーの登録状態を取得
@@ -21,9 +30,10 @@ export const getApiKeyStatus = async (): Promise<ApiKeyStatusResponse> => {
     throw new Error('認証が必要です。ログインしてください。');
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/status`, {
+  // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
+  const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/status`, {
     method: 'GET',
-    credentials: 'include', // Cookieを自動送信
+    credentials: 'include', // Cookieを自動送信（JWEトークン）
     headers: {
       'Content-Type': 'application/json',
     },
@@ -54,9 +64,10 @@ export const registerApiKey = async (
     expires: session.expires,
   });
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/register`, {
+  // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
+  const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/register`, {
     method: 'POST',
-    credentials: 'include', // Cookieを自動送信
+    credentials: 'include', // Cookieを自動送信（JWEトークン）
     headers: {
       'Content-Type': 'application/json',
     },
@@ -96,9 +107,10 @@ export const updateApiKey = async (
     expires: session.expires,
   });
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/update`, {
+  // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
+  const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/update`, {
     method: 'PUT',
-    credentials: 'include', // Cookieを自動送信
+    credentials: 'include', // Cookieを自動送信（JWEトークン）
     headers: {
       'Content-Type': 'application/json',
     },
@@ -130,9 +142,10 @@ export const deleteApiKey = async (): Promise<void> => {
     throw new Error('認証が必要です。ログインしてください。');
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/delete`, {
+  // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
+  const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/delete`, {
     method: 'DELETE',
-    credentials: 'include', // Cookieを自動送信
+    credentials: 'include', // Cookieを自動送信（JWEトークン）
   });
 
   if (!response.ok) {

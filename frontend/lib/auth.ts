@@ -19,6 +19,11 @@ export const authOptions: NextAuthOptions = {
     maxAge: 7 * 24 * 60 * 60, // 7日間（リフレッシュトークン有効期限）
   },
 
+  // JWT設定: NextAuth.jsのデフォルト（JWE）を使用
+  // - Cookie保存: JWE形式（暗号化）でセキュア
+  // - API通信: フロントエンドプロキシが JWE → JWT 変換してバックエンドに送信
+  // jwt: デフォルト設定を使用（encode/decodeをカスタマイズしない）
+
   callbacks: {
     async jwt({ token, user }) {
       // 初回ログイン時のみ: ユーザー情報とアクセストークンの発行時刻を記録

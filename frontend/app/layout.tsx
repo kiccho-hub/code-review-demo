@@ -6,17 +6,20 @@ export const metadata: Metadata = {
   title: 'Code Review Demo - AIコードレビューアプリケーション',
   description:
     'オンデバイスLLMとクラウドLLMを使い分ける、あらゆるシーンに対応できるコードレビューツール',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-  },
   icons: {
     icon: '/icon',
     shortcut: '/icon',
     apple: '/icon',
   },
 };
+
+export function generateViewport() {
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 1,
+  };
+}
 
 export default function RootLayout({
   children,

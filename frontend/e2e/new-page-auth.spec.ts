@@ -57,15 +57,11 @@ test.describe('New Page - Authenticated State (No API Key) @smoke', () => {
      * ユーザーに「APIキーを登録すればGPT-4oが使える」ことを視覚的に示す
      */
     // Open model selector dropdown
-    const modelSelector = page.locator(
-      '[data-testid="model-selector"], .model-selector'
-    );
+    const modelSelector = page.getByTestId('model-selector');
     await modelSelector.click();
 
     // GPT-4o option should exist but be disabled
-    const gpt4oOption = page.locator(
-      '[data-testid="model-option-gpt4o"], text=/GPT-4o/i'
-    );
+    const gpt4oOption = page.getByTestId('model-option-gpt4o');
     await expect(gpt4oOption).toBeVisible();
 
     // Check if GPT-4o is disabled (via aria-disabled or disabled attribute)
@@ -86,17 +82,16 @@ test.describe('New Page - Authenticated State (No API Key) @smoke', () => {
      * FR-004: APIキー未登録ユーザーには「GPT-4oを有効化」バナーを表示
      * バナー内に設定ページへの登録ボタンが含まれる
      */
-    const apiKeyBanner = page.locator(
-      '[data-testid="api-key-banner"], text=/GPT-4oを有効化|APIキーを登録/i'
-    );
+    const apiKeyBanner = page.getByTestId('api-key-banner');
 
     // Banner should be visible for users without API key
     await expect(apiKeyBanner).toBeVisible({ timeout: 5000 });
 
+    // Verify banner contains expected text
+    await expect(apiKeyBanner).toContainText(/GPT-4oを有効化/i);
+
     // Banner should contain a register button linking to settings
-    const registerButton = page.locator(
-      '[data-testid="register-api-key-button"], a[href="/settings"], button:has-text("登録")'
-    );
+    const registerButton = page.getByTestId('register-api-key-button');
     await expect(registerButton).toBeVisible();
   });
 
@@ -123,15 +118,14 @@ test.describe('New Page - Authenticated State (No API Key) @smoke', () => {
      * 認証済みユーザーは最大20,000文字まで入力可能
      * ゲストユーザー（1,000文字）より大幅に多い
      */
-    const codeEditor = page.locator(
-      '[data-testid="code-editor"], .monaco-editor, textarea[name="code"]'
-    );
+    const codeEditor = page.getByTestId('code-input');
 
     // Character counter should indicate 20,000 max
-    const charCounter = page.locator(
-      '[data-testid="char-counter"], text=/\\d+\\s*\\/\\s*20,?000/i'
-    );
+    const charCounter = page.getByTestId('char-counter');
     await expect(charCounter).toBeVisible({ timeout: 5000 });
+
+    // Verify it shows 20,000 limit
+    await expect(charCounter).toContainText('20,000');
   });
 
   test('TC-NEW-AUTH-06: Should show sidebar with history list @smoke', async ({
@@ -456,7 +450,9 @@ test.describe('History Saving - Authenticated Users @smoke', () => {
       await expect(historyList).toBeVisible();
 
       // Count history items (should be <= 10)
-      const historyItems = historyList.locator('.history-item, [role="listitem"]');
+      const historyItems = historyList.locator(
+        '.history-item, [role="listitem"]'
+      );
       const itemCount = await historyItems.count();
 
       // Should display at most 10 items

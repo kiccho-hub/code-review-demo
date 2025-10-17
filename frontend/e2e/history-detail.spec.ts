@@ -57,7 +57,10 @@ test.describe('History Detail Page - Authentication Guard @smoke', () => {
     // Should redirect or show auth required message
     const currentUrl = page.url();
     const isRedirected = currentUrl.includes('/login');
-    const hasAuthMessage = (await page.locator('text=/認証が必要|Authentication required/i').count()) > 0;
+    const hasAuthMessage =
+      (await page
+        .locator('text=/認証が必要|Authentication required/i')
+        .count()) > 0;
 
     expect(isRedirected || hasAuthMessage).toBe(true);
   });
@@ -96,7 +99,6 @@ test.describe('History Detail Page - Authentication Guard @smoke', () => {
      */
     // This test validates that users can only access their own reviews
     // Implementation: Backend checks user_id from JWT matches review owner
-
     // Note: Requires multiple authenticated users to test properly
     // For now, validates that unauthorized access is handled
   });
@@ -201,9 +203,14 @@ test.describe('History Detail - UI and Layout @smoke', () => {
       await expect(metadata).toBeVisible();
 
       // Check for metadata fields
-      const hasDate = (await page.locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/').count()) > 0;
-      const hasLanguage = (await page.locator('text=/JavaScript|Python|TypeScript|Java/i').count()) > 0;
-      const hasModel = (await page.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
+      const hasDate =
+        (await page.locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/').count()) > 0;
+      const hasLanguage =
+        (await page
+          .locator('text=/JavaScript|Python|TypeScript|Java/i')
+          .count()) > 0;
+      const hasModel =
+        (await page.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
       // Metadata should be present
       // Note: Actual display depends on data structure
@@ -359,7 +366,9 @@ test.describe('History Detail - Review Result Display @smoke', () => {
 
       // Avatar should be an SVG element
       const isSvg = await avatar.evaluate((el) => {
-        return el.tagName.toLowerCase() === 'svg' || el.querySelector('svg') !== null;
+        return (
+          el.tagName.toLowerCase() === 'svg' || el.querySelector('svg') !== null
+        );
       });
 
       expect(isSvg).toBe(true);
@@ -377,13 +386,17 @@ test.describe('History Detail - Review Result Display @smoke', () => {
 
     if ((await reviewResult.count()) > 0) {
       // Check for Markdown elements
-      const hasHeadings = (await reviewResult.locator('h1, h2, h3, h4').count()) > 0;
+      const hasHeadings =
+        (await reviewResult.locator('h1, h2, h3, h4').count()) > 0;
       const hasLists = (await reviewResult.locator('ul, ol').count()) > 0;
-      const hasCodeBlocks = (await reviewResult.locator('pre, code').count()) > 0;
-      const hasEmphasis = (await reviewResult.locator('strong, em, b, i').count()) > 0;
+      const hasCodeBlocks =
+        (await reviewResult.locator('pre, code').count()) > 0;
+      const hasEmphasis =
+        (await reviewResult.locator('strong, em, b, i').count()) > 0;
 
       // At least some Markdown formatting should be present
-      const hasMarkdownFormatting = hasHeadings || hasLists || hasCodeBlocks || hasEmphasis;
+      const hasMarkdownFormatting =
+        hasHeadings || hasLists || hasCodeBlocks || hasEmphasis;
 
       // Note: Actual Markdown content depends on review data
     }
@@ -405,7 +418,8 @@ test.describe('History Detail - Review Result Display @smoke', () => {
 
       // Code block should have syntax highlighting classes
       const className = await firstCodeBlock.getAttribute('class');
-      const hasHighlightClass = className?.includes('language-') || className?.includes('hljs');
+      const hasHighlightClass =
+        className?.includes('language-') || className?.includes('hljs');
 
       // Syntax highlighting should be applied
       // expect(hasHighlightClass).toBe(true); // Uncomment when implemented
@@ -620,7 +634,10 @@ test.describe('History Detail - Navigation @smoke', () => {
       '[data-testid="previous-review"], button:has-text("前へ"), button:has-text("Previous")'
     );
 
-    if ((await previousButton.count()) > 0 && await previousButton.isEnabled()) {
+    if (
+      (await previousButton.count()) > 0 &&
+      (await previousButton.isEnabled())
+    ) {
       const currentUrl = page.url();
 
       await previousButton.click();
@@ -652,7 +669,7 @@ test.describe('History Detail - Navigation @smoke', () => {
       '[data-testid="next-review"], button:has-text("次へ"), button:has-text("Next")'
     );
 
-    if ((await nextButton.count()) > 0 && await nextButton.isEnabled()) {
+    if ((await nextButton.count()) > 0 && (await nextButton.isEnabled())) {
       const currentUrl = page.url();
 
       await nextButton.click();
@@ -875,7 +892,7 @@ test.describe('Performance - History Detail @smoke', () => {
 
     const nextButton = page.locator('[data-testid="next-review"]');
 
-    if ((await nextButton.count()) > 0 && await nextButton.isEnabled()) {
+    if ((await nextButton.count()) > 0 && (await nextButton.isEnabled())) {
       const startTime = Date.now();
       await nextButton.click();
       await page.waitForLoadState('networkidle');

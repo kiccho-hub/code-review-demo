@@ -224,7 +224,6 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
     // 1. Review execution succeeds (TinySwallow locally)
     // 2. Result is saved to IndexedDB (local cache)
     // 3. Backend API call fails gracefully (no DB save)
-
     // Note: Implementation pending TinySwallow integration
   });
 
@@ -310,7 +309,9 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
         await expect(historyList).toBeVisible();
 
         // History items should be visible (cached data)
-        const historyItems = historyList.locator('.history-item, [role="listitem"]');
+        const historyItems = historyList.locator(
+          '.history-item, [role="listitem"]'
+        );
         const itemCount = await historyItems.count();
 
         // Cached history may exist from previous online sessions
@@ -742,7 +743,6 @@ test.describe('Offline Recovery @smoke', () => {
     // - Last-write-wins
     // - User prompt for conflict resolution
     // - Automatic merge with conflict markers
-
     // Note: Complex offline sync scenario - to be implemented in Phase 10-12
   });
 

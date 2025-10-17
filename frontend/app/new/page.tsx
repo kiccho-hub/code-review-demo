@@ -145,14 +145,20 @@ function calculateTotal(items) {
         <MainContent>
           {/* バナー（APIキー未登録時のみ表示） */}
           {!hasApiKey && (
-            <Banner data-testid="banner">
+            <Banner data-testid="api-key-banner">
               <BannerContent>
                 <BannerIcon>⚡</BannerIcon>
                 <BannerText>
                   GPT-4oを有効化して、より高度なコードレビューを受けましょう
                 </BannerText>
               </BannerContent>
-              <BannerButton>APIキーを登録する</BannerButton>
+              <BannerButton
+                as="a"
+                href="/settings"
+                data-testid="register-api-key-button"
+              >
+                APIキーを登録する
+              </BannerButton>
             </Banner>
           )}
 
@@ -435,6 +441,8 @@ const BannerButton = styled('button')(({ theme }) => ({
   cursor: 'pointer',
   transition: 'background-color 0.2s ease',
   whiteSpace: 'nowrap',
+  textDecoration: 'none',
+  display: 'inline-block',
 
   '&:hover': {
     backgroundColor: theme.palette.warning.dark,

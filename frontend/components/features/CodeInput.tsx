@@ -72,7 +72,8 @@ const CodeInput = ({
 
       {/* 文字数カウンター */}
       <CharCounter isOverLimit={isOverLimit} data-testid="char-counter">
-        {charCount} / {maxChars}
+        {charCount.toLocaleString('ja-JP')} / {maxChars.toLocaleString('ja-JP')}{' '}
+        文字
       </CharCounter>
 
       {/* 送信ボタン */}

@@ -60,7 +60,10 @@ test.describe('History Page - Authentication Guard @smoke', () => {
     // Or show "Authentication required" message
     const currentUrl = page.url();
     const isRedirected = currentUrl.includes('/login');
-    const hasAuthMessage = (await page.locator('text=/認証が必要|Authentication required/i').count()) > 0;
+    const hasAuthMessage =
+      (await page
+        .locator('text=/認証が必要|Authentication required/i')
+        .count()) > 0;
 
     expect(isRedirected || hasAuthMessage).toBe(true);
   });
@@ -155,9 +158,16 @@ test.describe('History List Display @smoke', () => {
         await expect(firstItem).toBeVisible();
 
         // Each item should contain date, language, model info
-        const hasDate = (await firstItem.locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i').count()) > 0;
-        const hasLanguage = (await firstItem.locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i').count()) > 0;
-        const hasModel = (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
+        const hasDate =
+          (await firstItem
+            .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i')
+            .count()) > 0;
+        const hasLanguage =
+          (await firstItem
+            .locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i')
+            .count()) > 0;
+        const hasModel =
+          (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
         // Note: These validations depend on actual history data
       }
@@ -250,7 +260,7 @@ test.describe('History List Display @smoke', () => {
         'button:has-text("次へ"), button:has-text("Next"), button[aria-label*="next" i]'
       );
 
-      if ((await nextButton.count()) > 0 && await nextButton.isEnabled()) {
+      if ((await nextButton.count()) > 0 && (await nextButton.isEnabled())) {
         await nextButton.click();
         await page.waitForLoadState('networkidle');
 
@@ -320,7 +330,9 @@ test.describe('History Filtering @smoke', () => {
         const allItems = await historyItems.all();
 
         for (const item of allItems) {
-          const modelText = await item.locator('text=/TinySwallow|GPT-4o/i').textContent();
+          const modelText = await item
+            .locator('text=/TinySwallow|GPT-4o/i')
+            .textContent();
           expect(modelText).toMatch(/TinySwallow/i);
         }
       }
@@ -371,7 +383,9 @@ test.describe('History Filtering @smoke', () => {
         const allItems = await historyItems.all();
 
         for (const item of allItems) {
-          const languageText = await item.locator('text=/JavaScript|TypeScript|Python|Java/i').textContent();
+          const languageText = await item
+            .locator('text=/JavaScript|TypeScript|Python|Java/i')
+            .textContent();
           expect(languageText).toMatch(/JavaScript/i);
         }
       }
@@ -435,10 +449,11 @@ test.describe('History Filtering @smoke', () => {
     const languageFilter = page.locator('[data-testid="language-filter"]');
     const periodFilter = page.locator('[data-testid="period-filter"]');
 
-    if ((await modelFilter.count()) > 0 &&
-        (await languageFilter.count()) > 0 &&
-        (await periodFilter.count()) > 0) {
-
+    if (
+      (await modelFilter.count()) > 0 &&
+      (await languageFilter.count()) > 0 &&
+      (await periodFilter.count()) > 0
+    ) {
       // Apply multiple filters
       await modelFilter.selectOption({ label: /TinySwallow/i });
       await languageFilter.selectOption({ label: /JavaScript/i });
@@ -453,9 +468,11 @@ test.describe('History Filtering @smoke', () => {
         const firstItem = historyItems.first();
 
         // Should contain TinySwallow
-        const hasModel = (await firstItem.locator('text=/TinySwallow/i').count()) > 0;
+        const hasModel =
+          (await firstItem.locator('text=/TinySwallow/i').count()) > 0;
         // Should contain JavaScript
-        const hasLanguage = (await firstItem.locator('text=/JavaScript/i').count()) > 0;
+        const hasLanguage =
+          (await firstItem.locator('text=/JavaScript/i').count()) > 0;
 
         // Combined filters should work correctly
       }
@@ -518,7 +535,9 @@ test.describe('History Search @smoke', () => {
 
         for (const item of allItems) {
           const itemText = await item.textContent();
-          const containsSearchTerm = itemText?.toLowerCase().includes('function');
+          const containsSearchTerm = itemText
+            ?.toLowerCase()
+            .includes('function');
 
           // Note: Search may match in code or review content
         }
@@ -661,8 +680,14 @@ test.describe('History Sorting @smoke', () => {
 
       if ((await historyItems.count()) >= 2) {
         // Get dates from first two items
-        const firstItemDate = await historyItems.first().locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/').textContent();
-        const secondItemDate = await historyItems.nth(1).locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/').textContent();
+        const firstItemDate = await historyItems
+          .first()
+          .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/')
+          .textContent();
+        const secondItemDate = await historyItems
+          .nth(1)
+          .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/')
+          .textContent();
 
         // First item date should be more recent than second item
         // Note: Date comparison logic depends on date format
@@ -802,9 +827,16 @@ test.describe('History Item Interaction @smoke', () => {
       const firstItem = historyItems.first();
 
       // Check for metadata elements
-      const hasDate = (await firstItem.locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i').count()) > 0;
-      const hasLanguage = (await firstItem.locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i').count()) > 0;
-      const hasModel = (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
+      const hasDate =
+        (await firstItem
+          .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i')
+          .count()) > 0;
+      const hasLanguage =
+        (await firstItem
+          .locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i')
+          .count()) > 0;
+      const hasModel =
+        (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
       // At least date and model should be present
       // expect(hasDate).toBe(true);

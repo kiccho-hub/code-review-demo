@@ -195,9 +195,7 @@ test.describe('/new Page - Guest State Code Editor @smoke', () => {
     await page.waitForTimeout(2000);
 
     // 文字数カウンター表示の確認
-    const charCounter = page.locator(
-      'text=/0.*1,000|0.*\\/.*1000|文字数/i'
-    );
+    const charCounter = page.locator('text=/0.*1,000|0.*\\/.*1000|文字数/i');
 
     // 文字数カウンターが存在する場合の確認
     const charCounterCount = await charCounter.count();
@@ -220,7 +218,9 @@ test.describe('/new Page - Guest State Code Editor @smoke', () => {
     const longCode = 'a'.repeat(1001);
 
     // Monaco Editorに入力
-    const editorTextarea = page.locator('textarea, [contenteditable="true"]').first();
+    const editorTextarea = page
+      .locator('textarea, [contenteditable="true"]')
+      .first();
     const editorExists = await editorTextarea.isVisible();
 
     if (editorExists) {
@@ -274,9 +274,7 @@ test.describe('/new Page - Guest State Code Editor @smoke', () => {
 
       // バリデーションエラーメッセージが表示されることを確認
       await expect(
-        page.locator(
-          'text=/コードを入力|入力してください|required|empty/i'
-        )
+        page.locator('text=/コードを入力|入力してください|required|empty/i')
       ).toBeVisible({ timeout: 3000 });
     }
   });
@@ -309,7 +307,9 @@ function hello() {
     `.trim();
 
     // Monaco Editorに入力
-    const editorTextarea = page.locator('textarea, [contenteditable="true"]').first();
+    const editorTextarea = page
+      .locator('textarea, [contenteditable="true"]')
+      .first();
     await editorTextarea.fill(sampleCode);
 
     // レビュー実行ボタンをクリック
@@ -319,9 +319,9 @@ function hello() {
     await reviewButton.first().click();
 
     // ローディング表示の確認
-    await expect(
-      page.locator('text=/処理中|レビュー中|Loading/i')
-    ).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('text=/処理中|レビュー中|Loading/i')).toBeVisible(
+      { timeout: 3000 }
+    );
 
     // レビュー結果が表示されることを確認
     await expect(
@@ -608,9 +608,9 @@ test.describe('/new Page - Guest State Login Promotion @smoke', () => {
     page,
   }) => {
     // ログインCTAボタンをクリック
-    const loginCtaButton = page.locator(
-      'button:has-text("ログイン"), a:has-text("ログイン")'
-    ).first();
+    const loginCtaButton = page
+      .locator('button:has-text("ログイン"), a:has-text("ログイン")')
+      .first();
 
     await loginCtaButton.click();
 

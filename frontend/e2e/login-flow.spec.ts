@@ -60,19 +60,13 @@ test.describe('Login Page Rendering and UI Elements @smoke', () => {
 
     // 各機能項目の存在確認
     await expect(page.locator('text=2種類のAIモデル')).toBeVisible();
-    await expect(
-      page.locator('text=レビュー履歴の保存')
-    ).toBeVisible();
-    await expect(
-      page.locator('text=セキュアなAPIキー管理')
-    ).toBeVisible();
+    await expect(page.locator('text=レビュー履歴の保存')).toBeVisible();
+    await expect(page.locator('text=セキュアなAPIキー管理')).toBeVisible();
 
     // セキュリティバッジ確認（data-testid使用）
     const securityBadge = page.getByTestId('security-badge');
     await expect(securityBadge).toBeVisible();
-    await expect(securityBadge).toContainText(
-      /Google Cloud KMS|暗号化/i
-    );
+    await expect(securityBadge).toContainText(/Google Cloud KMS|暗号化/i);
 
     // フッターリンク確認
     await expect(page.locator('a:has-text("利用規約")')).toBeVisible();
@@ -117,7 +111,9 @@ test.describe('Login Page Rendering and UI Elements @smoke', () => {
     await page.waitForLoadState('networkidle');
 
     // ゲストアクセスセクションのヘッダー確認
-    await expect(page.locator('h3:has-text("ゲストとして続ける")')).toBeVisible();
+    await expect(
+      page.locator('h3:has-text("ゲストとして続ける")')
+    ).toBeVisible();
 
     // ゲストアクセスボタン確認
     const guestButton = page.getByTestId('guest-access-button');
@@ -127,9 +123,7 @@ test.describe('Login Page Rendering and UI Elements @smoke', () => {
     await expect(
       page.locator('text=/ログイン不要|認証不要|制限あり/i')
     ).toBeVisible();
-    await expect(
-      page.locator('text=/TinySwallow|1,000文字/i')
-    ).toBeVisible();
+    await expect(page.locator('text=/TinySwallow|1,000文字/i')).toBeVisible();
   });
 
   test('TC-005-04: Should show login benefits clearly @smoke', async ({
@@ -145,9 +139,7 @@ test.describe('Login Page Rendering and UI Elements @smoke', () => {
 
     // 各メリット項目の確認
     await expect(page.locator('text=/GPT-4o/i')).toBeVisible();
-    await expect(
-      page.locator('text=/20,000文字|文字数制限/i')
-    ).toBeVisible();
+    await expect(page.locator('text=/20,000文字|文字数制限/i')).toBeVisible();
     await expect(page.locator('text=/履歴保存/i')).toBeVisible();
     await expect(page.locator('text=/オフライン/i')).toBeVisible();
   });
@@ -180,9 +172,9 @@ test.describe('Guest Access Flow @smoke', () => {
     await expect(sessionStatus).toBeVisible({ timeout: 10000 });
 
     // 未認証（ゲストモード）表示を確認
-    await expect(
-      page.locator('text=未認証（ゲストモード）')
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=未認証（ゲストモード）')).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test('TC-005-06: Guest access should show limited features banner @smoke', async ({
@@ -202,13 +194,11 @@ test.describe('Guest Access Flow @smoke', () => {
     const banner = page.locator('[role="alert"], .banner, .info-banner');
 
     // バナーが存在する場合の内容確認
-    const bannerExists = await banner.count() > 0;
+    const bannerExists = (await banner.count()) > 0;
     if (bannerExists) {
       await expect(banner.first()).toBeVisible();
       // バナー内のテキスト確認（ログイン促進）
-      await expect(
-        page.locator('text=/ログイン|登録|全機能/i')
-      ).toBeVisible();
+      await expect(page.locator('text=/ログイン|登録|全機能/i')).toBeVisible();
     }
   });
 
@@ -225,18 +215,18 @@ test.describe('Guest Access Flow @smoke', () => {
     await page.waitForLoadState('networkidle');
 
     // 未認証状態を確認
-    await expect(
-      page.locator('text=未認証（ゲストモード）')
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=未認証（ゲストモード）')).toBeVisible({
+      timeout: 10000,
+    });
 
     // ページリロード
     await page.reload();
     await page.waitForLoadState('networkidle');
 
     // セッション状態が維持されることを確認
-    await expect(
-      page.locator('text=未認証（ゲストモード）')
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=未認証（ゲストモード）')).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test('TC-005-08: Multiple rapid guest access clicks should be handled gracefully @smoke', async ({
@@ -356,9 +346,9 @@ test.describe('Navigation and Browser Controls @smoke', () => {
     // ゲスト状態で表示されることを確認
     const sessionStatus = page.getByTestId('session-status');
     await expect(sessionStatus).toBeVisible({ timeout: 10000 });
-    await expect(
-      page.locator('text=未認証（ゲストモード）')
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=未認証（ゲストモード）')).toBeVisible({
+      timeout: 10000,
+    });
   });
 });
 

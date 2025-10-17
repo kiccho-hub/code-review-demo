@@ -1,0 +1,226 @@
+'use client';
+
+import { Box, styled } from '@mui/material';
+import ReactMarkdown from 'react-markdown';
+
+// レビュー結果のProps
+interface ReviewResultProps {
+  content: string;
+  modelName: string;
+  timestamp: string;
+  onCopy?: () => void;
+  onRegenerate?: () => void;
+}
+
+// ReviewResultコンポーネント
+const ReviewResult = ({
+  content,
+  modelName,
+  timestamp,
+  onCopy,
+  onRegenerate,
+}: ReviewResultProps) => {
+  return (
+    <MessageContainer data-testid="review-result">
+      {/* AIアバター（Sparkles SVGアイコン） */}
+      <MessageAvatar>
+        <SparklesIcon />
+      </MessageAvatar>
+
+      {/* メッセージコンテンツ */}
+      <MessageContent>
+        <MessageBubble>
+          <ReactMarkdown>{content}</ReactMarkdown>
+        </MessageBubble>
+
+        {/* メタ情報（モデル名とタイムスタンプ） */}
+        <MessageMeta>
+          <span>{modelName}</span>
+          <span>•</span>
+          <span>{timestamp}</span>
+        </MessageMeta>
+
+        {/* アクションボタン */}
+        <MessageActions>
+          <ActionButton onClick={onCopy} data-testid="copy-button">
+            <CopyIcon />
+            コピー
+          </ActionButton>
+          <ActionButton onClick={onRegenerate} data-testid="regenerate-button">
+            <RegenerateIcon />
+            再生成
+          </ActionButton>
+        </MessageActions>
+      </MessageContent>
+    </MessageContainer>
+  );
+};
+
+export default ReviewResult;
+
+// Sparklesアイコン（グラデーション背景付き）
+const SparklesIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor">
+    <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 22.5l-.394-1.933a2.25 2.25 0 00-1.423-1.423L12.75 18.75l1.933-.394a2.25 2.25 0 001.423-1.423l.394-1.933.394 1.933a2.25 2.25 0 001.423 1.423l1.933.394-1.933.394a2.25 2.25 0 00-1.423 1.423z" />
+  </svg>
+);
+
+// コピーアイコン
+const CopyIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor">
+    <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+    <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+  </svg>
+);
+
+// 再生成アイコン
+const RegenerateIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor">
+    <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
+  </svg>
+);
+
+// Styled Components
+
+const MessageContainer = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  gap: theme.spacing(1.5),
+  maxWidth: '75%',
+  alignSelf: 'flex-start',
+  animation: 'fadeIn 0.3s ease-in-out',
+
+  '@keyframes fadeIn': {
+    from: {
+      opacity: 0,
+      transform: 'translateY(10px)',
+    },
+    to: {
+      opacity: 1,
+      transform: 'translateY(0)',
+    },
+  },
+}));
+
+const MessageAvatar = styled(Box)(({ theme }) => ({
+  width: '36px',
+  height: '36px',
+  borderRadius: '50%',
+  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+  color: 'white',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: '1.125rem',
+  boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)',
+  flexShrink: 0,
+
+  '& svg': {
+    width: '20px',
+    height: '20px',
+    filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1))',
+  },
+}));
+
+const MessageContent = styled(Box)({
+  flex: 1,
+});
+
+const MessageBubble = styled(Box)(({ theme }) => ({
+  padding: theme.spacing(2, 2.5),
+  borderRadius: theme.shape.borderRadius * 2,
+  fontSize: '1rem',
+  lineHeight: 1.6,
+  backgroundColor: 'white',
+  border: `1px solid ${theme.palette.grey[300]}`,
+  color: theme.palette.text.primary,
+  borderBottomLeftRadius: theme.shape.borderRadius,
+
+  // Markdownスタイル
+  '& p': {
+    margin: theme.spacing(0, 0, 1.5),
+
+    '&:last-child': {
+      marginBottom: 0,
+    },
+  },
+
+  '& h4': {
+    marginTop: theme.spacing(2),
+    marginBottom: theme.spacing(1),
+    fontSize: '1rem',
+    fontWeight: 600,
+  },
+
+  '& ul, & ol': {
+    paddingLeft: theme.spacing(3),
+    margin: theme.spacing(1, 0),
+  },
+
+  '& li': {
+    marginBottom: theme.spacing(1),
+  },
+
+  '& pre': {
+    backgroundColor: '#1E1E1E',
+    color: '#D4D4D4',
+    padding: theme.spacing(1.5),
+    borderRadius: theme.shape.borderRadius,
+    overflow: 'auto',
+    margin: theme.spacing(1.5, 0),
+    fontFamily: 'monospace',
+    fontSize: '14px',
+    lineHeight: 1.6,
+  },
+
+  '& code': {
+    backgroundColor: theme.palette.grey[100],
+    padding: '2px 6px',
+    borderRadius: theme.shape.borderRadius / 2,
+    fontFamily: 'monospace',
+    fontSize: '0.9em',
+  },
+
+  '& pre code': {
+    backgroundColor: 'transparent',
+    padding: 0,
+  },
+}));
+
+const MessageMeta = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1),
+  marginTop: theme.spacing(1),
+  fontSize: '0.75rem',
+  color: theme.palette.grey[600],
+}));
+
+const MessageActions = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  gap: theme.spacing(0.5),
+  marginTop: theme.spacing(1),
+}));
+
+const ActionButton = styled('button')(({ theme }) => ({
+  padding: theme.spacing(0.5, 1),
+  backgroundColor: 'transparent',
+  border: 'none',
+  borderRadius: theme.shape.borderRadius / 2,
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+  color: theme.palette.grey[600],
+  fontSize: '0.75rem',
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(0.5),
+
+  '&:hover': {
+    backgroundColor: theme.palette.grey[100],
+    color: theme.palette.grey[800],
+  },
+
+  '& svg': {
+    width: '14px',
+    height: '14px',
+  },
+}));

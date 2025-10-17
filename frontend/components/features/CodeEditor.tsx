@@ -8,10 +8,10 @@
  * - 文字数カウント（最大1,000 / 20,000文字）
  */
 
-import { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import { Box, Typography } from '@mui/material';
+import { Box, styled, Typography } from '@mui/material';
 
 interface CodeEditorProps {
   value: string;
@@ -50,23 +50,9 @@ export const CodeEditor = ({
   };
 
   return (
-    <Box
-      sx={{
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 1,
-        overflow: 'hidden',
-      }}
-    >
+    <EditorContainer>
       {/* 文字数カウント表示 */}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          p: 1,
-          bgcolor: 'grey.100',
-        }}
-      >
+      <CounterBar>
         <Typography variant="caption" color="text.secondary">
           言語: {language}
         </Typography>
@@ -78,7 +64,7 @@ export const CodeEditor = ({
         >
           {value.length.toLocaleString()} / {maxLength.toLocaleString()}文字
         </Typography>
-      </Box>
+      </CounterBar>
 
       <Editor
         height={height}
@@ -100,6 +86,20 @@ export const CodeEditor = ({
           formatOnType: true,
         }}
       />
-    </Box>
+    </EditorContainer>
   );
 };
+
+const EditorContainer = styled(Box)(({ theme }) => ({
+  border: '1px solid',
+  borderColor: theme.palette.divider,
+  borderRadius: theme.shape.borderRadius,
+  overflow: 'hidden',
+}));
+
+const CounterBar = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'space-between',
+  padding: theme.spacing(1),
+  backgroundColor: theme.palette.grey[100],
+}));

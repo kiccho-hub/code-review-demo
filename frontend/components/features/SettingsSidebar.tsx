@@ -143,13 +143,8 @@ const SidebarWrapper = styled(Box)(({ theme }) => ({
   // z-index階層: Header (1300) > Sidebar (1200)
   zIndex: theme.zIndex.drawer, // 1200
   overflowY: 'auto', // 縦スクロール有効
-  padding: theme.spacing(3),
+  padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
   [theme.breakpoints.down('md')]: {
-    position: 'relative', // モバイルではfixedを解除
-    top: 0,
-    height: 'auto',
-    width: '100%',
-    paddingTop: theme.spacing(2), // モバイルでは小さめの余白
     display: 'none',
   },
 }));

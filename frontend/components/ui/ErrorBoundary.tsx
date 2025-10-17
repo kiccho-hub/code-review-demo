@@ -15,7 +15,7 @@
 'use client';
 
 import React, { Component, type ReactNode } from 'react';
-import { Alert, Button, Container, Typography } from '@mui/material';
+import { Alert, Button, Container, Typography, styled } from '@mui/material';
 
 /**
  * ErrorBoundaryの状態
@@ -108,20 +108,7 @@ export class ErrorBoundary extends Component<
 
             {/* 開発環境のみエラースタックを表示 */}
             {process.env.NODE_ENV === 'development' && (
-              <Typography
-                variant="caption"
-                component="pre"
-                sx={{
-                  mt: 2,
-                  p: 1,
-                  bgcolor: 'grey.100',
-                  borderRadius: 1,
-                  overflow: 'auto',
-                  maxHeight: 300,
-                }}
-              >
-                {this.state.error?.stack}
-              </Typography>
+              <ErrorStack>{this.state.error?.stack}</ErrorStack>
             )}
           </Alert>
 
@@ -148,3 +135,15 @@ export class ErrorBoundary extends Component<
     return this.props.children;
   }
 }
+
+const ErrorStack = styled('pre')(({ theme }) => ({
+  marginTop: theme.spacing(2),
+  padding: theme.spacing(1),
+  backgroundColor: theme.palette.grey[100],
+  borderRadius: theme.shape.borderRadius,
+  overflow: 'auto',
+  maxHeight: 300,
+  fontSize: '0.75rem',
+  fontFamily: 'monospace',
+  margin: 0,
+}));

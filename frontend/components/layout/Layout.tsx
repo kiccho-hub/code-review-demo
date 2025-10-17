@@ -2,29 +2,37 @@
 
 /**
  * 全体レイアウトコンポーネント
- * Header、メインコンテンツ、Footerを統合
+ * Header、メインコンテンツを統合
  * Sidebarは各ページで必要に応じて追加
  */
 
-import { Box } from '@mui/material';
+import { Box, styled } from '@mui/material';
+import { useSession } from 'next-auth/react';
 import { Header } from './Header';
-import { Footer } from './Footer';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 export const Layout = ({ children }: LayoutProps) => {
+  const { data: session } = useSession();
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <Header />
-      <Box
-        component="main"
-        sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}
-      >
-        {children}
-      </Box>
-      <Footer />
-    </Box>
+    <LayoutContainer>
+      <Header user={session?.user} />
+      <MainContent>{children}</MainContent>
+    </LayoutContainer>
   );
 };
+
+const LayoutContainer = styled(Box)({
+  display: 'flex',
+  flexDirection: 'column',
+  minHeight: '100vh',
+});
+
+const MainContent = styled('main')({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+});

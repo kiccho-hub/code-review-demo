@@ -9,7 +9,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
-import { theme } from './theme';
+import { settingsTheme } from '@/lib/theme/settingsTheme';
 
 /**
  * アプリケーション全体のProvidersコンポーネント
@@ -20,7 +20,7 @@ import { theme } from './theme';
 export const Providers = ({ children }: { children: ReactNode }) => {
   return (
     <SessionProvider>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={settingsTheme}>
         <CssBaseline />
         {children}
       </ThemeProvider>

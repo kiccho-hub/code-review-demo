@@ -7,7 +7,7 @@
 
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Header } from '@/components/ui/Header';
+import { Header } from '@/components/layout/Header';
 import {
   deleteApiKey,
   getApiKeyStatus,

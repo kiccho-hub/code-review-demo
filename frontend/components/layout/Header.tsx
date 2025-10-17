@@ -1,98 +1,151 @@
 'use client';
 
 /**
- * ヘッダーコンポーネント
- * ロゴ、ナビゲーション、ユーザーメニューを含む固定ヘッダー
- * 高さ: 64px（--layout-header-height）
+ * Headerコンポーネント
+ * アプリケーション全体のヘッダー（ロゴ + ユーザーメニュー）
  */
 
-import { AppBar, Toolbar, Typography, Button, Box } from '@mui/material';
-import { Code2 } from 'lucide-react';
-import { useSession, signOut } from 'next-auth/react';
+import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
 
-export const Header = () => {
-  const { data: session } = useSession();
+/**
+ * コードアイコンコンポーネント（</>記号）
+ */
+const LogoIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+    <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
+  </svg>
+);
+
+interface HeaderProps {
+  user?: {
+    name?: string | null;
+    email?: string | null;
+    image?: string | null;
+  };
+}
+
+const getInitials = (name?: string | null): string => {
+  if (!name) return 'U';
+
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) {
+    return words[0].charAt(0).toUpperCase();
+  }
+
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+};
+
+export const Header = ({ user }: HeaderProps) => {
+  const initials = getInitials(user?.name);
 
   return (
-    <AppBar
-      position="sticky"
-      sx={{
-        bgcolor: 'primary.900',
-        height: '64px',
-        boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-      }}
-    >
-      <Toolbar sx={{ justifyContent: 'space-between', height: '64px' }}>
-        {/* ロゴセクション */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Link
-            href="/"
-            style={{
-              textDecoration: 'none',
-              color: 'white',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <Code2 size={28} />
-            <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
-              AI Code Reviewer
-            </Typography>
-          </Link>
-        </Box>
+    <HeaderContainer>
+      <HeaderLeft>
+        <LogoLink href="/">
+          <LogoIcon />
+          <span>AI Code Reviewer</span>
+        </LogoLink>
+      </HeaderLeft>
 
-        {/* ナビゲーションセクション */}
-        <Box
-          component="nav"
-          sx={{ display: 'flex', gap: 2, alignItems: 'center' }}
-        >
-          <Link href="/new" passHref>
-            <Button color="inherit" sx={{ fontSize: '0.875rem' }}>
-              新規作成
-            </Button>
-          </Link>
-          {session && (
-            <>
-              <Link href="/history" passHref>
-                <Button color="inherit" sx={{ fontSize: '0.875rem' }}>
-                  履歴
-                </Button>
-              </Link>
-              <Link href="/settings" passHref>
-                <Button color="inherit" sx={{ fontSize: '0.875rem' }}>
-                  設定
-                </Button>
-              </Link>
-            </>
-          )}
-        </Box>
-
-        {/* ユーザーメニューセクション */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          {session ? (
-            <>
-              <Typography sx={{ color: 'white', fontSize: '0.875rem' }}>
-                {session.user?.name || 'ユーザー'}
-              </Typography>
-              <Button
-                color="inherit"
-                onClick={() => signOut()}
-                sx={{ fontSize: '0.875rem' }}
-              >
-                ログアウト
-              </Button>
-            </>
-          ) : (
-            <Link href="/login" passHref>
-              <Button color="inherit" sx={{ fontSize: '0.875rem' }}>
-                ログイン
-              </Button>
-            </Link>
-          )}
-        </Box>
-      </Toolbar>
-    </AppBar>
+      <HeaderRight>
+        <UserMenu href="/settings">
+          <UserAvatar>
+            {user?.image ? (
+              <AvatarImage src={user.image} alt={user.name || 'User'} />
+            ) : (
+              initials
+            )}
+          </UserAvatar>
+          <UserName>{user?.name || 'ゲスト'}</UserName>
+        </UserMenu>
+      </HeaderRight>
+    </HeaderContainer>
   );
 };
+
+const HeaderContainer = styled(Box)(({ theme }) => ({
+  // 固定ヘッダー（スクロールしても上部に表示）
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  width: '100%',
+  height: '64px',
+  backgroundColor: '#1E293B',
+  color: '#F1F5F9',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  padding: '0 24px',
+  boxShadow:
+    '0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -2px rgba(59, 130, 246, 0.1)',
+  // z-index階層: Header (1300) > Sidebar (1200)
+  zIndex: 1300,
+}));
+
+const HeaderLeft = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+});
+
+const LogoLink = styled(Link)({
+  fontSize: '1.25rem',
+  fontWeight: 700,
+  color: '#60A5FA',
+  textDecoration: 'none',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  '&:hover': {
+    opacity: 0.8,
+  },
+});
+
+const HeaderRight = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+});
+
+const UserMenu = styled(Link)({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+  cursor: 'pointer',
+  padding: '8px 12px',
+  borderRadius: '12px',
+  transition: 'background-color 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  textDecoration: 'none',
+  '&:hover': {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+});
+
+const UserAvatar = styled(Box)({
+  width: '32px',
+  height: '32px',
+  borderRadius: '9999px',
+  backgroundColor: '#3B82F6',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  color: 'white',
+  overflow: 'hidden',
+});
+
+const AvatarImage = styled('img')({
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover',
+});
+
+const UserName = styled(Typography)({
+  fontSize: '1rem',
+  fontWeight: 500,
+  color: '#F1F5F9',
+});

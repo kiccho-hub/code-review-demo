@@ -18,16 +18,9 @@ import { createCsrfMiddleware } from '@edge-csrf/nextjs';
  * トークンはHTTP-only Cookieに保存され、リクエストヘッダー（X-CSRF-Token）で検証されます。
  */
 const csrfMiddleware = createCsrfMiddleware({
-  // CSRF検証用のシークレットキー（環境変数から取得、デフォルト値は開発用）
-  secret: process.env.CSRF_SECRET || 'dev-csrf-secret-key-change-in-production',
-
-  // Cookie設定
   cookie: {
     name: '__Host-csrf-token', // プレフィックス付きCookie名（HTTPS必須）
     secure: process.env.NODE_ENV === 'production', // 本番環境ではHTTPSのみ
-    httpOnly: true, // JavaScriptからアクセス不可（XSS対策）
-    sameSite: 'strict', // CSRF対策（同一サイトからのリクエストのみ許可）
-    path: '/', // 全パスで有効
   },
 });
 
@@ -43,9 +36,8 @@ export async function middleware(request: NextRequest) {
   // 1. CSRFミドルウェアを実行（内部でトークン検証を実施）
   const response = NextResponse.next();
 
-  // 開発環境での緩和: 環境変数でCSRF検証を無効化できる
-  const isDevelopment = process.env.NODE_ENV === 'development';
-  const skipCsrf = isDevelopment && process.env.SKIP_CSRF_IN_DEV === 'true';
+  // 開発環境ではCSRF検証をスキップ（ローカル開発の効率化）
+  const skipCsrf = process.env.NODE_ENV === 'development';
 
   // GETリクエストはCSRF検証をスキップ（GETは状態変更を伴わないため）
   const isGetRequest = request.method === 'GET';
@@ -55,7 +47,7 @@ export async function middleware(request: NextRequest) {
 
   if (shouldValidateCsrf) {
     // CSRF保護を適用（POSTリクエスト等でトークンを検証）
-    const csrfError = await csrfMiddleware(request, response);
+    const csrfError = await csrfMiddleware(request);
 
     // CSRF検証エラーがあれば403を返す
     if (csrfError) {

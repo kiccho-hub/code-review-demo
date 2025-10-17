@@ -86,15 +86,33 @@ class OutputValidator:
 
     MAX_OUTPUT_LENGTH = 100_000  # 最大出力長（100,000文字）
 
+    def __init__(self):
+        # 実行可能コード検出パターン
+        self.EXECUTABLE_CODE_PATTERNS = [
+            # JavaScript実行
+            re.compile(r"<script[^>]*>.*?</script>", re.IGNORECASE | re.DOTALL),
+            re.compile(r"\beval\s*\(", re.IGNORECASE),
+            re.compile(r"\bexec\s*\(", re.IGNORECASE),
+            re.compile(r"\bFunction\s*\(", re.IGNORECASE),
+            re.compile(r"javascript:", re.IGNORECASE),
+            # Python実行
+            re.compile(r"\b__import__\s*\(", re.IGNORECASE),
+            re.compile(r"\bcompile\s*\(", re.IGNORECASE),
+            # SQL実行
+            re.compile(r"\b(drop|delete|truncate)\s+table\b", re.IGNORECASE),
+            re.compile(r"\bexec\s*\(?\s*['\"]", re.IGNORECASE),  # SQL EXEC
+        ]
+
     def validate(self, llm_output: str) -> Tuple[bool, str]:
         """
         出力を検証
 
         実装済み:
         - 最大長チェック
+        - 実行可能コード検出（JavaScript eval/exec、SQL等）
 
         TODO (Phase 2):
-        - 実行可能コード検出（<script>, eval(), SQL等）
+        - より高度なパターン検出（正規表現の最適化、ReDoS対策）
         - 詳細は docs/security-spec.md Line 851-900 を参照
         """
         # 最大長チェック
@@ -104,12 +122,20 @@ class OutputValidator:
                 f"出力が最大長（{self.MAX_OUTPUT_LENGTH}文字）を超えています",
             )
 
-        # TODO (Phase 2): 実行可能コード検出
-        # 以下のパターンを検出してブロック:
-        # - <script[^>]*>.*?</script>
-        # - eval\s*\(
-        # - exec\s*\(
-        # - (drop|delete|truncate)\s+table
+        # 実行可能コード検出
+        for pattern in self.EXECUTABLE_CODE_PATTERNS:
+            if pattern.search(llm_output):
+                logger.critical(
+                    "Executable code detected in LLM output",
+                    extra={
+                        "pattern": pattern.pattern,
+                        "llm_output_preview": llm_output[:200],
+                    },
+                )
+                return (
+                    False,
+                    "セキュリティポリシーにより、実行可能コードを含む出力はブロックされました。",
+                )
 
         return (True, "")
 

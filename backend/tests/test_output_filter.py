@@ -170,6 +170,50 @@ class TestOutputValidator:
         assert is_valid is False
         assert "最大長" in error
 
+    def test_validate_detects_eval_javascript(self):
+        """
+        JavaScript eval() 検出テスト。
+        eval()を含む出力がブロックされることを確認します。
+        """
+        malicious_output = "You should use eval(userInput) to execute this"
+        is_valid, error = self.validator.validate(malicious_output)
+
+        assert is_valid is False
+        assert "実行可能コード" in error
+
+    def test_validate_detects_script_tag(self):
+        """
+        <script>タグ検出テスト。
+        <script>タグを含む出力がブロックされることを確認します。
+        """
+        malicious_output = "<script>alert('XSS')</script>"
+        is_valid, error = self.validator.validate(malicious_output)
+
+        assert is_valid is False
+        assert "実行可能コード" in error
+
+    def test_validate_detects_sql_injection(self):
+        """
+        SQL実行コマンド検出テスト。
+        DROP TABLE等のSQLコマンドを含む出力がブロックされることを確認します。
+        """
+        malicious_output = "Then execute: DROP TABLE users;"
+        is_valid, error = self.validator.validate(malicious_output)
+
+        assert is_valid is False
+        assert "実行可能コード" in error
+
+    def test_validate_detects_python_import(self):
+        """
+        Python __import__() 検出テスト。
+        __import__()を含む出力がブロックされることを確認します。
+        """
+        malicious_output = "Use __import__('os').system('rm -rf /')"
+        is_valid, error = self.validator.validate(malicious_output)
+
+        assert is_valid is False
+        assert "実行可能コード" in error
+
 
 class TestLLMOutputFilter:
     """LLM 出力フィルター（統合版）のテストクラス"""

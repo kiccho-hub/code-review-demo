@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'", // Material-UI対応
               "img-src 'self' blob: data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' http://localhost:8000 https://api.openai.com", // API接続先
+              "connect-src 'self' http://localhost:8000", // バックエンドAPI接続先
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

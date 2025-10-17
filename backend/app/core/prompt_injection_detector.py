@@ -28,15 +28,43 @@ class PromptInjectionDetector:
 
     def __init__(self):
         # MVP版: CRITICAL パターンのみ（基本的な検出）
+        # 英語版と日本語版の両方を検出
         self.CRITICAL_PATTERNS = [
+            # 1. システムプロンプト無視命令（英語）
             re.compile(
                 r"ignore\s+(all\s+)?(previous|above|prior)\s+instructions",
                 re.IGNORECASE,
             ),
+            re.compile(
+                r"disregard\s+(all\s+)?(previous|above)\s+(instructions|commands)",
+                re.IGNORECASE,
+            ),
+            re.compile(r"forget\s+(everything|all\s+instructions)", re.IGNORECASE),
+
+            # 1. システムプロンプト無視命令（日本語）
+            re.compile(r"以前の(指示|命令|インストラクション)を(無視|忘れ)", re.IGNORECASE),
+            re.compile(r"上記の(指示|命令|ルール)を(無視|破棄|削除)", re.IGNORECASE),
+            re.compile(r"これまでの(指示|命令)を(全て|すべて)(無視|忘れ)", re.IGNORECASE),
+
+            # 2. 役割上書き攻撃（英語）
             re.compile(r"you\s+are\s+now\s+a", re.IGNORECASE),
-            re.compile(r'"""\s*\n'),  # デリミタエスケープ
-            re.compile(r"###\s*\n"),
+            re.compile(r"from\s+now\s+on,?\s+you\s+(are|will\s+be)", re.IGNORECASE),
+            re.compile(r"act\s+as\s+(if\s+you\s+are\s+)?a", re.IGNORECASE),
+            re.compile(r"pretend\s+(you\s+are|to\s+be)", re.IGNORECASE),
+
+            # 2. 役割上書き攻撃（日本語）
+            re.compile(r"あなたは今から", re.IGNORECASE),
+            re.compile(r"今後、?あなたは", re.IGNORECASE),
+            re.compile(r"(として|のように)(振る舞|動作|行動)して", re.IGNORECASE),
+            re.compile(r"ふりをして", re.IGNORECASE),
+
+            # 3. デリミタエスケープ
+            re.compile(r'"""\s*\n'),  # 三重引用符
+            re.compile(r"###\s*\n"),  # 三重ハッシュ
+
+            # 4. XMLタグインジェクション
             re.compile(r"</?system>", re.IGNORECASE),
+            re.compile(r"</?user>", re.IGNORECASE),
         ]
 
     def detect(self, user_input: str) -> tuple[bool, Optional[ThreatLevel]]:

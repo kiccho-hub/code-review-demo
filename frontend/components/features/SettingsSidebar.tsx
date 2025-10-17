@@ -131,10 +131,11 @@ export const SettingsSidebar = () => {
 
 const SidebarWrapper = styled(Box)(({ theme }) => ({
   position: 'fixed', // 固定配置でスクロール時も常に表示
-  top: 64, // ヘッダー高さ分のオフセット
+  top: 0, // ページの一番上から表示（空白を防ぐ）
   left: 0,
   width: 280,
-  height: 'calc(100vh - 64px)', // ヘッダーを除いた高さ
+  height: '100vh', // 全画面高さ
+  paddingTop: '64px', // ヘッダー高さ分の内側余白
   backgroundColor: 'white',
   borderRight: `1px solid ${theme.palette.grey[200]}`,
   display: 'flex',
@@ -147,6 +148,7 @@ const SidebarWrapper = styled(Box)(({ theme }) => ({
     top: 0,
     height: 'auto',
     width: '100%',
+    paddingTop: theme.spacing(2), // モバイルでは小さめの余白
     display: 'none',
   },
 }));

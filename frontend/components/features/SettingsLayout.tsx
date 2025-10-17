@@ -98,9 +98,10 @@ export const SettingsLayout = ({ user, apiKeyStatus }: SettingsLayoutProps) => {
             {/* 環境設定セクション */}
             <PreferencesSection />
 
-            {/* ログアウトセクション */}
-            <LogoutSection>
+            {/* ログアウトセクション（モバイルのみ表示） */}
+            <MobileLogoutSection>
               <Button
+                fullWidth
                 variant="outlined"
                 color="primary"
                 startIcon={<LogoutIcon />}
@@ -108,7 +109,7 @@ export const SettingsLayout = ({ user, apiKeyStatus }: SettingsLayoutProps) => {
               >
                 ログアウト
               </Button>
-            </LogoutSection>
+            </MobileLogoutSection>
 
             {/* Danger Zone - 危険な操作 */}
             <DangerZoneSection>
@@ -146,16 +147,12 @@ export const SettingsLayout = ({ user, apiKeyStatus }: SettingsLayoutProps) => {
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
-
-// ルートコンテナ
 const RootContainer = styled(Box)({
   display: 'flex',
   flexDirection: 'column',
   minHeight: '100vh',
 });
 
-// メインレイアウト
 const MainLayout = styled(Box)(({ theme }) => ({
   display: 'flex',
   flex: 1,
@@ -163,45 +160,39 @@ const MainLayout = styled(Box)(({ theme }) => ({
   backgroundColor: theme.palette.grey[50],
 }));
 
-// 設定コンテンツエリア
 const SettingsContent = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
   padding: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(2), // 16px（モバイル）
+    padding: theme.spacing(2),
   },
 }));
 
-// コンテンツコンテナ
 const SettingsContainer = styled(Box)(({ theme }) => ({
   maxWidth: 800,
   margin: '0 auto',
 }));
 
-// ページヘッダー
 const PageHeader = styled(Box)(({ theme }) => ({
-  marginBottom: theme.spacing(4), // 32px
+  marginBottom: theme.spacing(4),
 }));
 
-// ページタイトル
 const PageTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.25rem', // 36px（デスクトップ）
+  fontSize: '2.25rem',
   fontWeight: 700,
   marginBottom: theme.spacing(3),
   [theme.breakpoints.down('xs')]: {
-    fontSize: '1.875rem', // 30px（モバイル）
+    fontSize: '1.875rem',
   },
 })) as typeof Typography;
 
-// ページ説明文
 const PageDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '1.125rem', // 18px
+  fontSize: '1.125rem',
   color: theme.palette.grey[600],
   lineHeight: 1.625,
 })) as typeof Typography;
 
-// セクションコンテナ（Danger Zone用）
 const DangerZoneSection = styled(Box)(({ theme }) => ({
   backgroundColor: theme.palette.error[50],
   borderRadius: theme.spacing(2),
@@ -214,7 +205,6 @@ const DangerZoneSection = styled(Box)(({ theme }) => ({
   },
 }));
 
-// セクションヘッダー
 const SectionHeader = styled(Box)(({ theme }) => ({
   display: 'flex',
   justifyContent: 'space-between',
@@ -224,30 +214,29 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
 }));
 
-// Danger Zoneタイトル
 const DangerZoneTitle = styled(Typography)(({ theme }) => ({
   marginBottom: theme.spacing(2),
   color: theme.palette.error[700],
 })) as typeof Typography;
 
-// Danger Zone説明文
 const DangerZoneDescription = styled(Typography)(({ theme }) => ({
   fontSize: '0.875rem',
   color: theme.palette.grey[600],
   lineHeight: 1.625,
 })) as typeof Typography;
 
-// ログアウトセクション
-const LogoutSection = styled(Box)(({ theme }) => ({
+const MobileLogoutSection = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(6),
+  display: 'none', // デスクトップでは非表示
+  [theme.breakpoints.down('md')]: {
+    display: 'block', // モバイルで表示
+  },
 }));
 
-// アラートラッパー
 const AlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
 }));
 
-// Styled AlertTitle
 const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({
   fontWeight: 600,
 })) as typeof AlertTitle;

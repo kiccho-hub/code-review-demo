@@ -6,11 +6,13 @@
  */
 
 import KeyIcon from '@mui/icons-material/Key';
+import LogoutIcon from '@mui/icons-material/Logout';
 import PersonIcon from '@mui/icons-material/Person';
 import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import {
   Box,
+  Button,
   List,
   ListItem,
   ListItemButton,
@@ -18,42 +20,9 @@ import {
   ListItemText,
   styled,
 } from '@mui/material';
+import { signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 
-// サイドバーのラッパー
-// モックアップ仕様: stickyポジションは使用せず、ページと一緒にスクロール
-const SidebarWrapper = styled(Box)(({ theme }) => ({
-  width: 280,
-  backgroundColor: 'white',
-  borderRight: `1px solid ${theme.palette.grey[200]}`,
-  overflowY: 'auto', // サイドバー内の独立スクロール
-  padding: theme.spacing(3), // px
-  [theme.breakpoints.down('md')]: {
-    display: 'none', // モバイルでは非表示
-  },
-}));
-
-// ナビゲーションリンク
-const NavListItemButton = styled(ListItemButton, {
-  shouldForwardProp: (prop) => prop !== 'isActive',
-})<{ isActive?: boolean }>(({ theme, isActive }) => ({
-  borderRadius: theme.spacing(1.5), // --radius-lg
-  marginBottom: theme.spacing(2),
-  padding: theme.spacing(1.5, 2),
-  border: isActive
-    ? `1px solid ${theme.palette.primary[200]}`
-    : '1px solid transparent',
-  backgroundColor: isActive ? 'white' : 'transparent',
-  boxShadow: isActive ? '0 1px 3px rgba(0, 0, 0, 0.05)' : 'none',
-  color: isActive ? theme.palette.primary[700] : theme.palette.grey[700],
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-  '&:hover': {
-    backgroundColor: theme.palette.grey[50],
-    color: theme.palette.primary[600],
-  },
-}));
-
-// ナビゲーション項目
 interface NavItem {
   id: string;
   label: string;
@@ -80,12 +49,6 @@ const navItems: NavItem[] = [
     icon: <SettingsIcon />,
     href: '#preferences',
   },
-  // {
-  //   id: 'notifications',
-  //   label: '通知',
-  //   icon: <NotificationsIcon />,
-  //   href: '#notifications',
-  // },
   {
     id: 'security',
     label: 'セキュリティ',
@@ -146,17 +109,66 @@ export const SettingsSidebar = () => {
           </ListItem>
         ))}
       </List>
+
+      <LogoutButtonWrapper>
+        <Button
+          fullWidth
+          variant="outlined"
+          color="primary"
+          startIcon={<LogoutIcon />}
+          onClick={() => signOut({ callbackUrl: '/login' })}
+        >
+          ログアウト
+        </Button>
+      </LogoutButtonWrapper>
     </SidebarWrapper>
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
+const SidebarWrapper = styled(Box)(({ theme }) => ({
+  width: 280,
+  backgroundColor: 'white',
+  borderRight: `1px solid ${theme.palette.grey[200]}`,
+  padding: theme.spacing(3),
+  display: 'flex',
+  flexDirection: 'column',
+  position: 'sticky', // ページスクロール時も固定表示
+  top: 64, // ヘッダー高さ分下げる
+  height: 'calc(100vh - 64px)',
+  overflowY: 'auto', // サイドバー内の独立スクロール
+  [theme.breakpoints.down('md')]: {
+    display: 'none',
+  },
+}));
 
-// ListItemIconのスタイル
+const NavListItemButton = styled(ListItemButton, {
+  shouldForwardProp: (prop) => prop !== 'isActive',
+})<{ isActive?: boolean }>(({ theme, isActive }) => ({
+  borderRadius: theme.spacing(1.5),
+  marginBottom: theme.spacing(2),
+  padding: theme.spacing(1.5, 2),
+  border: isActive
+    ? `1px solid ${theme.palette.primary[200]}`
+    : '1px solid transparent',
+  backgroundColor: isActive ? 'white' : 'transparent',
+  boxShadow: isActive ? '0 1px 3px rgba(0, 0, 0, 0.05)' : 'none',
+  color: isActive ? theme.palette.primary[700] : theme.palette.grey[700],
+  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  '&:hover': {
+    backgroundColor: theme.palette.grey[50],
+    color: theme.palette.primary[600],
+  },
+}));
+
 const StyledListItemIcon = styled(ListItemIcon)({
   minWidth: 32,
   color: 'inherit',
 });
 
-// ListItemTextのスタイル
 const StyledListItemText = styled(ListItemText)({});
+
+const LogoutButtonWrapper = styled(Box)(({ theme }) => ({
+  padding: theme.spacing(3),
+  borderTop: `1px solid ${theme.palette.grey[200]}`,
+  marginTop: 'auto', // サイドバー下部に配置
+}));

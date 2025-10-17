@@ -55,7 +55,9 @@ async def get_current_user(
 
     try:
         token = credentials.credentials
-        logger.info(f"[AUTH DEBUG] Validating JWT from Authorization header: {token[:20]}...")
+        logger.info(
+            f"[AUTH DEBUG] Validating JWT from Authorization header: {token[:20]}..."
+        )
 
         # JWT検証
         payload = jwt.decode(token, settings.NEXTAUTH_SECRET, algorithms=["HS256"])
@@ -84,7 +86,9 @@ async def get_current_user(
         return user
 
     except JWTError as e:
-        logger.error(f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}")
+        logger.error(
+            f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -144,10 +148,9 @@ async def get_current_user_from_cookie(
     logger = logging.getLogger(__name__)
 
     # Cookie取得（開発/本番両対応）
-    session_token = (
-        request.cookies.get("next-auth.session-token")
-        or request.cookies.get("__Secure-next-auth.session-token")
-    )
+    session_token = request.cookies.get(
+        "next-auth.session-token"
+    ) or request.cookies.get("__Secure-next-auth.session-token")
 
     # デバッグログ: Cookieの存在確認
     logger.info(f"[AUTH DEBUG] Available cookies: {list(request.cookies.keys())}")
@@ -184,11 +187,15 @@ async def get_current_user_from_cookie(
                 )
         except (IndexError, json.JSONDecodeError, UnicodeDecodeError):
             # ヘッダーのデコードに失敗した場合はJWT検証に進む
-            logger.warning("[AUTH DEBUG] Failed to decode token header, proceeding with JWT validation")
+            logger.warning(
+                "[AUTH DEBUG] Failed to decode token header, proceeding with JWT validation"
+            )
 
     try:
         # JWT検証
-        logger.info(f"[AUTH DEBUG] Decoding JWT with secret: {settings.NEXTAUTH_SECRET[:10]}...")
+        logger.info(
+            f"[AUTH DEBUG] Decoding JWT with secret: {settings.NEXTAUTH_SECRET[:10]}..."
+        )
         payload = jwt.decode(
             session_token, settings.NEXTAUTH_SECRET, algorithms=["HS256"]
         )
@@ -218,7 +225,9 @@ async def get_current_user_from_cookie(
         return user
 
     except JWTError as e:
-        logger.error(f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}")
+        logger.error(
+            f"[AUTH DEBUG] JWT validation failed: {type(e).__name__} - {str(e)}"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",

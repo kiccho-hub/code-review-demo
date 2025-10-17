@@ -45,11 +45,16 @@ async def get_api_key_status(
     Returns:
         ApiKeyStatusResponse: 登録状態とマスク済みキー
     """
+    logger.info(
+        f"[API KEY STATUS] Request from user_id={current_user.id}, email={current_user.email}"
+    )
+
     # ユーザー情報を再取得（最新状態を確保）
     result = await db.execute(select(User).where(User.id == current_user.id))
     user = result.scalar_one_or_none()
 
     if not user:
+        logger.error(f"[API KEY STATUS] User not found: user_id={current_user.id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
@@ -58,11 +63,18 @@ async def get_api_key_status(
     api_key_value = user.openai_api_key_encrypted
     is_registered = bool(api_key_value is not None and api_key_value != "")
 
+    logger.info(
+        f"[API KEY STATUS] User {user.id}: "
+        f"api_key_value={'EXISTS' if api_key_value else 'NULL'}, "
+        f"is_registered={is_registered}"
+    )
+
     # 登録済みの場合はマスク表示
     masked_key = mask_api_key(str(api_key_value)) if is_registered else None
 
-    # ログにはユーザーIDのみ記録（APIキーは記録しない）
-    logger.info(f"API key status checked for user_id={user.id}")
+    logger.info(
+        f"[API KEY STATUS] Returning: is_registered={is_registered}, masked_key={masked_key}"
+    )
 
     return ApiKeyStatusResponse(is_registered=is_registered, masked_key=masked_key)
 
@@ -85,16 +97,23 @@ async def register_api_key(
     Raises:
         HTTPException: APIキーが無効、またはDBエラーの場合
     """
+    logger.info(
+        f"[API KEY REGISTER] Request from user_id={current_user.id}, email={current_user.email}"
+    )
+    logger.info(f"[API KEY REGISTER] API key format: {request.api_key[:10]}...")
+
     # 1. APIキーを検証
     is_valid, error_message = await OpenAIService.validate_api_key(request.api_key)
 
     if not is_valid:
         logger.warning(
-            f"API key registration failed for user_id={current_user.id}: {error_message}"
+            f"[API KEY REGISTER] Validation failed for user_id={current_user.id}: {error_message}"
         )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=error_message
         )
+
+    logger.info(f"[API KEY REGISTER] Validation passed for user_id={current_user.id}")
 
     # 2. ユーザー情報を再取得
     result = await db.execute(select(User).where(User.id == current_user.id))

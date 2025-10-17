@@ -40,9 +40,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     image: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # ローカル環境（MVP）: 平文で保存、本番環境: Google Cloud KMSで暗号化
-    openai_api_key_encrypted: Mapped[Optional[str]] = mapped_column(
-        Text, nullable=True
-    )
+    openai_api_key_encrypted: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -25,28 +25,40 @@ export const authOptions: NextAuthOptions = {
   // jwt: デフォルト設定を使用（encode/decodeをカスタマイズしない）
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       // 初回ログイン時のみ: ユーザー情報とアクセストークンの発行時刻を記録
+      // userオブジェクトはGoogle OAuthから返されたユーザー情報（初回ログイン時のみ存在）
       if (user) {
         token.email = user.email;
         token.name = user.name;
         token.image = user.image;
         token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
 
+        console.log(
+          `[AUTH DEBUG] Initial login for user: ${user.email}, trigger: ${trigger}`
+        );
+
         // バックエンドでユーザーを作成または取得
         try {
           let backendUser;
 
           // 既存のuserIdがあれば、まずDBから取得を試みる
+          // （リフレッシュ時やブラウザ再起動時はuserIdが保持されている）
           if (token.userId) {
+            console.log(
+              `[AUTH DEBUG] Token already has userId: ${token.userId}, skipping user creation`
+            );
             try {
               backendUser = await getUser(token.userId as string);
-              console.log('User already exists:', backendUser.id);
+              console.log('[AUTH DEBUG] User found in DB:', backendUser.id);
             } catch (error: any) {
               // 404エラー: ユーザーがDBから削除された（異常事態）
               // この場合は新規作成を試みる
               if (error.response?.status === 404) {
-                console.warn('User not found in DB, recreating:', token.userId);
+                console.warn(
+                  '[AUTH DEBUG] User not found in DB, recreating:',
+                  token.userId
+                );
                 backendUser = null;
               } else {
                 // その他のエラーは再スロー
@@ -57,18 +69,21 @@ export const authOptions: NextAuthOptions = {
 
           // ユーザーが存在しない場合、新規作成
           if (!backendUser) {
+            console.log(
+              `[AUTH DEBUG] Creating new user for email: ${user.email}`
+            );
             backendUser = await createUser({
               email: user.email ?? '',
               name: user.name ?? '',
               image: user.image,
             });
-            console.log('User created:', backendUser.id);
+            console.log('[AUTH DEBUG] User created:', backendUser.id);
           }
 
           // UUIDをトークンに保存
           token.userId = backendUser.id;
         } catch (error) {
-          console.error('Error during user registration:', error);
+          console.error('[AUTH ERROR] Error during user registration:', error);
           // エラーをthrowしてログインを失敗させる
           throw error;
         }

@@ -27,15 +27,16 @@ const BACKEND_BASE_URL =
  */
 async function handleRequest(
   request: NextRequest,
-  context: { params: { path: string[] } }
+  context: { params: Promise<{ path: string[] }> }
 ) {
-  const { path } = context.params;
+  const { path } = await context.params;
   const targetPath = path.join('/');
-  const targetUrl = `${BACKEND_BASE_URL}/${targetPath}`;
+  const targetUrl = `${BACKEND_BASE_URL}/api/${targetPath}`;
 
   console.log(
     `[PROXY DEBUG] Incoming request: ${request.method} ${targetPath}`
   );
+  console.log(`[PROXY DEBUG] Target URL: ${targetUrl}`);
 
   try {
     // 1. NextAuth.jsのJWEトークンをCookieから取得してデコード
@@ -95,12 +96,25 @@ async function handleRequest(
     );
 
     // 5. バックエンドのレスポンスをフロントエンドに返却
-    const responseData = await backendResponse.json();
-    console.log('[PROXY DEBUG] Backend response data:', responseData);
+    let responseData;
+    try {
+      responseData = await backendResponse.json();
+      console.log('[PROXY DEBUG] Backend response data:', responseData);
+    } catch (error) {
+      console.error('[PROXY ERROR] Failed to parse backend response:', error);
+      console.log('[PROXY DEBUG] Response text:', await backendResponse.text());
+      return NextResponse.json(
+        { detail: 'Invalid backend response format' },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json(responseData, { status: backendResponse.status });
   } catch (error) {
     console.error('[PROXY ERROR] Proxy request failed:', error);
+    if (error instanceof Error) {
+      console.error('[PROXY ERROR] Error details:', error.message, error.stack);
+    }
     return NextResponse.json(
       { detail: 'Internal server error' },
       { status: 500 }

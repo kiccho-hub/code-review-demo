@@ -1,30 +1,33 @@
-import { Container, Box, Typography } from '@mui/material';
-import { ApiKeyManagement } from '@/components/features/ApiKeyManagement';
-
 /**
- * 設定ページ
- * OpenAI APIキー管理を提供
+ * 設定ページ（Server Component）
+ * SSRでセッション取得、APIキー状態取得、未認証時は/loginにリダイレクト
  */
-const SettingsPage = () => {
+
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { SettingsLayout } from '@/components/features/SettingsLayout';
+import { getApiKeyStatusServer } from '@/lib/api/server';
+import { authOptions } from '@/lib/auth';
+
+export default async function SettingsPage() {
+  // セッション取得（サーバーサイド）
+  const session = await getServerSession(authOptions);
+
+  // 未認証の場合は/loginにリダイレクト
+  if (!session) {
+    redirect('/login');
+  }
+
+  // APIキー状態取得（サーバーサイド）
+  const apiKeyStatus = await getApiKeyStatusServer();
+
   return (
-    <Container maxWidth="md">
-      <Box sx={{ mt: 4, mb: 4 }}>
-        {/* ページタイトル */}
-        <Typography variant="h4" component="h1" gutterBottom>
-          設定
-        </Typography>
-
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-          アプリケーションの設定を管理します
-        </Typography>
-
-        {/* APIキー管理セクション */}
-        <Box sx={{ mt: 4 }}>
-          <ApiKeyManagement />
-        </Box>
-      </Box>
-    </Container>
+    <SettingsLayout
+      user={session.user}
+      apiKeyStatus={{
+        is_registered: apiKeyStatus?.is_registered ?? false,
+        masked_key: apiKeyStatus?.masked_key,
+      }}
+    />
   );
-};
-
-export default SettingsPage;
+}

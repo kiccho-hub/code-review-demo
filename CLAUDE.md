@@ -8,12 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 7実装待ち（Phase 0-6完了）
-- ✅ 完了: Phase 0-6（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤）
-- 🟡 進行中: Phase 7 - フロントエンド基盤（Material-UI、テーマ、レイアウト）
+**現在の開発状態**: Phase 8実装待ち（Phase 0-7完了）
+- ✅ 完了: Phase 0-7（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤）
 - ⏳ 未着手: Phase 8-19（ページ実装、モデル選択、レビュー機能、テスト）
-- 📍 次: Phase 7完了後 → Phase 8（ページ実装）開始
-- 📊 進捗率: 35% (7/20 Issues完了)
+- 📍 次: Phase 8（ページ実装）開始
+- 📊 進捗率: 40% (8/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -900,24 +899,25 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 7: フロントエンド基盤（Material-UI、テーマ、レイアウト）**
+**Phase 8: ページ実装（/login、/new、/history、/settings）**
 
 ```bash
-# 現在のタスク（Issue #20）
-# 1. Material-UI v7 + Emotionテーマ作成（design-tokens.css準拠）
-# 2. レイアウトコンポーネント（Header、Sidebar、Footer）
-# 3. Monaco Editor統合（コードエディタ）
-# 4. カスタムフック（useAuth、useOnlineStatus、useLocalStorage等）
-# 5. Provider統合（ThemeProvider、SessionProvider、NotificationProvider）
+# 現在のタスク（Issue #21）
+# 1. /login ページ実装（Google OAuth、ゲストアクセス）
+# 2. /new ページ実装（コードレビューメインUI）
+# 3. /history ページ実装（レビュー履歴一覧）
+# 4. /history/[id] ページ実装（過去のレビュー詳細）
+# 5. /settings ページ実装（プロフィール、APIキー管理）
 ```
 
 **⚠️ 実装時の注意**:
-- `mockups/`ディレクトリのHTMLモックアップとデザイントークンを参照
-- 全てのProviderは`app/providers.tsx`に集約
+- `mockups/`ディレクトリのHTMLモックアップを厳密に参照
+- Phase 7で実装済みのコンポーネント（Header、CodeEditor等）を再利用
+- 全てのProviderは`app/providers.tsx`に集約済み
 - Biomeフォーマット適用（アロー関数、シングルクォート、セミコロンあり）
-- Styled Componentsは説明的なネーミングを使用
+- Styled Componentsは説明的なネーミング、sxは単一プロパティのみ
 
-詳細は [GitHub Issue #20](https://github.com/kiccho-hub/code-review-demo/issues/20) を参照してください。
+詳細は [GitHub Issue #21](https://github.com/kiccho-hub/code-review-demo/issues/21) を参照してください。
 
 ---
 

@@ -141,14 +141,12 @@ export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
+// Styled Components
 
-// フォームコンテナ
 const FormContainer = styled(Box)(({ theme }) => ({
   width: '100%',
 }));
 
-// Styled TextField
 const StyledTextField = styled(TextField)(({ theme }) => ({
   marginBottom: theme.spacing(2),
   '& .MuiInputBase-root': {
@@ -157,7 +155,6 @@ const StyledTextField = styled(TextField)(({ theme }) => ({
   },
 }));
 
-// ヘルプテキスト
 const HelpText = styled(Typography)(({ theme }) => ({
   fontSize: '0.875rem', // --font-size-sm
   color: theme.palette.grey[500],
@@ -165,20 +162,17 @@ const HelpText = styled(Typography)(({ theme }) => ({
   lineHeight: 1.625,
 }));
 
-// Styled Link
 const StyledLink = styled(Link)(({ theme }) => ({
   color: theme.palette.primary[600],
   textDecoration: 'underline',
   marginLeft: theme.spacing(0.5),
 }));
 
-// エラーアラートラッパー
 const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
   marginBottom: theme.spacing(2),
 }));
 
-// ボタングループ
 const ButtonGroup = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: theme.spacing(3),

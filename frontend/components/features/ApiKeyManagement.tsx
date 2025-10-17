@@ -246,22 +246,19 @@ export const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
+// Styled Components
 
-// ヘッダーボックス
 const HeaderBox = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   marginBottom: theme.spacing(2),
 }));
 
-// キーアイコン
 const KeyIcon = styled(Key)(({ theme }) => ({
   marginRight: theme.spacing(1),
   color: theme.palette.primary.main,
 }));
 
-// ローディングボックス
 const LoadingBox = styled(Box)(({ theme }) => ({
   display: 'flex',
   justifyContent: 'center',
@@ -269,33 +266,27 @@ const LoadingBox = styled(Box)(({ theme }) => ({
   paddingBottom: theme.spacing(3),
 }));
 
-// エラーアラートラッパー
 const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(2),
 }));
 
-// 情報アラートラッパー
 const InfoAlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(2),
 }));
 
-// ステータスボックス
 const StatusBox = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(2),
 }));
 
-// Styled Chip
 const StyledChip = styled(Chip)(({ theme }) => ({
   marginBottom: theme.spacing(1),
 }));
 
-// アクションボタンボックス
 const ActionButtonsBox = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: theme.spacing(2),
 }));
 
-// 警告アラートラッパー
 const WarningAlertWrapper = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
 }));

@@ -57,9 +57,8 @@ export const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
+// Styled Components
 
-// バナーラッパー
 const BannerWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(2),
 }));

@@ -64,9 +64,8 @@ export const ApiKeyDisplay = ({
   );
 };
 
-// Styled Components（メインコンポーネントの下に配置）
+// Styled Components
 
-// APIキー表示コンテナ
 const KeyDisplayContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -78,7 +77,6 @@ const KeyDisplayContainer = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
 }));
 
-// APIキーテキスト（モノスペースフォント）
 const KeyText = styled(Typography)(({ theme }) => ({
   flex: 1,
   fontFamily: theme.typography.fontFamilyMono,
@@ -89,13 +87,11 @@ const KeyText = styled(Typography)(({ theme }) => ({
   whiteSpace: 'nowrap',
 }));
 
-// ボタングループ
 const ButtonGroup = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: theme.spacing(2),
 }));
 
-// アイコンボタンのスタイル
 const StyledIconButton = styled(IconButton)(({ theme }) => ({
   width: 36,
   height: 36,
@@ -111,7 +107,6 @@ const StyledIconButton = styled(IconButton)(({ theme }) => ({
   },
 }));
 
-// 削除ボタン用（danger）
 const DangerIconButton = styled(StyledIconButton)(({ theme }) => ({
   '&:hover': {
     backgroundColor: theme.palette.grey[50],
@@ -120,13 +115,11 @@ const DangerIconButton = styled(StyledIconButton)(({ theme }) => ({
   },
 }));
 
-// アイコンのサイズ統一
 const StyledIcon = styled(Box)({
   width: 20,
   height: 20,
 });
 
-// 最終更新テキスト
 const LastUpdatedText = styled(Typography)(({ theme }) => ({
   fontSize: '0.875rem',
   color: theme.palette.grey[500],

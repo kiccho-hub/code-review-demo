@@ -20,22 +20,33 @@ class CodeReviewRequest(BaseModel):
         language: プログラミング言語（オプション、未指定時は自動判定）
     """
 
-    code: str = Field(..., min_length=1, max_length=20000)
-    model_name: Literal["tinyswallow", "gpt-4o"] = Field(default="tinyswallow")
-    style: Literal["review", "explain"] = Field(default="review")
+    code: str = Field(
+        ...,
+        min_length=1,
+        max_length=20000,
+        description="レビュー対象コード（1〜20,000文字）",
+    )
+    model_name: Literal["tinyswallow", "gpt-4o"] = Field(
+        default="tinyswallow", description="使用モデル（tinyswallow または gpt-4o）"
+    )
+    style: Literal["review", "explain"] = Field(
+        default="review", description="レビュースタイル（review: レビューモード、explain: 解説モード）"
+    )
     language: Optional[str] = Field(
         default=None,
-        pattern="^(python|javascript|typescript|java|go|rust|cpp|c|ruby|php)$",
+        pattern="^(python|javascript|typescript|java|go|rust|cpp|c|ruby|php|swift|kotlin|csharp)$",
+        description="プログラミング言語（オプション、未指定時は自動判定）",
     )
 
     @field_validator("code")
     @classmethod
     def sanitize_code(cls, v: str) -> str:
         """
-        コード入力のサニタイズ。
+        コード入力のサニタイズ（セキュリティ対策）。
 
         処理内容:
-            - 制御文字（\x00〜\x1F、\x7F）を除去
+            - 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
+            - NULL文字（\x00）を検出・除去（SQLインジェクション対策）
             - 空白のみの入力をブロック
 
         Args:
@@ -45,14 +56,21 @@ class CodeReviewRequest(BaseModel):
             サニタイズ後のコード
 
         Raises:
-            ValueError: 空白のみの入力の場合
+            ValueError: 空白のみの入力、または極端に短いコード（10文字未満）の場合
         """
-        # 制御文字を除去
-        v = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]", "", v)
+        # NULL文字の除去（SQLインジェクション対策）
+        v = v.replace("\x00", "")
+
+        # 制御文字を除去（\x00〜\x1F、\x7F〜\x9F）
+        v = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]", "", v)
 
         # 空白のみの入力をブロック
         if not v.strip():
             raise ValueError("コードを入力してください")
+
+        # 極端に短いコードの警告（10文字未満）
+        if len(v.strip()) < 10:
+            raise ValueError("コードが短すぎます。最低10文字以上のコードを入力してください")
 
         return v
 

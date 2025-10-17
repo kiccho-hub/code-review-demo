@@ -1,8 +1,13 @@
 /**
  * APIキー管理のAPIクライアント
+ * 認証: HTTP-only Cookieによる自動認証（Authorization Bearerヘッダーは不要）
  */
 
-import { ApiKeyStatusResponse, ApiKeyValidationResponse } from '@/types/apiKey';
+import { getSession } from 'next-auth/react';
+import {
+  type ApiKeyStatusResponse,
+  ApiKeyValidationResponse,
+} from '@/types/apiKey';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -10,9 +15,15 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
  * APIキーの登録状態を取得
  */
 export const getApiKeyStatus = async (): Promise<ApiKeyStatusResponse> => {
-  const response = await fetch(`${API_BASE_URL}/v1/api-keys/status`, {
+  // セッション確認（ログイン済みかチェック）
+  const session = await getSession();
+  if (!session) {
+    throw new Error('認証が必要です。ログインしてください。');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/status`, {
     method: 'GET',
-    credentials: 'include',
+    credentials: 'include', // Cookieを自動送信
     headers: {
       'Content-Type': 'application/json',
     },
@@ -31,9 +42,15 @@ export const getApiKeyStatus = async (): Promise<ApiKeyStatusResponse> => {
 export const registerApiKey = async (
   apiKey: string
 ): Promise<ApiKeyStatusResponse> => {
-  const response = await fetch(`${API_BASE_URL}/v1/api-keys/register`, {
+  // セッション確認（ログイン済みかチェック）
+  const session = await getSession();
+  if (!session) {
+    throw new Error('認証が必要です。ログインしてください。');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/register`, {
     method: 'POST',
-    credentials: 'include',
+    credentials: 'include', // Cookieを自動送信
     headers: {
       'Content-Type': 'application/json',
     },
@@ -54,9 +71,15 @@ export const registerApiKey = async (
 export const updateApiKey = async (
   apiKey: string
 ): Promise<ApiKeyStatusResponse> => {
-  const response = await fetch(`${API_BASE_URL}/v1/api-keys/update`, {
+  // セッション確認（ログイン済みかチェック）
+  const session = await getSession();
+  if (!session) {
+    throw new Error('認証が必要です。ログインしてください。');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/update`, {
     method: 'PUT',
-    credentials: 'include',
+    credentials: 'include', // Cookieを自動送信
     headers: {
       'Content-Type': 'application/json',
     },
@@ -75,9 +98,15 @@ export const updateApiKey = async (
  * APIキーを削除
  */
 export const deleteApiKey = async (): Promise<void> => {
-  const response = await fetch(`${API_BASE_URL}/v1/api-keys/delete`, {
+  // セッション確認（ログイン済みかチェック）
+  const session = await getSession();
+  if (!session) {
+    throw new Error('認証が必要です。ログインしてください。');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/delete`, {
     method: 'DELETE',
-    credentials: 'include',
+    credentials: 'include', // Cookieを自動送信
   });
 
   if (!response.ok) {

@@ -6,8 +6,11 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.api.v1 import api_router
+from app.core.rate_limiter import limiter, rate_limit_handler
 
 # ロギング設定（開発環境用）
 logging.basicConfig(
@@ -29,6 +32,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# レート制限設定
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
 
 # API v1 ルーター登録
 app.include_router(api_router, prefix="/api")

@@ -233,7 +233,7 @@ git push
 | #20 | 🔵 Open | 10/19-20 | 3.5h | [Phase 7: フロントエンド基盤](https://github.com/kiccho-hub/code-review-demo/issues/20) |
 
 **タスク概要**:
-- Material-UI v5、テーマ作成
+- Material-UI v7、テーマ作成
 - レイアウトコンポーネント、サイドバー
 - Monaco Editor、カスタムフック
 

@@ -15,7 +15,7 @@ import DOMPurify from 'isomorphic-dompurify';
  * ALLOWED_ATTR: 許可する属性のホワイトリスト
  * ALLOW_DATA_ATTR: data-*属性を許可するか（XSS攻撃に利用される可能性があるため無効化）
  */
-const SANITIZE_CONFIG: DOMPurify.Config = {
+const SANITIZE_CONFIG = {
   ALLOWED_TAGS: [
     'b',
     'i',

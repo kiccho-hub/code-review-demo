@@ -8,14 +8,7 @@
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import CheckIcon from '@mui/icons-material/Check';
-import {
-  Box,
-  CircularProgress,
-  Link,
-  styled,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, CircularProgress, styled, TextField } from '@mui/material';
 import { useState } from 'react';
 
 interface ApiKeyFormProps {
@@ -86,21 +79,6 @@ export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
         autoComplete="off"
       />
 
-      {/* ヘルプテキスト */}
-      <HelpText>
-        OpenAI APIキー（形式: sk-proj-...）を入力してください。
-        <br />
-        APIキーは
-        <StyledLink
-          href="https://platform.openai.com/api-keys"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          OpenAI Platform
-        </StyledLink>
-        で取得できます。
-      </HelpText>
-
       {/* エラーメッセージ */}
       {error && (
         <ErrorAlertWrapper>
@@ -148,24 +126,10 @@ const FormContainer = styled('form')(({ theme }) => ({
 }));
 
 const StyledTextField = styled(TextField)(({ theme }) => ({
-  marginBottom: theme.spacing(2),
   '& .MuiInputBase-root': {
     borderRadius: '8px',
     height: 48,
   },
-}));
-
-const HelpText = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem', // --font-size-sm
-  color: theme.palette.grey[500],
-  marginTop: theme.spacing(2),
-  lineHeight: 1.625,
-}));
-
-const StyledLink = styled(Link)(({ theme }) => ({
-  color: theme.palette.primary[600],
-  textDecoration: 'underline',
-  marginLeft: theme.spacing(0.5),
 }));
 
 const ErrorAlertWrapper = styled(Box)(({ theme }) => ({

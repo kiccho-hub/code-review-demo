@@ -182,21 +182,6 @@ const LoginPage = () => {
               ゲストで始める
             </GuestButton>
           </GuestAccessBox>
-
-          {/* フッター */}
-          <Footer>
-            <FooterText>
-              ログインすることで、
-              <FooterLink href="#">利用規約</FooterLink>と
-              <FooterLink href="#">プライバシーポリシー</FooterLink>
-              に同意したものとみなされます
-            </FooterText>
-            <FooterLinks>
-              <FooterLink href="#">ヘルプ</FooterLink>
-              <FooterLink href="#">お問い合わせ</FooterLink>
-              <FooterLink href="#">ドキュメント</FooterLink>
-            </FooterLinks>
-          </Footer>
         </LoginCard>
       </ContentBox>
     </LoginContainer>
@@ -588,44 +573,4 @@ const GuestButton = styled('button')({
   '&:hover': {
     backgroundColor: '#0284C7',
   },
-});
-
-/**
- * フッターコンテナ
- */
-const Footer = styled(Box)(({ theme }) => ({
-  marginTop: theme.spacing(3),
-  paddingTop: theme.spacing(3),
-  borderTop: '1px solid #E2E8F0',
-}));
-
-/**
- * フッター説明文
- */
-const FooterText = styled('p')({
-  fontSize: '0.75rem',
-  color: '#94A3B8',
-  lineHeight: 1.625,
-  marginBottom: '12px',
-});
-
-/**
- * フッターリンク
- */
-const FooterLink = styled('a')({
-  color: '#2563EB',
-  textDecoration: 'none',
-  '&:hover': {
-    textDecoration: 'underline',
-  },
-});
-
-/**
- * フッターリンクコンテナ
- */
-const FooterLinks = styled(Box)({
-  display: 'flex',
-  justifyContent: 'center',
-  gap: '16px',
-  flexWrap: 'wrap',
 });

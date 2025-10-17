@@ -8,12 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 3実装中（Phase 0-2完了）
-- ✅ 完了: Phase 0-2（環境セットアップ、DB基盤）
-- 🟡 進行中: Phase 3 - 認証基盤（NextAuth.js + Google OAuth）
-- ⏳ 未着手: Phase 4-19（APIキー管理、フロント/バック実装、テスト）
-- 📍 次: Phase 3完了後 → Phase 4（APIキー管理）開始
-- 📊 進捗率: 20% (4/20 Issues完了)
+**現在の開発状態**: Phase 7実装待ち（Phase 0-6完了）
+- ✅ 完了: Phase 0-6（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤）
+- 🟡 進行中: Phase 7 - フロントエンド基盤（Material-UI、テーマ、レイアウト）
+- ⏳ 未着手: Phase 8-19（ページ実装、モデル選択、レビュー機能、テスト）
+- 📍 次: Phase 7完了後 → Phase 8（ページ実装）開始
+- 📊 進捗率: 35% (7/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -900,23 +900,24 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 3: 認証基盤（NextAuth.js + Google OAuth）**
+**Phase 7: フロントエンド基盤（Material-UI、テーマ、レイアウト）**
 
 ```bash
-# 現在のタスク（Issue #16）
-# 1. NextAuth.js設定（/app/api/auth/[...nextauth]/route.ts）
-# 2. Google OAuth 2.0 設定（Google Cloud Console）
-# 3. JWT検証ミドルウェア
-# 4. バックエンドの依存性注入（get_current_user）
-# 5. 認証テスト（pytest）
+# 現在のタスク（Issue #20）
+# 1. Material-UI v7 + Emotionテーマ作成（design-tokens.css準拠）
+# 2. レイアウトコンポーネント（Header、Sidebar、Footer）
+# 3. Monaco Editor統合（コードエディタ）
+# 4. カスタムフック（useAuth、useOnlineStatus、useLocalStorage等）
+# 5. Provider統合（ThemeProvider、SessionProvider、NotificationProvider）
 ```
 
-**⚠️ 手動作業が必要**:
-- Google Cloud ConsoleでOAuth 2.0クライアントID作成
-- `.env.local`に`GOOGLE_CLIENT_ID`と`GOOGLE_CLIENT_SECRET`を設定
-- `NEXTAUTH_SECRET`の生成: `openssl rand -base64 32`
+**⚠️ 実装時の注意**:
+- `mockups/`ディレクトリのHTMLモックアップとデザイントークンを参照
+- 全てのProviderは`app/providers.tsx`に集約
+- Biomeフォーマット適用（アロー関数、シングルクォート、セミコロンあり）
+- Styled Componentsは説明的なネーミングを使用
 
-詳細は [GitHub Issue #16](https://github.com/kiccho-hub/code-review-demo/issues/16) を参照してください。
+詳細は [GitHub Issue #20](https://github.com/kiccho-hub/code-review-demo/issues/20) を参照してください。
 
 ---
 

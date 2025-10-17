@@ -8,9 +8,12 @@
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
 
+/**
+ * コードアイコンコンポーネント（</>記号）
+ */
 const LogoIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-    <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
+    <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
   </svg>
 );
 

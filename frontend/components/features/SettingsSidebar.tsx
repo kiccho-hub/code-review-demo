@@ -90,26 +90,30 @@ export const SettingsSidebar = () => {
 
   return (
     <SidebarWrapper>
-      <List>
-        {navItems.map((item) => (
-          <ListItem key={item.id} disablePadding>
-            <NavListItemButton
-              isActive={activeSection === item.id}
-              onClick={() => handleNavClick(item.id)}
-            >
-              <StyledListItemIcon>{item.icon}</StyledListItemIcon>
-              <StyledListItemText
-                primary={item.label}
-                primaryTypographyProps={{
-                  fontSize: '1rem',
-                  fontWeight: 500,
-                }}
-              />
-            </NavListItemButton>
-          </ListItem>
-        ))}
-      </List>
+      {/* セクションリンク（スクロール可能） */}
+      <SectionLinksContainer>
+        <List>
+          {navItems.map((item) => (
+            <ListItem key={item.id} disablePadding>
+              <NavListItemButton
+                isActive={activeSection === item.id}
+                onClick={() => handleNavClick(item.id)}
+              >
+                <StyledListItemIcon>{item.icon}</StyledListItemIcon>
+                <StyledListItemText
+                  primary={item.label}
+                  primaryTypographyProps={{
+                    fontSize: '1rem',
+                    fontWeight: 500,
+                  }}
+                />
+              </NavListItemButton>
+            </ListItem>
+          ))}
+        </List>
+      </SectionLinksContainer>
 
+      {/* ログアウトボタン（下部固定） */}
       <LogoutButtonWrapper>
         <Button
           fullWidth
@@ -126,17 +130,23 @@ export const SettingsSidebar = () => {
 };
 
 const SidebarWrapper = styled(Box)(({ theme }) => ({
+  position: 'fixed', // 固定配置でスクロール時も常に表示
+  top: 64, // ヘッダー高さ分のオフセット
+  left: 0,
   width: 280,
+  height: 'calc(100vh - 64px)', // ヘッダーを除いた高さ
   backgroundColor: 'white',
   borderRight: `1px solid ${theme.palette.grey[200]}`,
-  padding: theme.spacing(3),
   display: 'flex',
   flexDirection: 'column',
-  position: 'sticky', // ページスクロール時も固定表示
-  top: 64, // ヘッダー高さ分下げる
-  height: 'calc(100vh - 64px)',
-  overflowY: 'auto', // サイドバー内の独立スクロール
+  zIndex: theme.zIndex.drawer, // レイヤー順序制御
+  overflowY: 'auto', // 縦スクロール有効
+  padding: theme.spacing(3),
   [theme.breakpoints.down('md')]: {
+    position: 'relative', // モバイルではfixedを解除
+    top: 0,
+    height: 'auto',
+    width: '100%',
     display: 'none',
   },
 }));
@@ -167,8 +177,18 @@ const StyledListItemIcon = styled(ListItemIcon)({
 
 const StyledListItemText = styled(ListItemText)({});
 
+const SectionLinksContainer = styled(Box)(({ theme }) => ({
+  flex: 1, // 残りのスペースを占有
+  overflowY: 'auto', // 独立スクロール可能
+  paddingTop: theme.spacing(2),
+  paddingBottom: theme.spacing(2),
+}));
+
 const LogoutButtonWrapper = styled(Box)(({ theme }) => ({
+  position: 'sticky', // スクロールしても下部に固定
+  bottom: 0,
   padding: theme.spacing(3),
+  backgroundColor: 'white',
   borderTop: `1px solid ${theme.palette.grey[200]}`,
   marginTop: 'auto', // サイドバー下部に配置
 }));

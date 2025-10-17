@@ -194,8 +194,12 @@ const MainLayout = styled(Box)(({ theme }) => ({
 
 const SettingsContent = styled(Box)(({ theme }) => ({
   flex: 1,
+  marginLeft: '280px', // サイドバー幅分のマージン（fixedサイドバー対応）
   overflowY: 'auto',
   padding: theme.spacing(4),
+  [theme.breakpoints.down('md')]: {
+    marginLeft: 0, // モバイルではマージン不要
+  },
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(2),
   },

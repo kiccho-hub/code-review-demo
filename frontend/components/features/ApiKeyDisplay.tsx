@@ -2,19 +2,15 @@
 
 /**
  * APIキー表示コンポーネント（Client Component）
- * マスク表示、表示/非表示トグル、編集・削除ボタン
+ * マスク表示、編集・削除ボタン
  */
 
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { Box, IconButton, styled, Typography } from '@mui/material';
-import { useState } from 'react';
 
 interface ApiKeyDisplayProps {
   maskedKey: string;
-  fullKey?: string;
   onEdit: () => void;
   onDelete: () => void;
   lastUpdated?: string;
@@ -22,29 +18,16 @@ interface ApiKeyDisplayProps {
 
 export const ApiKeyDisplay = ({
   maskedKey,
-  fullKey,
   onEdit,
   onDelete,
   lastUpdated,
 }: ApiKeyDisplayProps) => {
-  const [showKey, setShowKey] = useState(false);
-
   return (
     <Box>
       <KeyDisplayContainer>
-        <KeyText>{showKey && fullKey ? fullKey : maskedKey}</KeyText>
+        {/* マスク表示のみ（常にマスク） */}
+        <KeyText>{maskedKey}</KeyText>
         <ButtonGroup>
-          {/* 表示/非表示トグル */}
-          <StyledIconButton
-            onClick={() => setShowKey(!showKey)}
-            title="表示/非表示"
-          >
-            {showKey ? (
-              <StyledIcon as={VisibilityOffIcon} />
-            ) : (
-              <StyledIcon as={VisibilityIcon} />
-            )}
-          </StyledIconButton>
           {/* 編集ボタン */}
           <StyledIconButton onClick={onEdit} title="編集">
             <StyledIcon as={EditIcon} />

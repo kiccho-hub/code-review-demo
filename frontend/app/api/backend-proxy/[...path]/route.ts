@@ -97,16 +97,35 @@ async function handleRequest(
 
     // 5. バックエンドのレスポンスをフロントエンドに返却
     let responseData;
-    try {
-      responseData = await backendResponse.json();
-      console.log('[PROXY DEBUG] Backend response data:', responseData);
-    } catch (error) {
-      console.error('[PROXY ERROR] Failed to parse backend response:', error);
-      console.log('[PROXY DEBUG] Response text:', await backendResponse.text());
-      return NextResponse.json(
-        { detail: 'Invalid backend response format' },
-        { status: 502 }
-      );
+
+    // 204 No Content の場合は空オブジェクトを返す
+    if (backendResponse.status === 204) {
+      console.log('[PROXY DEBUG] No content response (204)');
+      responseData = {};
+    } else {
+      try {
+        responseData = await backendResponse.json();
+        console.log('[PROXY DEBUG] Backend response data:', responseData);
+      } catch (error) {
+        console.error('[PROXY ERROR] Failed to parse backend response:', error);
+        // レスポンステキストを取得してログに出力（デバッグ用）
+        const responseText = await backendResponse.text();
+        console.log('[PROXY DEBUG] Response text:', responseText);
+
+        // エラーレスポンスの場合はステータスメッセージをフォールバック
+        if (!backendResponse.ok) {
+          return NextResponse.json(
+            { detail: backendResponse.statusText || 'Backend error' },
+            { status: backendResponse.status }
+          );
+        }
+
+        // 成功レスポンスでJSONパース失敗の場合は502エラー
+        return NextResponse.json(
+          { detail: 'Invalid backend response format' },
+          { status: 502 }
+        );
+      }
     }
 
     return NextResponse.json(responseData, { status: backendResponse.status });

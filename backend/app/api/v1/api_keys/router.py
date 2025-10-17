@@ -212,7 +212,7 @@ async def update_api_key(
     return ApiKeyStatusResponse(is_registered=True, masked_key=masked_key)
 
 
-@router.delete("/delete", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/delete", response_model=ApiKeyStatusResponse)
 async def delete_api_key(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -220,14 +220,20 @@ async def delete_api_key(
     """
     APIキーを削除
 
+    Returns:
+        ApiKeyStatusResponse: 削除結果（is_registered=False）
+
     Raises:
         HTTPException: DBエラーの場合
     """
+    logger.info(f"[API KEY DELETE] Request from user_id={current_user.id}")
+
     # 1. ユーザー情報を再取得
     result = await db.execute(select(User).where(User.id == current_user.id))
     user = result.scalar_one_or_none()
 
     if not user:
+        logger.error(f"[API KEY DELETE] User not found: user_id={current_user.id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
@@ -237,15 +243,18 @@ async def delete_api_key(
 
     try:
         await db.commit()
+        await db.refresh(user)
     except Exception as e:
         await db.rollback()
         logger.error(
-            f"Database error during API key deletion for user_id={user.id}: {type(e).__name__}"
+            f"[API KEY DELETE] Database error for user_id={user.id}: {type(e).__name__}"
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="APIキーの削除に失敗しました",
         ) from e
 
-    # ログにはユーザーIDのみ記録
-    logger.info(f"API key deleted for user_id={user.id}")
+    logger.info(f"[API KEY DELETE] Successfully deleted for user_id={user.id}")
+
+    # 3. JSONレスポンスを返す（プロキシでパース可能な形式）
+    return ApiKeyStatusResponse(is_registered=False, masked_key=None)

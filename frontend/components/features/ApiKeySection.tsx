@@ -7,7 +7,20 @@
 
 import { Alert } from '@/components/ui/Alert';
 import LockIcon from '@mui/icons-material/Lock';
-import { AlertTitle, Box, Chip, Link, styled, Typography } from '@mui/material';
+import {
+  AlertTitle,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Link,
+  styled,
+  Typography,
+} from '@mui/material';
 import { useState } from 'react';
 import { ApiKeyDisplay } from './ApiKeyDisplay';
 import { ApiKeyForm } from './ApiKeyForm';
@@ -29,29 +42,39 @@ export const ApiKeySection = ({
 }: ApiKeySectionProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [showForm, setShowForm] = useState(!isRegistered);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const handleEdit = () => {
     setIsEditing(true);
     setShowForm(true);
   };
 
-  const handleDelete = async () => {
+  // 削除ダイアログを開く
+  const handleDeleteClick = () => {
+    setIsDeleteDialogOpen(true);
+  };
+
+  // 削除確認ハンドラ
+  const handleDeleteConfirm = async () => {
     if (!onDelete) return;
 
-    if (
-      window.confirm(
-        'APIキーを削除してもよろしいですか？\nGPT-4oを使用できなくなります。'
-      )
-    ) {
-      try {
-        await onDelete();
-        setShowForm(true);
-        setIsEditing(false);
-      } catch (error) {
-        console.error('APIキー削除エラー:', error);
-        alert('APIキーの削除に失敗しました。もう一度お試しください。');
-      }
+    setIsDeleteDialogOpen(false);
+
+    try {
+      console.log('[API KEY DELETE] Starting deletion...');
+      await onDelete();
+      console.log('[API KEY DELETE] Deletion successful');
+      setShowForm(true);
+      setIsEditing(false);
+    } catch (error) {
+      console.error('[API KEY DELETE ERROR]', error);
+      alert('APIキーの削除に失敗しました。もう一度お試しください。');
     }
+  };
+
+  // 削除キャンセルハンドラ
+  const handleDeleteCancel = () => {
+    setIsDeleteDialogOpen(false);
   };
 
   const handleSubmit = async (apiKey: string) => {
@@ -130,7 +153,7 @@ export const ApiKeySection = ({
           <ApiKeyDisplay
             maskedKey={maskedKey}
             onEdit={handleEdit}
-            onDelete={handleDelete}
+            onDelete={handleDeleteClick}
             lastUpdated="2024年12月10日 15:30"
           />
         </RegisteredKeyWrapper>
@@ -152,6 +175,38 @@ export const ApiKeySection = ({
           <ApiKeyForm onSubmit={handleSubmit} onCancel={handleCancel} />
         </FormWrapper>
       )}
+
+      {/* 削除確認ダイアログ */}
+      <Dialog
+        open={isDeleteDialogOpen}
+        onClose={handleDeleteCancel}
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+      >
+        <DialogTitle id="delete-dialog-title">APIキーの削除</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-dialog-description">
+            登録されているAPIキーを削除してもよろしいですか？
+            <br />
+            削除するとGPT-4oを使用できなくなります。
+            <br />
+            この操作は取り消せません。
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel} color="inherit">
+            キャンセル
+          </Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+            autoFocus
+          >
+            削除する
+          </Button>
+        </DialogActions>
+      </Dialog>
     </SectionContainer>
   );
 };
@@ -222,13 +277,13 @@ const RegisteredKeyWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
 }));
 
-const RegisteredKeyLabel = styled(Typography)(({ theme }) => ({
+const RegisteredKeyLabel = styled(Box)(({ theme }) => ({
   fontWeight: 500,
   marginBottom: theme.spacing(2),
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(2),
-})) as typeof Typography;
+}));
 
 const StyledChip = styled(Chip)(({ theme, color }) => {
   const colorMap = {
@@ -251,13 +306,13 @@ const StyledChip = styled(Chip)(({ theme, color }) => {
 
 const FormWrapper = styled(Box)({});
 
-const FormLabel = styled(Typography)(({ theme }) => ({
+const FormLabel = styled(Box)(({ theme }) => ({
   fontWeight: 500,
   marginBottom: theme.spacing(2),
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(2),
-})) as typeof Typography;
+}));
 
 const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({
   fontWeight: 600,

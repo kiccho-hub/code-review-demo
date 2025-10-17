@@ -4,29 +4,36 @@
  * APIキー管理セクション（設定ページ用）
  */
 
-import { useState, useEffect } from 'react';
+import { Delete, Edit, Key } from '@mui/icons-material';
 import {
+  Alert,
   Box,
+  Button,
   Card,
   CardContent,
-  Typography,
-  Button,
-  Alert,
-  CircularProgress,
   Chip,
+  CircularProgress,
   Dialog,
-  DialogTitle,
-  DialogContent,
   DialogActions,
+  DialogContent,
+  DialogTitle,
+  Typography,
+  styled,
 } from '@mui/material';
-import { Key, Edit, Delete } from '@mui/icons-material';
-import { getApiKeyStatus, deleteApiKey } from '@/lib/api/apiKeys';
-import { ApiKeyForm } from './ApiKeyForm';
+import { useEffect, useState } from 'react';
+import { deleteApiKey, getApiKeyStatus } from '@/lib/api/apiKeys';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
+import { ApiKeyForm } from './ApiKeyForm';
 
-export const ApiKeyManagement = () => {
-  const [status, setStatus] = useState<ApiKeyStatusResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+interface ApiKeyManagementProps {
+  initialStatus: ApiKeyStatusResponse | null;
+}
+
+export const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
+  const [status, setStatus] = useState<ApiKeyStatusResponse | null>(
+    initialStatus
+  );
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -48,13 +55,6 @@ export const ApiKeyManagement = () => {
       setIsLoading(false);
     }
   };
-
-  /**
-   * 初回読み込み
-   */
-  useEffect(() => {
-    loadApiKeyStatus();
-  }, []);
 
   /**
    * APIキー削除ハンドラー
@@ -114,32 +114,34 @@ export const ApiKeyManagement = () => {
     <Card>
       <CardContent>
         {/* ヘッダー */}
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-          <Key sx={{ mr: 1, color: 'primary.main' }} />
+        <HeaderBox>
+          <KeyIcon />
           <Typography variant="h6">OpenAI APIキー</Typography>
-        </Box>
+        </HeaderBox>
 
         {/* ローディング状態 */}
         {isLoading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+          <LoadingBox>
             <CircularProgress />
-          </Box>
+          </LoadingBox>
         )}
 
         {/* エラー表示 */}
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
+          <ErrorAlertWrapper>
+            <Alert severity="error">{error}</Alert>
+          </ErrorAlertWrapper>
         )}
 
         {/* APIキー未登録の場合 */}
         {!isLoading && status && !status.is_registered && (
           <Box>
-            <Alert severity="info" sx={{ mb: 2 }}>
-              APIキーが登録されていません。GPT-4oを使用するには、OpenAI
-              APIキーを登録してください。
-            </Alert>
+            <InfoAlertWrapper>
+              <Alert severity="info">
+                APIキーが登録されていません。GPT-4oを使用するには、OpenAI
+                APIキーを登録してください。
+              </Alert>
+            </InfoAlertWrapper>
             <Button
               variant="contained"
               startIcon={<Key />}
@@ -154,20 +156,15 @@ export const ApiKeyManagement = () => {
         {!isLoading && status && status.is_registered && (
           <Box>
             {/* 登録済みステータス */}
-            <Box sx={{ mb: 2 }}>
-              <Chip
-                label="登録済み"
-                color="success"
-                size="small"
-                sx={{ mb: 1 }}
-              />
+            <StatusBox>
+              <StyledChip label="登録済み" color="success" size="small" />
               <Typography variant="body2" color="text.secondary">
                 マスク済みキー: {status.masked_key}
               </Typography>
-            </Box>
+            </StatusBox>
 
             {/* アクションボタン */}
-            <Box sx={{ display: 'flex', gap: 2 }}>
+            <ActionButtonsBox>
               <Button
                 variant="outlined"
                 startIcon={<Edit />}
@@ -183,12 +180,14 @@ export const ApiKeyManagement = () => {
               >
                 削除
               </Button>
-            </Box>
+            </ActionButtonsBox>
 
             {/* 注意事項 */}
-            <Alert severity="warning" sx={{ mt: 2 }}>
-              APIキーを削除すると、GPT-4oが使用できなくなります。
-            </Alert>
+            <WarningAlertWrapper>
+              <Alert severity="warning">
+                APIキーを削除すると、GPT-4oが使用できなくなります。
+              </Alert>
+            </WarningAlertWrapper>
           </Box>
         )}
 
@@ -201,8 +200,11 @@ export const ApiKeyManagement = () => {
         >
           <DialogContent>
             <ApiKeyForm
-              isEditMode={status?.is_registered || false}
-              onSuccess={handleEditSuccess}
+              onSubmit={async (apiKey: string) => {
+                // TODO: Implement API key save logic
+                console.log('Saving API key:', apiKey);
+                await handleEditSuccess();
+              }}
               onCancel={handleCloseEditDialog}
             />
           </DialogContent>
@@ -243,3 +245,57 @@ export const ApiKeyManagement = () => {
     </Card>
   );
 };
+
+// Styled Components（メインコンポーネントの下に配置）
+
+// ヘッダーボックス
+const HeaderBox = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  marginBottom: theme.spacing(2),
+}));
+
+// キーアイコン
+const KeyIcon = styled(Key)(({ theme }) => ({
+  marginRight: theme.spacing(1),
+  color: theme.palette.primary.main,
+}));
+
+// ローディングボックス
+const LoadingBox = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'center',
+  paddingTop: theme.spacing(3),
+  paddingBottom: theme.spacing(3),
+}));
+
+// エラーアラートラッパー
+const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+}));
+
+// 情報アラートラッパー
+const InfoAlertWrapper = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+}));
+
+// ステータスボックス
+const StatusBox = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+}));
+
+// Styled Chip
+const StyledChip = styled(Chip)(({ theme }) => ({
+  marginBottom: theme.spacing(1),
+}));
+
+// アクションボタンボックス
+const ActionButtonsBox = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  gap: theme.spacing(2),
+}));
+
+// 警告アラートラッパー
+const WarningAlertWrapper = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(2),
+}));

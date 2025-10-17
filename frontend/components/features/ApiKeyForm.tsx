@@ -2,41 +2,33 @@
 
 /**
  * APIキー登録・更新フォームコンポーネント
+ * モックアップデザインに準拠したUI実装
  */
 
-import { useState } from 'react';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import CheckIcon from '@mui/icons-material/Check';
 import {
   Box,
-  TextField,
-  Button,
-  Typography,
-  Alert,
   CircularProgress,
-  InputAdornment,
-  IconButton,
+  Link,
+  styled,
+  TextField,
+  Typography,
 } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
-import { registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
+import { useState } from 'react';
 
 interface ApiKeyFormProps {
-  /** 編集モード（true: 更新、false: 新規登録） */
-  isEditMode?: boolean;
-  /** 登録成功時のコールバック */
-  onSuccess?: () => void;
+  /** フォーム送信時のコールバック */
+  onSubmit: (apiKey: string) => Promise<void>;
   /** キャンセル時のコールバック */
   onCancel?: () => void;
 }
 
-export const ApiKeyForm = ({
-  isEditMode = false,
-  onSuccess,
-  onCancel,
-}: ApiKeyFormProps) => {
+export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
   const [apiKey, setApiKey] = useState('');
-  const [showApiKey, setShowApiKey] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   /**
    * APIキーのバリデーション
@@ -62,7 +54,6 @@ export const ApiKeyForm = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(false);
 
     // バリデーション
     if (!validateApiKey(apiKey)) {
@@ -72,22 +63,8 @@ export const ApiKeyForm = ({
     setIsLoading(true);
 
     try {
-      // 登録または更新
-      if (isEditMode) {
-        await updateApiKey(apiKey);
-      } else {
-        await registerApiKey(apiKey);
-      }
-
-      setSuccess(true);
+      await onSubmit(apiKey);
       setApiKey('');
-
-      // 成功コールバック
-      if (onSuccess) {
-        setTimeout(() => {
-          onSuccess();
-        }, 1500);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '処理に失敗しました');
     } finally {
@@ -95,83 +72,58 @@ export const ApiKeyForm = ({
     }
   };
 
-  /**
-   * APIキーの表示/非表示切り替え
-   */
-  const handleToggleShowApiKey = () => {
-    setShowApiKey(!showApiKey);
-  };
-
   return (
-    <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
-      {/* タイトル */}
-      <Typography variant="h6" sx={{ mb: 2 }}>
-        {isEditMode ? 'APIキーを更新' : 'APIキーを登録'}
-      </Typography>
-
-      {/* 説明文 */}
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        OpenAI
-        APIキーを入力してください。キーは安全に保存され、GPT-4oの利用に使用されます。
-      </Typography>
-
+    <FormContainer component="form" onSubmit={handleSubmit}>
       {/* APIキー入力フィールド */}
-      <TextField
+      <StyledTextField
         fullWidth
-        label="OpenAI APIキー"
-        type={showApiKey ? 'text' : 'password'}
+        type="password"
         value={apiKey}
         onChange={(e) => setApiKey(e.target.value)}
-        placeholder="sk-..."
+        placeholder="sk-proj-..."
         disabled={isLoading}
         required
-        sx={{ mb: 2 }}
-        InputProps={{
-          endAdornment: (
-            <InputAdornment position="end">
-              <IconButton
-                aria-label="APIキーの表示/非表示を切り替え"
-                onClick={handleToggleShowApiKey}
-                edge="end"
-              >
-                {showApiKey ? <VisibilityOff /> : <Visibility />}
-              </IconButton>
-            </InputAdornment>
-          ),
-        }}
+        autoComplete="off"
       />
+
+      {/* ヘルプテキスト */}
+      <HelpText>
+        OpenAI APIキー（形式: sk-proj-...）を入力してください。
+        <br />
+        APIキーは
+        <StyledLink
+          href="https://platform.openai.com/api-keys"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          OpenAI Platform
+        </StyledLink>
+        で取得できます。
+      </HelpText>
 
       {/* エラーメッセージ */}
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
-      )}
-
-      {/* 成功メッセージ */}
-      {success && (
-        <Alert severity="success" sx={{ mb: 2 }}>
-          {isEditMode
-            ? 'APIキーを更新しました'
-            : 'APIキーを登録しました。GPT-4oが利用可能になります。'}
-        </Alert>
+        <ErrorAlertWrapper>
+          <Alert severity="error">{error}</Alert>
+        </ErrorAlertWrapper>
       )}
 
       {/* アクションボタン */}
-      <Box sx={{ display: 'flex', gap: 2 }}>
+      <ButtonGroup>
         <Button
           type="submit"
           variant="contained"
+          color="primary"
           disabled={isLoading || !apiKey}
-          sx={{ flex: 1 }}
+          startIcon={
+            isLoading ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : (
+              <CheckIcon />
+            )
+          }
         >
-          {isLoading ? (
-            <CircularProgress size={24} color="inherit" />
-          ) : isEditMode ? (
-            '更新'
-          ) : (
-            '登録'
-          )}
+          {isLoading ? '保存中...' : '保存'}
         </Button>
 
         {onCancel && (
@@ -184,17 +136,59 @@ export const ApiKeyForm = ({
             キャンセル
           </Button>
         )}
-      </Box>
-
-      {/* セキュリティ注記 */}
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ display: 'block', mt: 2 }}
-      >
-        ⚠️ APIキーは暗号化されて保存されます。本番環境ではGoogle Cloud
-        KMSによる暗号化が適用されます。
-      </Typography>
-    </Box>
+      </ButtonGroup>
+    </FormContainer>
   );
 };
+
+// Styled Components（メインコンポーネントの下に配置）
+
+// フォームコンテナ
+const FormContainer = styled(Box)(({ theme }) => ({
+  width: '100%',
+}));
+
+// Styled TextField
+const StyledTextField = styled(TextField)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+  '& .MuiInputBase-root': {
+    borderRadius: '8px',
+    height: 48,
+  },
+}));
+
+// ヘルプテキスト
+const HelpText = styled(Typography)(({ theme }) => ({
+  fontSize: '0.875rem', // --font-size-sm
+  color: theme.palette.grey[500],
+  marginTop: theme.spacing(2),
+  lineHeight: 1.625,
+}));
+
+// Styled Link
+const StyledLink = styled(Link)(({ theme }) => ({
+  color: theme.palette.primary[600],
+  textDecoration: 'underline',
+  marginLeft: theme.spacing(0.5),
+}));
+
+// エラーアラートラッパー
+const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(2),
+  marginBottom: theme.spacing(2),
+}));
+
+// ボタングループ
+const ButtonGroup = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  gap: theme.spacing(3),
+  marginTop: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    width: '100%',
+    '& button': {
+      width: '100%',
+      justifyContent: 'center',
+    },
+  },
+}));

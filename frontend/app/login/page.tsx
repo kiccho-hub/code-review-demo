@@ -2,8 +2,8 @@
 
 import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 /**
  * Googleアイコンコンポーネント
@@ -76,43 +76,16 @@ const LoginPage = () => {
     <LoginContainer>
       {/* アニメーション背景 */}
       <AnimatedBackground>
-        <FloatingShape
-          sx={{
-            width: '300px',
-            height: '300px',
-            background: '#60A5FA',
-            top: '10%',
-            left: '10%',
-          }}
-          delay="0s"
-        />
-        <FloatingShape
-          sx={{
-            width: '200px',
-            height: '200px',
-            background: '#C084FC',
-            top: '60%',
-            right: '15%',
-          }}
-          delay="5s"
-        />
-        <FloatingShape
-          sx={{
-            width: '150px',
-            height: '150px',
-            background: '#93C5FD',
-            bottom: '20%',
-            left: '20%',
-          }}
-          delay="10s"
-        />
+        <FloatingShapeBlue delay="0s" />
+        <FloatingShapePurple delay="5s" />
+        <FloatingShapeLightBlue delay="10s" />
       </AnimatedBackground>
 
       {/* メインコンテンツ */}
       <ContentBox>
         <LoginCard>
           {/* ロゴセクション */}
-          <Box sx={{ mb: 5 }} data-testid="login-logo">
+          <LogoSection data-testid="login-logo">
             <LogoBox>
               <CodeIcon />
             </LogoBox>
@@ -122,10 +95,10 @@ const LoginPage = () => {
               <br />
               コード品質を向上
             </PageSubtitle>
-          </Box>
+          </LogoSection>
 
           {/* ウェルカムセクション */}
-          <Box sx={{ mb: 5 }}>
+          <WelcomeSection>
             <SectionTitle>ようこそ</SectionTitle>
             <SectionDescription>
               Googleアカウントでログインして、
@@ -163,10 +136,10 @@ const LoginPage = () => {
                 </Box>
               </FeatureItem>
             </FeatureList>
-          </Box>
+          </WelcomeSection>
 
           {/* Googleログインボタン */}
-          <Box sx={{ mb: 3 }}>
+          <LoginButtonSection>
             <GoogleLoginButton
               onClick={handleGoogleSignIn}
               data-testid="google-login-button"
@@ -176,17 +149,19 @@ const LoginPage = () => {
             </GoogleLoginButton>
 
             {/* セキュリティバッジ */}
-            <SecurityBadge sx={{ mt: 2 }} data-testid="security-badge">
-              <ShieldCheckIcon />
-              安全な認証
-            </SecurityBadge>
-          </Box>
+            <SecurityBadgeWrapper data-testid="security-badge">
+              <SecurityBadge>
+                <ShieldCheckIcon />
+                安全な認証
+              </SecurityBadge>
+            </SecurityBadgeWrapper>
+          </LoginButtonSection>
 
           {/* 区切り線 */}
           <DividerContainer>
-            <DividerLine sx={{ mr: 2 }} />
+            <DividerLineLeft />
             または
-            <DividerLine sx={{ ml: 2 }} />
+            <DividerLineRight />
           </DividerContainer>
 
           {/* ゲストアクセス */}
@@ -253,20 +228,55 @@ const AnimatedBackground = styled(Box)({
 });
 
 /**
- * 浮遊する背景図形（アニメーション付き）
+ * 浮遊する背景図形（アニメーション付き）- ベース
  */
-const FloatingShape = styled(Box)<{ delay?: string }>(({ delay = '0s' }) => ({
-  position: 'absolute',
-  borderRadius: '50%',
-  opacity: 0.1,
-  animation: 'float 20s infinite ease-in-out',
-  animationDelay: delay,
-  '@keyframes float': {
-    '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-    '33%': { transform: 'translate(50px, -50px) scale(1.1)' },
-    '66%': { transform: 'translate(-30px, 30px) scale(0.9)' },
-  },
-}));
+const FloatingShapeBase = styled(Box)<{ delay?: string }>(
+  ({ delay = '0s' }) => ({
+    position: 'absolute',
+    borderRadius: '50%',
+    opacity: 0.1,
+    animation: 'float 20s infinite ease-in-out',
+    animationDelay: delay,
+    '@keyframes float': {
+      '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+      '33%': { transform: 'translate(50px, -50px) scale(1.1)' },
+      '66%': { transform: 'translate(-30px, 30px) scale(0.9)' },
+    },
+  })
+);
+
+/**
+ * 青色の浮遊図形
+ */
+const FloatingShapeBlue = styled(FloatingShapeBase)({
+  width: '300px',
+  height: '300px',
+  background: '#60A5FA',
+  top: '10%',
+  left: '10%',
+});
+
+/**
+ * 紫色の浮遊図形
+ */
+const FloatingShapePurple = styled(FloatingShapeBase)({
+  width: '200px',
+  height: '200px',
+  background: '#C084FC',
+  top: '60%',
+  right: '15%',
+});
+
+/**
+ * 水色の浮遊図形
+ */
+const FloatingShapeLightBlue = styled(FloatingShapeBase)({
+  width: '150px',
+  height: '150px',
+  background: '#93C5FD',
+  bottom: '20%',
+  left: '20%',
+});
 
 /**
  * メインコンテンツのラッパー
@@ -278,7 +288,7 @@ const ContentBox = styled(Box)(({ theme }) => ({
   flex: 1,
   alignItems: 'center',
   justifyContent: 'center',
-  padding: theme.spacing(3),
+  padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
   [theme.breakpoints.up('sm')]: {
     padding: theme.spacing(6),
   },
@@ -291,7 +301,7 @@ const LoginCard = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   borderRadius: '24px',
   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-  padding: theme.spacing(4),
+  padding: theme.spacing(6, 4), // 48px 32px（デスクトップ）
   maxWidth: '480px',
   width: '100%',
   textAlign: 'center',
@@ -306,11 +316,8 @@ const LoginCard = styled(Box)(({ theme }) => ({
       transform: 'translateY(0)',
     },
   },
-  [theme.breakpoints.up('sm')]: {
-    padding: theme.spacing(6),
-  },
-  [theme.breakpoints.up('md')]: {
-    padding: theme.spacing(8),
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(3, 2), // 24px 16px（モバイル）
   },
 }));
 
@@ -402,6 +409,34 @@ const GoogleLoginButton = styled('button')({
 });
 
 /**
+ * ロゴセクション
+ */
+const LogoSection = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(5),
+}));
+
+/**
+ * ウェルカムセクション
+ */
+const WelcomeSection = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(5),
+}));
+
+/**
+ * ログインボタンセクション
+ */
+const LoginButtonSection = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(3),
+}));
+
+/**
+ * セキュリティバッジラッパー
+ */
+const SecurityBadgeWrapper = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(2),
+}));
+
+/**
  * セキュリティバッジ
  */
 const SecurityBadge = styled(Box)({
@@ -482,13 +517,24 @@ const DividerContainer = styled(Box)({
 });
 
 /**
- * 区切り線
+ * 区切り線（左側）
  */
-const DividerLine = styled(Box)({
+const DividerLineLeft = styled(Box)(({ theme }) => ({
   flex: 1,
   height: '1px',
   backgroundColor: '#CBD5E1',
-});
+  marginRight: theme.spacing(2),
+}));
+
+/**
+ * 区切り線（右側）
+ */
+const DividerLineRight = styled(Box)(({ theme }) => ({
+  flex: 1,
+  height: '1px',
+  backgroundColor: '#CBD5E1',
+  marginLeft: theme.spacing(2),
+}));
 
 /**
  * ゲストアクセスボックス

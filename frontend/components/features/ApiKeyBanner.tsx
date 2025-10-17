@@ -5,8 +5,10 @@
  * APIキーが未登録の場合に表示される警告バナー
  */
 
-import { Alert, Button, Box } from '@mui/material';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 import { Key, Warning } from '@mui/icons-material';
+import { Box, styled } from '@mui/material';
 import { useRouter } from 'next/navigation';
 
 interface ApiKeyBannerProps {
@@ -30,26 +32,34 @@ export const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
   };
 
   return (
-    <Alert
-      severity="warning"
-      icon={<Warning />}
-      sx={{ mb: 2 }}
-      action={
-        <Button
-          color="inherit"
-          size="small"
-          startIcon={<Key />}
-          onClick={handleNavigateToSettings}
-        >
-          APIキーを登録
-        </Button>
-      }
-    >
-      <Box>
-        OpenAI
-        GPT-4oを有効化するにはAPIキーの登録が必要です。設定ページからOpenAI
-        APIキーを登録してください。
-      </Box>
-    </Alert>
+    <BannerWrapper>
+      <Alert
+        severity="warning"
+        icon={<Warning />}
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            startIcon={<Key />}
+            onClick={handleNavigateToSettings}
+          >
+            APIキーを登録
+          </Button>
+        }
+      >
+        <Box>
+          OpenAI
+          GPT-4oを有効化するにはAPIキーの登録が必要です。設定ページからOpenAI
+          APIキーを登録してください。
+        </Box>
+      </Alert>
+    </BannerWrapper>
   );
 };
+
+// Styled Components（メインコンポーネントの下に配置）
+
+// バナーラッパー
+const BannerWrapper = styled(Box)(({ theme }) => ({
+  marginBottom: theme.spacing(2),
+}));

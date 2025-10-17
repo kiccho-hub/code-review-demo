@@ -87,9 +87,13 @@ export const ApiKeySection = ({
 
       <SecurityAlertWrapper>
         <Alert severity="info" icon={<LockIcon />}>
-          <StyledAlertTitle>APIキーの安全な管理</StyledAlertTitle>
-          入力されたAPIキーはGoogle Cloud
-          KMSで暗号化され、安全に保存されます。平文で保存されることはありません。
+          <Box>
+            <StyledAlertTitle>APIキーの安全な管理</StyledAlertTitle>
+            <Typography variant="body2">
+              入力されたAPIキーはGoogle Cloud
+              KMSで暗号化され、安全に保存されます。平文で保存されることはありません。
+            </Typography>
+          </Box>
         </Alert>
       </SecurityAlertWrapper>
 

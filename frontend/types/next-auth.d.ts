@@ -9,6 +9,8 @@ declare module 'next-auth' {
       name: string;
       image: string;
     };
+    // NextAuth.jsのJWTトークンはHTTP-only Cookieに自動保存される
+    // フロントエンドから直接アクセス不可（セキュリティ向上）
   }
 
   interface User {

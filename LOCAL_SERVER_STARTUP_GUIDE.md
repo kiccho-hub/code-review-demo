@@ -71,6 +71,56 @@ alembic history
 docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
 ```
 
+### データベース確認コマンド
+
+データベースの状態を詳細に確認するための便利なコマンド集：
+
+```bash
+# PostgreSQLに対話的に接続
+docker exec -it codereviewer_db psql -U codereviewer -d codereviewer_db
+
+# テーブル一覧の表示
+\dt
+
+# usersテーブルの構造確認（カラム名、型、制約）
+\d users
+
+# chat_sessionsテーブルの構造確認
+\d chat_sessions
+
+# messagesテーブルの構造確認
+\d messages
+
+# ユーザー一覧（見やすい形式）
+SELECT id, email, name, created_at FROM users ORDER BY created_at DESC;
+
+# レコード件数の確認
+SELECT COUNT(*) FROM users;
+SELECT COUNT(*) FROM chat_sessions;
+SELECT COUNT(*) FROM messages;
+
+# 拡張表示モード（長いデータを見やすく縦並び表示）
+\x
+SELECT * FROM users LIMIT 1;
+
+# 通常表示モードに戻す
+\x
+
+# psqlを終了
+\q
+```
+
+**トラブルシューティング**:
+
+1. **「SELECT * FROM users;」でカラムが見えない場合**:
+   - レコードが0件の可能性 → `SELECT COUNT(*) FROM users;` で確認
+   - 拡張表示モードを試す → `\x` でトグル
+   - 特定カラムのみ表示 → `SELECT id, email, name FROM users;`
+
+2. **テーブルが存在しない場合**:
+   - `\dt` でテーブル一覧を確認
+   - マイグレーションが未実行の可能性 → `alembic upgrade head` を実行
+
 ---
 
 ## ステップ3: バックエンド（FastAPI）

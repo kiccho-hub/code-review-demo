@@ -3,10 +3,10 @@
  * lib/api/users.ts のテストケース
  */
 
-import { AxiosError } from 'axios';
+import type { AxiosError } from 'axios';
 import apiClient from '@/lib/api/client';
-import { createUser, getUser } from '@/lib/api/users';
 import type { UserCreateRequest, UserResponse } from '@/lib/api/users';
+import { createUser, getUser } from '@/lib/api/users';
 
 // apiClientをモック化
 jest.mock('@/lib/api/client');

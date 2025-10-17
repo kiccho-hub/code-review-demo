@@ -73,7 +73,7 @@ export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
   };
 
   return (
-    <FormContainer component="form" onSubmit={handleSubmit}>
+    <FormContainer onSubmit={handleSubmit}>
       {/* APIキー入力フィールド */}
       <StyledTextField
         fullWidth
@@ -143,7 +143,7 @@ export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
 
 // Styled Components
 
-const FormContainer = styled(Box)(({ theme }) => ({
+const FormContainer = styled('form')(({ theme }) => ({
   width: '100%',
 }));
 

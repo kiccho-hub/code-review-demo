@@ -43,15 +43,27 @@ export async function middleware(request: NextRequest) {
   // 1. CSRFミドルウェアを実行（内部でトークン検証を実施）
   const response = NextResponse.next();
 
-  // CSRF保護を適用（POSTリクエスト等でトークンを検証）
-  const csrfError = await csrfMiddleware(request, response);
+  // 開発環境での緩和: 環境変数でCSRF検証を無効化できる
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  const skipCsrf = isDevelopment && process.env.SKIP_CSRF_IN_DEV === 'true';
 
-  // CSRF検証エラーがあれば403を返す
-  if (csrfError) {
-    return new NextResponse('CSRF token validation failed', {
-      status: 403,
-      statusText: 'Forbidden',
-    });
+  // GETリクエストはCSRF検証をスキップ（GETは状態変更を伴わないため）
+  const isGetRequest = request.method === 'GET';
+
+  // CSRF保護を適用すべきか判定
+  const shouldValidateCsrf = !skipCsrf && !isGetRequest;
+
+  if (shouldValidateCsrf) {
+    // CSRF保護を適用（POSTリクエスト等でトークンを検証）
+    const csrfError = await csrfMiddleware(request, response);
+
+    // CSRF検証エラーがあれば403を返す
+    if (csrfError) {
+      return new NextResponse('CSRF token validation failed', {
+        status: 403,
+        statusText: 'Forbidden',
+      });
+    }
   }
 
   // 2. セキュリティヘッダーを追加

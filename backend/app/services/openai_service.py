@@ -47,5 +47,7 @@ class OpenAIService:
             )
 
         except Exception as e:
-            logger.error(f"Unexpected error during API key validation: {type(e).__name__}")
+            logger.error(
+                f"Unexpected error during API key validation: {type(e).__name__}"
+            )
             return False, "予期しないエラーが発生しました。管理者に連絡してください。"

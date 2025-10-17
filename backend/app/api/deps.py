@@ -6,7 +6,7 @@
 
 from typing import Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -17,7 +17,12 @@ from app.core.database import get_db
 from app.models.user import User
 
 # 再エクスポート: get_dbをこのモジュールから利用可能にする
-__all__ = ["get_db", "get_current_user", "get_current_user_optional"]
+__all__ = [
+    "get_db",
+    "get_current_user",
+    "get_current_user_optional",
+    "get_current_user_from_cookie",
+]
 
 security = HTTPBearer()
 
@@ -94,3 +99,58 @@ async def get_current_user_optional(
         return None
 
     return await get_current_user(credentials, db)
+
+
+async def get_current_user_from_cookie(
+    session_token: Optional[str] = Cookie(None, alias="next-auth.session-token"),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """
+    Cookieから認証情報を取得し、現在のユーザーを返す（Cookie認証）
+
+    Args:
+        session_token: next-auth.session-token Cookie
+        db: データベースセッション
+
+    Returns:
+        User: ログインユーザー
+
+    Raises:
+        HTTPException: Cookie未提供、またはトークン検証失敗時（401 Unauthorized）
+    """
+    if not session_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
+
+    try:
+        # JWT検証
+        payload = jwt.decode(
+            session_token, settings.NEXTAUTH_SECRET, algorithms=["HS256"]
+        )
+
+        email: Optional[str] = payload.get("email")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token payload",
+            )
+
+        # ユーザー取得
+        result = await db.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found",
+            )
+
+        return user
+
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+        )

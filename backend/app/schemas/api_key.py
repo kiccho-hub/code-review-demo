@@ -19,7 +19,9 @@ class ApiKeyStatusResponse(BaseModel):
     """APIキー登録状態レスポンス"""
 
     is_registered: bool = Field(..., description="APIキー登録済みか")
-    masked_key: str | None = Field(None, description="マスク済みAPIキー（登録済みの場合）")
+    masked_key: str | None = Field(
+        None, description="マスク済みAPIキー（登録済みの場合）"
+    )
 
 
 class ApiKeyValidationResponse(BaseModel):

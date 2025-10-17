@@ -92,7 +92,7 @@ async def test_pydantic_validation_code_empty(client: AsyncClient):
     """
     入力バリデーションテスト（空文字）。
     空文字（0文字）のコードを送信した場合、
-    400 Bad Requestが返されることを検証する。
+    422 Unprocessable Entityが返されることを検証する。
     """
     response = await client.post(
         "/api/v1/reviews/stream",
@@ -104,7 +104,7 @@ async def test_pydantic_validation_code_empty(client: AsyncClient):
         },
     )
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
 
 @pytest.mark.asyncio
@@ -201,13 +201,18 @@ async def test_logged_in_without_api_key(client: AsyncClient, mock_user):
     ログイン済みだがAPIキー未登録のユーザーがGPT-4oを使用しようとした場合、
     403 Forbiddenが返されることを検証する。
     """
+    from app.api.deps import get_current_user_optional
+
     user_without_key = User(
         email="nokey@example.com",
         name="No Key User",
         openai_api_key_encrypted=None,
     )
 
-    with patch("app.api.deps.get_current_user", return_value=user_without_key):
+    # FastAPIの依存性オーバーライドを使用
+    app.dependency_overrides[get_current_user_optional] = lambda: user_without_key
+
+    try:
         response = await client.post(
             "/api/v1/reviews/stream",
             json={
@@ -220,6 +225,9 @@ async def test_logged_in_without_api_key(client: AsyncClient, mock_user):
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
         assert "APIキーの登録が必要" in response.json()["detail"]
+    finally:
+        # テスト後にオーバーライドをクリア
+        app.dependency_overrides.clear()
 
 
 @pytest.mark.asyncio
@@ -243,7 +251,7 @@ async def test_openai_api_proxy_with_api_key(client: AsyncClient, mock_user):
     ログイン済み＋APIキー登録済みユーザーがGPT-4oでレビューを実行した場合、
     バックエンドがOpenAI APIをプロキシ呼び出しすることを検証する。
     """
-    with patch("app.api.deps.get_current_user", return_value=mock_user):
+    with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
         with patch("app.services.openai_service.OpenAIService.create_review_stream") as mock_openai:
             mock_openai.return_value = AsyncMock()
 
@@ -268,7 +276,7 @@ async def test_sse_streaming_format(client: AsyncClient, mock_user):
     レビュー結果がServer-Sent Events形式で返されることを検証する。
     "data: {json}\n\n" の形式を確認する。
     """
-    with patch("app.api.deps.get_current_user", return_value=mock_user):
+    with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
         with patch("app.services.openai_service.OpenAIService.create_review_stream") as mock_openai:
             # モックストリーム生成
             async def mock_stream_generator():
@@ -322,11 +330,18 @@ async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
     プロンプト生成テスト（レビュースタイル）。
     style="review"の場合、適切なプロンプトが生成されることを検証する。
     """
-    with patch("app.api.deps.get_current_user", return_value=mock_user):
-        with patch("app.api.v1.reviews.router.build_prompt") as mock_build_prompt:
-            mock_build_prompt.return_value = "Mock prompt"
+    from app.api.deps import get_current_user_optional
 
-            with patch("app.services.openai_service.OpenAIService.create_review_stream"):
+    # FastAPIの依存性オーバーライドを使用
+    app.dependency_overrides[get_current_user_optional] = lambda: mock_user
+
+    try:
+        with patch("app.api.v1.reviews.router.build_prompt", return_value="Mock prompt") as mock_build_prompt:
+            # OpenAI APIのモックも設定
+            async def mock_stream():
+                yield "test"
+
+            with patch("app.services.openai_service.OpenAIService.create_review_stream", return_value=mock_stream()):
                 response = await client.post(
                     "/api/v1/reviews/stream",
                     json={
@@ -339,8 +354,12 @@ async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
 
                 # build_promptが"review"スタイルで呼ばれたことを確認
                 mock_build_prompt.assert_called_once()
-                args = mock_build_prompt.call_args
-                assert args[1]["style"] == "review"
+                # 位置引数で呼ばれているため、args[0]でアクセス
+                call_kwargs = mock_build_prompt.call_args.kwargs
+                assert call_kwargs["style"] == "review"
+    finally:
+        # テスト後にオーバーライドをクリア
+        app.dependency_overrides.clear()
 
 
 @pytest.mark.asyncio
@@ -349,11 +368,18 @@ async def test_prompt_generation_explain_style(client: AsyncClient, mock_user):
     プロンプト生成テスト（解説スタイル）。
     style="explain"の場合、適切なプロンプトが生成されることを検証する。
     """
-    with patch("app.api.deps.get_current_user", return_value=mock_user):
-        with patch("app.api.v1.reviews.router.build_prompt") as mock_build_prompt:
-            mock_build_prompt.return_value = "Mock prompt"
+    from app.api.deps import get_current_user_optional
 
-            with patch("app.services.openai_service.OpenAIService.create_review_stream"):
+    # FastAPIの依存性オーバーライドを使用
+    app.dependency_overrides[get_current_user_optional] = lambda: mock_user
+
+    try:
+        with patch("app.api.v1.reviews.router.build_prompt", return_value="Mock prompt") as mock_build_prompt:
+            # OpenAI APIのモックも設定
+            async def mock_stream():
+                yield "test"
+
+            with patch("app.services.openai_service.OpenAIService.create_review_stream", return_value=mock_stream()):
                 response = await client.post(
                     "/api/v1/reviews/stream",
                     json={
@@ -366,5 +392,9 @@ async def test_prompt_generation_explain_style(client: AsyncClient, mock_user):
 
                 # build_promptが"explain"スタイルで呼ばれたことを確認
                 mock_build_prompt.assert_called_once()
-                args = mock_build_prompt.call_args
-                assert args[1]["style"] == "explain"
+                # 位置引数で呼ばれているため、kwargsでアクセス
+                call_kwargs = mock_build_prompt.call_args.kwargs
+                assert call_kwargs["style"] == "explain"
+    finally:
+        # テスト後にオーバーライドをクリア
+        app.dependency_overrides.clear()

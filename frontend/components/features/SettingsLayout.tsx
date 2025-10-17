@@ -195,10 +195,12 @@ const MainLayout = styled(Box)(({ theme }) => ({
 const SettingsContent = styled(Box)(({ theme }) => ({
   flex: 1,
   marginLeft: '280px', // サイドバー幅分のマージン（fixedサイドバー対応）
+  marginTop: '64px', // Headerの高さ分の上部余白（固定ヘッダー対応）
   overflowY: 'auto',
   padding: theme.spacing(4),
   [theme.breakpoints.down('md')]: {
     marginLeft: 0, // モバイルではマージン不要
+    marginTop: '64px', // モバイルでもHeaderの高さ分
   },
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(2),

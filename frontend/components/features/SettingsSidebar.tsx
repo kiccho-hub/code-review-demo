@@ -130,17 +130,18 @@ export const SettingsSidebar = () => {
 };
 
 const SidebarWrapper = styled(Box)(({ theme }) => ({
-  position: 'fixed', // 固定配置でスクロール時も常に表示
-  top: 0, // ページの一番上から表示（空白を防ぐ）
+  // 固定配置でスクロール時も常に表示
+  position: 'fixed',
+  top: 64, // Headerの下から開始
   left: 0,
   width: 280,
-  height: '100vh', // 全画面高さ
-  paddingTop: '64px', // ヘッダー高さ分の内側余白
+  height: 'calc(100vh - 64px)', // Header高さを引いた高さ
   backgroundColor: 'white',
   borderRight: `1px solid ${theme.palette.grey[200]}`,
   display: 'flex',
   flexDirection: 'column',
-  zIndex: theme.zIndex.drawer, // レイヤー順序制御
+  // z-index階層: Header (1300) > Sidebar (1200)
+  zIndex: theme.zIndex.drawer, // 1200
   overflowY: 'auto', // 縦スクロール有効
   padding: theme.spacing(3),
   [theme.breakpoints.down('md')]: {

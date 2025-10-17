@@ -62,6 +62,12 @@ export const Header = ({ user }: HeaderProps) => {
 };
 
 const HeaderContainer = styled(Box)(({ theme }) => ({
+  // 固定ヘッダー（スクロールしても上部に表示）
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  width: '100%',
   height: '64px',
   backgroundColor: '#1E293B',
   color: '#F1F5F9',
@@ -71,7 +77,8 @@ const HeaderContainer = styled(Box)(({ theme }) => ({
   padding: '0 24px',
   boxShadow:
     '0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -2px rgba(59, 130, 246, 0.1)',
-  zIndex: 50,
+  // z-index階層: Header (1300) > Sidebar (1200)
+  zIndex: 1300,
 }));
 
 const HeaderLeft = styled(Box)({

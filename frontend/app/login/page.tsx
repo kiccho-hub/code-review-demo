@@ -67,8 +67,10 @@ const LoginPage = () => {
 
   /**
    * ゲストアクセスボタンのクリックハンドラー
+   * セッションストレージにゲスト状態を保存
    */
   const handleGuestAccess = () => {
+    sessionStorage.setItem('guestMode', 'true');
     router.push('/new');
   };
 
@@ -97,13 +99,13 @@ const LoginPage = () => {
             </PageSubtitle>
           </LogoSection>
 
-          {/* ウェルカムセクション */}
-          <WelcomeSection>
-            <SectionTitle>ようこそ</SectionTitle>
+          {/* ログインメリットセクション */}
+          <LoginBenefitsSection data-testid="login-benefits">
+            <SectionTitle>ログインするメリット</SectionTitle>
             <SectionDescription>
-              Googleアカウントでログインして、
+              Googleアカウントでログインすると
               <br />
-              すべての機能を利用しましょう
+              以下の機能が利用できます
             </SectionDescription>
 
             {/* 機能リスト */}
@@ -111,32 +113,32 @@ const LoginPage = () => {
               <FeatureItem>
                 <FeatureIcon>🤖</FeatureIcon>
                 <Box>
-                  <FeatureTitle>2種類のAIモデル</FeatureTitle>
+                  <FeatureTitle>2種類のAIモデルを選択可能</FeatureTitle>
                   <FeatureDescription>
-                    TinySwallow-1.5B（オンデバイス）とGPT-4o（クラウド）から選択可能
+                    TinySwallow-1.5B（オンデバイス）とGPT-4o（クラウド）から選択できます
                   </FeatureDescription>
                 </Box>
               </FeatureItem>
               <FeatureItem>
                 <FeatureIcon>📝</FeatureIcon>
                 <Box>
-                  <FeatureTitle>レビュー履歴の保存</FeatureTitle>
+                  <FeatureTitle>レビュー履歴の保存と検索</FeatureTitle>
                   <FeatureDescription>
-                    過去のレビューをいつでも検索・参照できます
+                    過去のレビューを永続的に保存し、いつでも検索・参照できます
                   </FeatureDescription>
                 </Box>
               </FeatureItem>
               <FeatureItem>
                 <FeatureIcon>🔒</FeatureIcon>
                 <Box>
-                  <FeatureTitle>セキュアなAPIキー管理</FeatureTitle>
+                  <FeatureTitle>OpenAI APIキーの安全な管理</FeatureTitle>
                   <FeatureDescription>
-                    OpenAI APIキーは暗号化して安全に保存されます
+                    APIキーは暗号化して安全に保存され、GPT-4oを利用できます
                   </FeatureDescription>
                 </Box>
               </FeatureItem>
             </FeatureList>
-          </WelcomeSection>
+          </LoginBenefitsSection>
 
           {/* Googleログインボタン */}
           <LoginButtonSection>
@@ -152,7 +154,7 @@ const LoginPage = () => {
             <SecurityBadgeWrapper data-testid="security-badge">
               <SecurityBadge>
                 <ShieldCheckIcon />
-                安全な認証
+                Google OAuth 2.0で安全に認証
               </SecurityBadge>
             </SecurityBadgeWrapper>
           </LoginButtonSection>
@@ -166,14 +168,11 @@ const LoginPage = () => {
 
           {/* ゲストアクセス */}
           <GuestAccessBox>
-            <GuestAccessTitle>
-              <span>🚀</span>
-              ゲストとして続ける
+            <GuestAccessTitle data-testid="guest-access-title">
+              🚀 ゲストとして続ける
             </GuestAccessTitle>
-            <GuestAccessDescription>
-              ログインせずにTinySwallow-1.5Bを使用できます
-              <br />
-              （履歴は保存されません）
+            <GuestAccessDescription data-testid="guest-access-description">
+              ログインせずにTinySwallow-1.5B（オンデバイスAI）を使用できます。コードレビューはブラウザ内で実行され、履歴は保存されません。
             </GuestAccessDescription>
             <GuestButton
               onClick={handleGuestAccess}
@@ -182,6 +181,23 @@ const LoginPage = () => {
               ゲストで始める
             </GuestButton>
           </GuestAccessBox>
+
+          {/* フッターセクション */}
+          <FooterSection data-testid="footer-section">
+            <FooterLinks>
+              <FooterLink href="#" data-testid="terms-link">
+                利用規約
+              </FooterLink>
+              <FooterDivider>•</FooterDivider>
+              <FooterLink href="#" data-testid="privacy-link">
+                プライバシーポリシー
+              </FooterLink>
+              <FooterDivider>•</FooterDivider>
+              <FooterLink href="#" data-testid="help-link">
+                ヘルプ
+              </FooterLink>
+            </FooterLinks>
+          </FooterSection>
         </LoginCard>
       </ContentBox>
     </LoginContainer>
@@ -401,9 +417,9 @@ const LogoSection = styled(Box)(({ theme }) => ({
 }));
 
 /**
- * ウェルカムセクション
+ * ログインメリットセクション
  */
-const WelcomeSection = styled(Box)(({ theme }) => ({
+const LoginBenefitsSection = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
 }));
 
@@ -533,17 +549,14 @@ const GuestAccessBox = styled(Box)(({ theme }) => ({
 }));
 
 /**
- * ゲストアクセスタイトル
+ * ゲストアクセスタイトル（H3）
  */
-const GuestAccessTitle = styled(Box)({
+const GuestAccessTitle = styled('h3')({
   fontSize: '1rem',
   fontWeight: 600,
   color: '#0F172A',
   marginBottom: '8px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '8px',
+  margin: '0 0 8px 0',
 });
 
 /**
@@ -573,4 +586,46 @@ const GuestButton = styled('button')({
   '&:hover': {
     backgroundColor: '#0284C7',
   },
+});
+
+/**
+ * フッターセクション
+ */
+const FooterSection = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(3),
+  paddingTop: theme.spacing(3),
+  borderTop: '1px solid #E2E8F0',
+}));
+
+/**
+ * フッターリンクコンテナ
+ */
+const FooterLinks = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '12px',
+  flexWrap: 'wrap',
+});
+
+/**
+ * フッターリンク
+ */
+const FooterLink = styled('a')({
+  fontSize: '0.875rem',
+  color: '#64748B',
+  textDecoration: 'none',
+  transition: 'color 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  '&:hover': {
+    color: '#3B82F6',
+    textDecoration: 'underline',
+  },
+});
+
+/**
+ * フッターリンク区切り文字
+ */
+const FooterDivider = styled('span')({
+  fontSize: '0.875rem',
+  color: '#CBD5E1',
 });

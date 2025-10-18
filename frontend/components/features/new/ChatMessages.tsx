@@ -44,12 +44,12 @@ const ChatMessages = ({
               )}
             </UserAvatar>
             <UserMessageContent>
+              <MessageHeader>
+                <MessageTimestamp>{message.timestamp}</MessageTimestamp>
+              </MessageHeader>
               <UserMessageBubble>
                 <pre>{message.content}</pre>
               </UserMessageBubble>
-              <MessageMeta>
-                <span>{message.timestamp}</span>
-              </MessageMeta>
             </UserMessageContent>
           </UserMessage>
         ) : (
@@ -140,6 +140,24 @@ const UserMessageContent = styled(Box)({
   flex: 1,
 });
 
+const MessageHeader = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  marginBottom: '4px',
+});
+
+const MessageTimestamp = styled('span')(({ theme }) => ({
+  fontSize: '0.75rem',
+  color: theme.palette.grey[500],
+  whiteSpace: 'nowrap',
+
+  // モバイルでは小さく表示
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '0.625rem',
+  },
+}));
+
 const UserMessageBubble = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
   borderRadius: '16px',
@@ -161,15 +179,6 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
     fontSize: '14px',
     lineHeight: 1.6,
   },
-}));
-
-const MessageMeta = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(1),
-  fontSize: '0.75rem',
-  color: theme.palette.grey[600],
 }));
 
 const StreamingMessage = styled(Box)({

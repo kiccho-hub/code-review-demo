@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
+import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
 // APIキーバナーコンポーネント
 const ApiKeyBanner = () => {
@@ -13,11 +14,14 @@ const ApiKeyBanner = () => {
         <BannerIcon>⚡</BannerIcon>
         <BannerText>
           {isMobile
-            ? 'GPT-4oを有効化'
-            : 'GPT-4oを有効化して、より高度なコードレビューを受けましょう'}
+            ? `${MODEL_NAMES.GPT4O}を有効化`
+            : `${MODEL_NAMES.GPT4O}を有効化して、より高度なコードレビューを受けましょう`}
         </BannerText>
       </BannerContent>
-      <BannerButton href="/settings" data-testid="register-api-key-button">
+      <BannerButton
+        href={ROUTES.SETTINGS}
+        data-testid="register-api-key-button"
+      >
         APIキーを登録する
       </BannerButton>
     </Banner>

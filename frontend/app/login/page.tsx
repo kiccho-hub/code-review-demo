@@ -4,6 +4,7 @@ import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import { MODEL_NAMES } from '@/lib/constants';
 
 /**
  * Googleアイコンコンポーネント
@@ -115,7 +116,8 @@ const LoginPage = () => {
                 <Box>
                   <FeatureTitle>2種類のAIモデルを選択可能</FeatureTitle>
                   <FeatureDescription>
-                    TinySwallow-1.5B（オンデバイス）とGPT-4o（クラウド）から選択できます
+                    {MODEL_NAMES.TINYSWALLOW}（オンデバイス）と
+                    {MODEL_NAMES.GPT4O}（クラウド）から選択できます
                   </FeatureDescription>
                 </Box>
               </FeatureItem>
@@ -172,7 +174,8 @@ const LoginPage = () => {
               🚀 ゲストとして続ける
             </GuestAccessTitle>
             <GuestAccessDescription data-testid="guest-access-description">
-              ログインせずにTinySwallow-1.5B（オンデバイスAI）を使用できます。コードレビューはブラウザ内で実行され、履歴は保存されません。
+              ログインせずに{MODEL_NAMES.TINYSWALLOW}
+              （オンデバイスAI）を使用できます。コードレビューはブラウザ内で実行され、履歴は保存されません。
             </GuestAccessDescription>
             <GuestButton
               onClick={handleGuestAccess}

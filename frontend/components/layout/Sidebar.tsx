@@ -3,6 +3,7 @@
 import { Box, styled } from '@mui/material';
 import Link from 'next/link';
 import { useState } from 'react';
+import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
 // サイドバーのPropsインターフェース
 interface SidebarProps {
@@ -100,8 +101,10 @@ const Sidebar = ({
               <FilterLabel>モデル</FilterLabel>
               <FilterSelect onChange={handleModelSelect}>
                 <option value="すべてのモデル">すべてのモデル</option>
-                <option value="TinySwallow-1.5B">TinySwallow-1.5B</option>
-                <option value="GPT-4o">GPT-4o</option>
+                <option value={MODEL_NAMES.TINYSWALLOW}>
+                  {MODEL_NAMES.TINYSWALLOW}
+                </option>
+                <option value={MODEL_NAMES.GPT4O}>{MODEL_NAMES.GPT4O}</option>
               </FilterSelect>
             </FilterGroup>
 
@@ -136,7 +139,7 @@ const Sidebar = ({
               // ログインユーザー: 履歴表示
               <HistoryHeaderRow>
                 <HistoryTitle>履歴</HistoryTitle>
-                <ViewAllLink href="/history">すべて見る →</ViewAllLink>
+                <ViewAllLink href={ROUTES.HISTORY}>すべて見る →</ViewAllLink>
               </HistoryHeaderRow>
             ) : (
               // ゲストユーザー: メッセージ表示
@@ -156,7 +159,7 @@ const Sidebar = ({
               <HistoryList data-testid="history-list">
                 {recentSessions.map((session) => (
                   <HistoryItemElement key={session.id}>
-                    <HistoryItemLink href={`/history/${session.id}`}>
+                    <HistoryItemLink href={ROUTES.HISTORY_DETAIL(session.id)}>
                       <HistoryItemTitle>{session.title}</HistoryItemTitle>
                       <HistoryItemDate>
                         {formatRelativeTime(session.created_at)}
@@ -182,14 +185,14 @@ const Sidebar = ({
                 </FeatureItem>
                 <FeatureItem>
                   <CheckIcon />
-                  GPT-4oの利用
+                  {MODEL_NAMES.GPT4O}の利用
                 </FeatureItem>
                 <FeatureItem>
                   <CheckIcon />
                   継続的な対話
                 </FeatureItem>
               </FeatureList>
-              <LoginButton href="/login">ログインする</LoginButton>
+              <LoginButton href={ROUTES.LOGIN}>ログインする</LoginButton>
             </LoginPrompt>
           )}
         </SidebarContent>

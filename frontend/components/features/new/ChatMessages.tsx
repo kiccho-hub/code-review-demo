@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import type { Session } from 'next-auth';
+import { MODEL_NAMES } from '@/lib/constants';
 import ReviewResult from './ReviewResult';
 
 // メッセージの型定義
@@ -55,7 +56,7 @@ const ChatMessages = ({
           <ReviewResult
             key={message.id}
             content={message.content}
-            modelName={message.modelName || 'TinySwallow-1.5B'}
+            modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp}
             onCopy={onCopy}
             onRegenerate={onRegenerate}

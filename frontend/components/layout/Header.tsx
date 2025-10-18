@@ -7,6 +7,7 @@
 
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
+import { ROUTES } from '@/lib/constants';
 
 /**
  * コードアイコンコンポーネント（</>記号）
@@ -71,14 +72,14 @@ export const Header = ({
           </SidebarToggleButton>
         )}
 
-        <LogoLink href="/new">
+        <LogoLink href={ROUTES.NEW}>
           <LogoIcon />
           <span>AI Code Reviewer</span>
         </LogoLink>
       </HeaderLeft>
 
       <HeaderRight>
-        <UserMenu href="/settings">
+        <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
             {user?.image ? (
               <AvatarImage src={user.image} alt={user.name || 'User'} />

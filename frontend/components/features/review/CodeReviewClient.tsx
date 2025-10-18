@@ -31,6 +31,7 @@ import {
 } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { MODEL_NAMES } from '@/lib/constants';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -163,7 +164,7 @@ function calculateTotal(items) {
           hour: '2-digit',
           minute: '2-digit',
         }),
-        modelName: 'TinySwallow-1.5B',
+        modelName: MODEL_NAMES.TINYSWALLOW,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);

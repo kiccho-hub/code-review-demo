@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import Link from 'next/link';
+import { ROUTES } from '@/lib/constants';
 
 const EmptyState = () => {
   return (
@@ -11,7 +12,7 @@ const EmptyState = () => {
       <EmptyStateDescription>
         新しいコードレビューを作成して、AIによるフィードバックを受けましょう。
       </EmptyStateDescription>
-      <NewReviewButton href="/new">
+      <NewReviewButton href={ROUTES.NEW}>
         <PlusIcon />
         新規レビューを作成
       </NewReviewButton>

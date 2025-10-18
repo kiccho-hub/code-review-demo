@@ -2,21 +2,22 @@
 
 import { Box, styled } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
+import { AVAILABLE_MODELS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 // モデル選択のオプション
 interface ModelOption {
-  value: 'tinyswallow' | 'gpt4o';
+  value: ModelName;
   label: string;
   icon: string;
 }
 
 const modelOptions: ModelOption[] = [
   {
-    value: 'tinyswallow',
+    value: MODEL_NAMES.TINYSWALLOW,
     label: 'TinySwallow-1.5B',
     icon: '🐦',
   },
-  { value: 'gpt4o', label: 'GPT-4o', icon: '🤖' },
+  { value: MODEL_NAMES.GPT4O, label: 'GPT-4o', icon: '🤖' },
 ];
 
 // ModelSelectorのProps
@@ -72,7 +73,7 @@ const ModelSelector = ({
 
   const handleSelectOption = (option: ModelOption) => {
     // GPT-4oが無効な場合は選択不可
-    if (option.value === 'gpt4o' && !canSelectGPT4o) return;
+    if (option.value === MODEL_NAMES.GPT4O && !canSelectGPT4o) return;
 
     setSelectedModel(option);
     setIsOpen(false);
@@ -95,7 +96,8 @@ const ModelSelector = ({
       {/* ドロップダウンメニュー（上に表示） */}
       <SelectDropdown isOpen={isOpen} dropdownPosition="top">
         {modelOptions.map((option) => {
-          const isDisabled = option.value === 'gpt4o' && !canSelectGPT4o;
+          const isDisabled =
+            option.value === MODEL_NAMES.GPT4O && !canSelectGPT4o;
 
           return (
             <SelectOption

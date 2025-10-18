@@ -8,10 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 8実装待ち（Phase 0-7完了）
+**現在の開発状態**: Phase 8実装中（Phase 0-7完了）
 - ✅ 完了: Phase 0-7（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤）
-- ⏳ 未着手: Phase 8-19（ページ実装、モデル選択、レビュー機能、テスト）
-- 📍 次: Phase 8（ページ実装）開始
+- 🟡 進行中: Phase 8（ページ実装 - /login, /new, /history, /history/[id] 完了、/settings 残り）
+- ⏳ 未着手: Phase 9-19（モデル選択、レビュー機能、テスト）
+- 📍 次: Phase 8-5（/settings ページ実装）
 - 📊 進捗率: 40% (8/20 Issues完了)
 
 ## アーキテクチャ
@@ -699,12 +700,21 @@ code-review-demo/
 frontend/components/features/
 ├── new/              # /newページ専用コンポーネント
 │   ├── ApiKeyBanner.tsx
-│   ├── ChatMessages.tsx
+│   ├── ChatMessages.tsx    # ユーザー・AIメッセージ表示
 │   ├── CodeInput.tsx
 │   ├── EmptyState.tsx
 │   ├── InputArea.tsx
 │   ├── ModelSelector.tsx
-│   ├── ReviewResult.tsx
+│   ├── ReviewResult.tsx    # AIレスポンス表示（Markdown、アクションボタン）
+│   └── index.ts
+├── review/           # 共有レビューコンポーネント
+│   ├── CodeReviewClient.tsx  # /newと/history/[id]で共有
+│   └── index.ts
+├── history/          # /historyページ専用コンポーネント
+│   ├── EmptyState.tsx
+│   ├── HistoryItem.tsx
+│   ├── HistoryList.tsx
+│   ├── Pagination.tsx
 │   └── index.ts
 ├── settings/         # /settingsページ専用コンポーネント
 │   ├── ApiKeyBanner.tsx
@@ -723,6 +733,12 @@ frontend/components/features/
     ├── CustomSelect.tsx
     └── index.ts
 ```
+
+**重要な共有パターン**:
+- `CodeReviewClient`: `/new`と`/history/[id]`の両方で使用
+  - `/new`: `initialMessages = []`（空の状態でスタート）
+  - `/history/[id]`: `initialMessages = [過去のメッセージ]`（SSRで初期表示）
+  - 同じUIで異なるデータを表示する設計
 
 **使用例**:
 ```typescript
@@ -975,16 +991,21 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 8: ページ実装（/login、/new、/history、/settings）**
+**Phase 8: ページ実装（Issue #21）**
 
-```bash
-# 現在のタスク（Issue #21）
-# 1. /login ページ実装（Google OAuth、ゲストアクセス）
-# 2. /new ページ実装（コードレビューメインUI）
-# 3. /history ページ実装（レビュー履歴一覧）
-# 4. /history/[id] ページ実装（過去のレビュー詳細）
-# 5. /settings ページ実装（プロフィール、APIキー管理）
-```
+**進捗状況**:
+- ✅ Phase 8-1: /login ページ実装完了
+- ✅ Phase 8-2: /new ページ実装完了
+- ✅ Phase 8-3: /history ページ実装完了
+- ✅ Phase 8-4: /history/[id] ページ実装完了（共通コンポーネント化、ユーザーアバター対応）
+- 🔜 Phase 8-5: /settings ページ実装（次のタスク）
+
+**Phase 8-4完了内容**:
+- `/new`と`/history/[id]`で`CodeReviewClient`共通コンポーネントを使用
+- ユーザーアバターをGoogle画像に対応
+- メッセージUIを統一（白背景、灰色ボーダー）
+- SSRでの過去メッセージ表示とモックデータフォールバック
+- `user_id`によるセキュリティ検証
 
 **⚠️ 実装時の注意**:
 - `mockups/`ディレクトリのHTMLモックアップを厳密に参照

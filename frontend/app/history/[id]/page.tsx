@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Alert } from '@mui/material';
 import { authOptions } from '@/lib/auth';
 import { getSessionWithMessagesServer } from '@/lib/api/server';
+import { getUser } from '@/lib/api/users';
 import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import type { Message } from '@/components/features/new';
 
@@ -251,6 +252,18 @@ const HistoryDetailPage = async ({
     modelName: msg.model_name || undefined,
   }));
 
+  // APIキー登録状態をサーバーサイドで確認（/newページと同じロジック）
+  let hasApiKey = false;
+  if (session?.user?.id) {
+    try {
+      const user = await getUser(session.user.id);
+      hasApiKey = !!user.openai_api_key_encrypted;
+    } catch (error) {
+      console.error('[HISTORY DETAIL] Failed to fetch user data:', error);
+      // エラー時はfalseのまま（APIキー未登録として扱う）
+    }
+  }
+
   return (
     <>
       {/* モックモード時の通知バナー（Phase 12で削除） */}
@@ -264,7 +277,7 @@ const HistoryDetailPage = async ({
       {/* CodeReviewClientを再利用（初期値を渡す） */}
       <CodeReviewClient
         session={session}
-        hasApiKey={session.user.hasApiKey ?? false}
+        hasApiKey={hasApiKey}
         initialMessages={initialMessages}
         sessionId={sessionId}
       />

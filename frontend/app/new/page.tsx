@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { getUser } from '@/lib/api/users';
+import { authOptions } from '@/lib/auth';
 import NewPageClient from './NewPageClient';
 
 // Server Component

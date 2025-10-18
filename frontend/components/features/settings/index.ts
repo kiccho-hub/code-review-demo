@@ -6,5 +6,5 @@ export { ApiKeySection } from './ApiKeySection';
 export { PreferencesSection } from './PreferencesSection';
 export { ProfileSection } from './ProfileSection';
 export { SettingsLayout } from './SettingsLayout';
-export { SettingsSidebar } from './SettingsSidebar';
 export { SettingsPageClient } from './SettingsPageClient';
+export { SettingsSidebar } from './SettingsSidebar';

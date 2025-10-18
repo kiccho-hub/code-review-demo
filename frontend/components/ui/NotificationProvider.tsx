@@ -14,10 +14,10 @@
 
 'use client';
 
-import React from 'react';
-import { SnackbarProvider, type SnackbarProviderProps } from 'notistack';
-import { IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import { IconButton } from '@mui/material';
+import { SnackbarProvider, type SnackbarProviderProps } from 'notistack';
+import React from 'react';
 
 /**
  * NotificationProviderのプロパティ

@@ -2,8 +2,8 @@
 
 import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 
 /**
  * Googleアイコンコンポーネント

@@ -3,7 +3,7 @@
  * Success/Error/Warning/Info の統一デザインアラート
  */
 
-import { Alert as MuiAlert, type AlertProps } from '@mui/material';
+import { type AlertProps, Alert as MuiAlert } from '@mui/material';
 import { styled } from '@mui/material/styles';
 
 /**

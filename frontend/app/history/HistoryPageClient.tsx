@@ -5,10 +5,8 @@ import type { Session } from 'next-auth';
 import { useMemo, useState } from 'react';
 import {
   EmptyState,
-  FilterBar,
   HistoryList,
   Pagination,
-  SearchBar,
 } from '@/components/features/history';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
@@ -206,12 +204,17 @@ const HistoryPageClient = ({
 
       {/* メインレイアウト */}
       <AppLayout>
-        {/* サイドバー（履歴セクションを非表示） */}
+        {/* サイドバー（履歴セクションを非表示 + 検索・フィルター表示） */}
         <Sidebar
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={true}
           hideHistory={true}
+          showSearchFilter={true}
+          onSearchChange={handleSearchChange}
+          onModelChange={handleModelChange}
+          onLanguageChange={handleLanguageChange}
+          onPeriodChange={handlePeriodChange}
         />
 
         {/* メインコンテンツ */}
@@ -231,16 +234,6 @@ const HistoryPageClient = ({
                 <EmptyState />
               ) : (
                 <>
-                  {/* 検索バー */}
-                  <SearchBar onSearchChange={handleSearchChange} />
-
-                  {/* フィルターバー */}
-                  <FilterBar
-                    onModelChange={handleModelChange}
-                    onLanguageChange={handleLanguageChange}
-                    onPeriodChange={handlePeriodChange}
-                  />
-
                   {/* フィルタ後のセッション一覧 */}
                   {filteredSessions.length === 0 ? (
                     <NoResultsMessage>

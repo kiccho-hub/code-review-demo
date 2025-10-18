@@ -4,9 +4,9 @@
  */
 
 import {
-  Button as MuiButton,
   type ButtonProps,
   CircularProgress,
+  Button as MuiButton,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 

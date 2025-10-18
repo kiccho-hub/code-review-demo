@@ -17,8 +17,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Typography,
   styled,
+  Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { deleteApiKey, getApiKeyStatus } from '@/lib/api/apiKeys';

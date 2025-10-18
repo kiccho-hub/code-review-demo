@@ -3,9 +3,9 @@
  * SSRでセッション取得、ユーザーデータ・APIキー状態をフェッチ
  */
 
+import dynamic from 'next/dynamic';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import dynamic from 'next/dynamic';
 import { authOptions } from '@/lib/auth';
 
 // Client Componentを動的インポート（index.tsを経由せず直接パス指定）

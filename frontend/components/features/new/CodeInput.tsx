@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 // コード入力のProps
 interface CodeInputProps {

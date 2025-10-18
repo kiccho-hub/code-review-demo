@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // モデル選択のオプション
 interface ModelOption {

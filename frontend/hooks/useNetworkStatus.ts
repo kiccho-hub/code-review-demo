@@ -5,7 +5,7 @@
  * オンライン/オフライン状態を自動検知
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export const useNetworkStatus = () => {
   const [isOnline, setIsOnline] = useState(true);

@@ -14,8 +14,8 @@
 
 'use client';
 
+import { Alert, Button, Container, styled, Typography } from '@mui/material';
 import React, { Component, type ReactNode } from 'react';
-import { Alert, Button, Container, Typography, styled } from '@mui/material';
 
 /**
  * ErrorBoundaryの状態

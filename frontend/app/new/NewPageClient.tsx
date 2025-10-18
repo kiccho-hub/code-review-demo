@@ -1,17 +1,17 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import { useState } from 'react';
 import type { Session } from 'next-auth';
-import { Header } from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
+import { useState } from 'react';
 import {
-  EmptyState,
-  ChatMessages,
-  InputArea,
   ApiKeyBanner,
+  ChatMessages,
+  EmptyState,
+  InputArea,
   type Message,
 } from '@/components/features/new';
+import { Header } from '@/components/layout/Header';
+import Sidebar from '@/components/layout/Sidebar';
 
 // NewPageClientのProps
 interface NewPageClientProps {

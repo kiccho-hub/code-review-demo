@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import { useState } from 'react';
+import Link from 'next/link';
 
 // サイドバーのPropsインターフェース
 interface SidebarProps {
@@ -19,7 +20,10 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
           <PlusIcon />
           新しいチャット
         </NewChatButton>
-        <HistoryTitle>履歴</HistoryTitle>
+        <HistoryHeaderRow>
+          <HistoryTitle>履歴</HistoryTitle>
+          <ViewAllLink href="/history">すべて見る →</ViewAllLink>
+        </HistoryHeaderRow>
       </SidebarHeader>
 
       {/* サイドバーコンテンツ */}
@@ -63,8 +67,7 @@ const SidebarContainer = styled(Box, {
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden', // 閉じるときに中身が見えないように
-  transition: 'width 0.3s ease-in-out, opacity 0.3s ease-in-out', // opacityのトランジションを追加
-  opacity: isOpen ? 1 : 0, // 開閉時の透明度
+  transition: 'width 0.3s ease-in-out', // opacityトランジションを削除
   zIndex: 1200, // Header (1300) より低く
 
   // 閉じている場合
@@ -85,7 +88,6 @@ const SidebarContainer = styled(Box, {
     transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
     width: '280px',
     minWidth: '280px',
-    opacity: 1, // モバイルでは常に不透明
     transition: 'transform 0.3s ease-in-out',
   },
 }));
@@ -124,6 +126,12 @@ const NewChatButton = styled('button')(({ theme }) => ({
   },
 }));
 
+const HistoryHeaderRow = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+});
+
 const HistoryTitle = styled('div')(({ theme }) => ({
   fontSize: '0.75rem',
   fontWeight: 600,
@@ -131,6 +139,18 @@ const HistoryTitle = styled('div')(({ theme }) => ({
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
   padding: `0 ${theme.spacing(1)}`,
+}));
+
+const ViewAllLink = styled(Link)(({ theme }) => ({
+  fontSize: '0.75rem',
+  fontWeight: 500,
+  color: theme.palette.primary.main,
+  textDecoration: 'none',
+  padding: `0 ${theme.spacing(1)}`,
+  transition: 'color 0.2s ease',
+  '&:hover': {
+    color: theme.palette.primary.dark,
+  },
 }));
 
 const SidebarContent = styled(Box)({

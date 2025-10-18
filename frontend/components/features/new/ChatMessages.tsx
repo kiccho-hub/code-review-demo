@@ -44,12 +44,12 @@ const ChatMessages = ({
               )}
             </UserAvatar>
             <UserMessageContent>
-              <MessageHeader>
-                <MessageTimestamp>{message.timestamp}</MessageTimestamp>
-              </MessageHeader>
               <UserMessageBubble>
                 <pre>{message.content}</pre>
               </UserMessageBubble>
+              <MessageHeader>
+                <MessageTimestamp>{message.timestamp}</MessageTimestamp>
+              </MessageHeader>
             </UserMessageContent>
           </UserMessage>
         ) : (
@@ -144,7 +144,7 @@ const MessageHeader = styled(Box)({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
-  marginBottom: '4px',
+  marginTop: '4px',
 });
 
 const MessageTimestamp = styled('span')(({ theme }) => ({

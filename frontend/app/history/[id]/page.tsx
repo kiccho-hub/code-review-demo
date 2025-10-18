@@ -264,24 +264,14 @@ const HistoryDetailPage = async ({
     }
   }
 
+  // CodeReviewClientを再利用（初期値を渡す）
   return (
-    <>
-      {/* モックモード時の通知バナー（Phase 12で削除） */}
-      {useMockData && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          【デバッグモード】モックデータを表示しています。Phase
-          12でデータ永続化が完了すると、実際のデータが表示されます。
-        </Alert>
-      )}
-
-      {/* CodeReviewClientを再利用（初期値を渡す） */}
-      <CodeReviewClient
-        session={session}
-        hasApiKey={hasApiKey}
-        initialMessages={initialMessages}
-        sessionId={sessionId}
-      />
-    </>
+    <CodeReviewClient
+      session={session}
+      hasApiKey={hasApiKey}
+      initialMessages={initialMessages}
+      sessionId={sessionId}
+    />
   );
 };
 

@@ -9,6 +9,7 @@ interface CodeInputProps {
   isGenerating?: boolean;
   isAuthenticated?: boolean;
   maxLength?: number;
+  onStopGenerating?: () => void;
 }
 
 // デフォルトの最大文字数
@@ -21,8 +22,10 @@ const CodeInput = ({
   isGenerating = false,
   isAuthenticated = false,
   maxLength,
+  onStopGenerating,
 }: CodeInputProps) => {
   const [value, setValue] = useState('');
+  const [isComposing, setIsComposing] = useState(false); // IME入力中かどうか
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // 最大文字数を決定
@@ -42,9 +45,19 @@ const CodeInput = ({
     textarea.style.height = `${newHeight}px`;
   }, [value]);
 
-  // Enterキーで送信、Shift+Enterで改行
+  // IME入力開始
+  const handleCompositionStart = () => {
+    setIsComposing(true);
+  };
+
+  // IME入力確定
+  const handleCompositionEnd = () => {
+    setIsComposing(false);
+  };
+
+  // Enterキーで送信、Shift+Enterで改行、IME入力中は送信しない
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
       e.preventDefault();
       handleSend();
     }
@@ -58,34 +71,45 @@ const CodeInput = ({
     setValue('');
   };
 
-  return (
-    <InputWrapper data-testid="code-input">
-      <InputField
-        ref={textareaRef}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="コードと質問を入力... (Shift+Enterで改行、Enterで送信)"
-        rows={1}
-        disabled={isGenerating}
-      />
+  // 生成停止処理
+  const handleStop = () => {
+    if (onStopGenerating) {
+      onStopGenerating();
+    }
+  };
 
-      {/* 文字数カウンター */}
+  return (
+    <InputContainer data-testid="code-input">
+      {/* 文字数カウンター（フォーム上部に固定） */}
       <CharCounter isOverLimit={isOverLimit} data-testid="char-counter">
         {charCount.toLocaleString('ja-JP')} / {maxChars.toLocaleString('ja-JP')}{' '}
         文字
       </CharCounter>
 
-      {/* 送信ボタン */}
-      <SendButton
-        onClick={handleSend}
-        disabled={!value.trim() || isOverLimit || isGenerating}
-        isGenerating={isGenerating}
-        data-testid="send-button"
-      >
-        {isGenerating ? <StopIcon /> : <PaperPlaneIcon />}
-      </SendButton>
-    </InputWrapper>
+      <InputWrapper>
+        <InputField
+          ref={textareaRef}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
+          placeholder="コードと質問を入力... (Shift+Enterで改行、Enterで送信)"
+          rows={1}
+          disabled={isGenerating}
+        />
+
+        {/* 送信/停止ボタン */}
+        <SendButton
+          onClick={isGenerating ? handleStop : handleSend}
+          disabled={!isGenerating && (!value.trim() || isOverLimit)}
+          isGenerating={isGenerating}
+          data-testid="send-button"
+        >
+          {isGenerating ? <StopIcon /> : <PaperPlaneIcon />}
+        </SendButton>
+      </InputWrapper>
+    </InputContainer>
   );
 };
 
@@ -107,6 +131,22 @@ const StopIcon = () => (
 
 // Styled Components
 
+const InputContainer = styled(Box)({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+});
+
+const CharCounter = styled('span', {
+  shouldForwardProp: (prop) => prop !== 'isOverLimit',
+})<{ isOverLimit: boolean }>(({ theme, isOverLimit }) => ({
+  fontSize: '0.75rem',
+  color: isOverLimit ? theme.palette.error.main : theme.palette.grey[600],
+  fontWeight: isOverLimit ? 600 : 400,
+  textAlign: 'right',
+  pointerEvents: 'none',
+}));
+
 const InputWrapper = styled(Box)(({ theme }) => ({
   position: 'relative',
   display: 'flex',
@@ -125,7 +165,7 @@ const InputField = styled('textarea')(({ theme }) => ({
   fontFamily: theme.typography.fontFamily,
   lineHeight: 1.5,
   resize: 'none',
-  overflowY: 'auto',
+  overflow: 'hidden', // スクロールバーを表示しない
   transition: 'border-color 0.2s ease',
 
   '&:focus': {
@@ -141,18 +181,6 @@ const InputField = styled('textarea')(({ theme }) => ({
     backgroundColor: theme.palette.grey[100],
     cursor: 'not-allowed',
   },
-}));
-
-const CharCounter = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'isOverLimit',
-})<{ isOverLimit: boolean }>(({ theme, isOverLimit }) => ({
-  position: 'absolute',
-  bottom: '56px',
-  right: '64px',
-  fontSize: '0.75rem',
-  color: isOverLimit ? theme.palette.error.main : theme.palette.grey[600],
-  fontWeight: isOverLimit ? 600 : 400,
-  pointerEvents: 'none',
 }));
 
 const SendButton = styled('button', {

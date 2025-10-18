@@ -3,6 +3,7 @@
 import { Box, styled } from '@mui/material';
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import ModelSelector from '@/components/features/ModelSelector';
 import ReviewResult from '@/components/features/ReviewResult';
@@ -90,6 +91,12 @@ function calculateTotal(items) {
     }, 1500);
   };
 
+  // 生成停止処理
+  const handleStopGenerating = () => {
+    setIsGenerating(false);
+    console.log('生成を停止しました');
+  };
+
   // コピーボタン処理
   const handleCopy = () => {
     console.log('コピー処理');
@@ -102,39 +109,13 @@ function calculateTotal(items) {
 
   return (
     <PageContainer data-testid="new-page">
-      {/* ヘッダー */}
-      <Header data-testid="header">
-        <HeaderLeft>
-          {/* サイドバートグルボタン */}
-          <SidebarToggleButton
-            onClick={handleToggleSidebar}
-            data-testid="sidebar-toggle"
-            title={isSidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-          >
-            <RectangleWithChevronIcon />
-          </SidebarToggleButton>
-
-          {/* ロゴ */}
-          <Logo href="/" data-testid="logo">
-            <CameraIcon />
-            <span>AI Code Reviewer</span>
-          </Logo>
-        </HeaderLeft>
-
-        <HeaderRight>
-          {/* ユーザーメニュー */}
-          {isAuthenticated ? (
-            <UserMenu data-testid="user-menu">
-              <UserAvatar>
-                {session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'}
-              </UserAvatar>
-              <span>{session?.user?.name || 'ゲスト'}</span>
-            </UserMenu>
-          ) : (
-            <LoginLink href="/login">ログイン</LoginLink>
-          )}
-        </HeaderRight>
-      </Header>
+      {/* ヘッダー（統一されたHeaderコンポーネントを使用） */}
+      <Header
+        user={session?.user}
+        showSidebarToggle={true}
+        isSidebarOpen={isSidebarOpen}
+        onToggleSidebar={handleToggleSidebar}
+      />
 
       {/* メインレイアウト */}
       <AppLayout>
@@ -142,7 +123,7 @@ function calculateTotal(items) {
         <Sidebar isOpen={isSidebarOpen} onToggle={handleToggleSidebar} />
 
         {/* メインコンテンツ */}
-        <MainContent>
+        <MainContent isSidebarOpen={isSidebarOpen}>
           {/* バナー（APIキー未登録時のみ表示） */}
           {!hasApiKey && (
             <Banner data-testid="api-key-banner">
@@ -229,25 +210,25 @@ function calculateTotal(items) {
           {/* 入力エリア */}
           <InputArea>
             <InputContainer>
-              {/* 設定行（モデル選択など） */}
-              <InputSettingsRow>
-                <SettingGroup>
-                  <SettingLabel>モデル:</SettingLabel>
-                  <ModelSelector />
-                </SettingGroup>
-              </InputSettingsRow>
-
               {/* 入力フィールド */}
               <CodeInput
                 onSend={handleSendMessage}
                 isGenerating={isGenerating}
                 isAuthenticated={isAuthenticated}
+                onStopGenerating={handleStopGenerating}
               />
 
-              {/* ヘルプテキスト */}
-              <InputHelp>
-                💡 コードと質問を入力して、継続的に対話できます
-              </InputHelp>
+              {/* モデル選択とヘルプテキスト（FlexBetween配置） */}
+              <InputFooterRow>
+                <ModelSelectorWrapper>
+                  <SettingLabel>モデル:</SettingLabel>
+                  <ModelSelector />
+                </ModelSelectorWrapper>
+
+                <InputHelp>
+                  💡 コードと質問を入力して、継続的に対話できます
+                </InputHelp>
+              </InputFooterRow>
             </InputContainer>
           </InputArea>
         </MainContent>
@@ -259,19 +240,6 @@ function calculateTotal(items) {
 export default NewPage;
 
 // アイコンSVGコンポーネント
-
-const RectangleWithChevronIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M9 3v18" />
-  </svg>
-);
-
-const CameraIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor">
-    <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z" />
-  </svg>
-);
 
 const SparklesIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -288,121 +256,27 @@ const PageContainer = styled(Box)({
   margin: 0,
 });
 
-const Header = styled(Box)(({ theme }) => ({
-  height: '64px',
-  backgroundColor: theme.palette.primary.dark,
-  color: 'white',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  padding: theme.spacing(0, 3),
-  boxShadow: theme.shadows[4],
-  zIndex: theme.zIndex.appBar,
-}));
-
-const HeaderLeft = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-}));
-
-const SidebarToggleButton = styled('button')(({ theme }) => ({
-  width: '40px',
-  height: '40px',
-  background: 'transparent',
-  border: 'none',
-  borderRadius: theme.shape.borderRadius,
-  cursor: 'pointer',
-  color: 'white',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  transition: 'background-color 0.2s ease',
-
-  '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-
-  '& svg': {
-    width: '24px',
-    height: '24px',
-  },
-}));
-
-const Logo = styled('a')(({ theme }) => ({
-  fontSize: '1.25rem',
-  fontWeight: 700,
-  color: theme.palette.primary.light,
-  textDecoration: 'none',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-
-  '& svg': {
-    width: '32px',
-    height: '32px',
-  },
-}));
-
-const HeaderRight = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-}));
-
-const UserMenu = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1.5),
-  cursor: 'pointer',
-  padding: theme.spacing(1, 1.5),
-  borderRadius: '16px',
-  transition: 'background-color 0.2s ease',
-
-  '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-}));
-
-const UserAvatar = styled(Box)(({ theme }) => ({
-  width: '32px',
-  height: '32px',
-  borderRadius: '50%',
-  backgroundColor: theme.palette.primary.main,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontWeight: 600,
-  fontSize: '0.875rem',
-}));
-
-const LoginLink = styled('a')(({ theme }) => ({
-  color: 'white',
-  textDecoration: 'none',
-  padding: theme.spacing(1, 2),
-  borderRadius: theme.shape.borderRadius,
-  border: '1px solid white',
-  transition: 'all 0.2s ease',
-
-  '&:hover': {
-    backgroundColor: 'white',
-    color: theme.palette.primary.dark,
-  },
-}));
-
 const AppLayout = styled(Box)({
   display: 'flex',
   flex: 1,
   overflow: 'hidden',
+  marginTop: '64px', // Headerの高さ分のマージンを追加（固定ヘッダー対応）
 });
 
-const MainContent = styled(Box)(({ theme }) => ({
+const MainContent = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'isSidebarOpen',
+})<{ isSidebarOpen: boolean }>(({ theme, isSidebarOpen }) => ({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
   backgroundColor: theme.palette.grey[50],
   transition: 'margin-left 0.3s ease',
+  marginLeft: isSidebarOpen ? '280px' : '0', // サイドバーの幅分マージン（固定サイドバー対応）
+
+  [theme.breakpoints.down('sm')]: {
+    marginLeft: 0, // モバイルではマージン不要
+  },
 }));
 
 const Banner = styled(Box)(({ theme }) => ({
@@ -619,25 +493,36 @@ const StreamingText = styled('span')(({ theme }) => ({
 const InputArea = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   borderTop: `1px solid ${theme.palette.grey[300]}`,
-  padding: theme.spacing(2, 3),
+  paddingTop: theme.spacing(2),
+  paddingBottom: theme.spacing(2),
+  paddingLeft: '64px', // Desktop: 64px
+  paddingRight: '64px',
+
+  [theme.breakpoints.down('md')]: {
+    paddingLeft: '32px', // タブレット以下: 32px
+    paddingRight: '32px',
+  },
 }));
 
 const InputContainer = styled(Box)({
-  maxWidth: '900px',
-  margin: '0 auto',
   display: 'flex',
   flexDirection: 'column',
   gap: '12px',
 });
 
-const InputSettingsRow = styled(Box)(({ theme }) => ({
+const InputFooterRow = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
+  justifyContent: 'space-between', // FlexBetween配置
   gap: theme.spacing(2),
-  padding: theme.spacing(1, 0),
+
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
 }));
 
-const SettingGroup = styled(Box)(({ theme }) => ({
+const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1),
@@ -653,5 +538,4 @@ const SettingLabel = styled('span')(({ theme }) => ({
 const InputHelp = styled('div')(({ theme }) => ({
   fontSize: '0.75rem',
   color: theme.palette.grey[600],
-  textAlign: 'center',
 }));

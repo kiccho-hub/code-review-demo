@@ -51,30 +51,40 @@ const PlusIcon = () => (
 const SidebarContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen',
 })<{ isOpen: boolean }>(({ theme, isOpen }) => ({
+  // 固定表示（スクロール時も常に表示）
+  position: 'fixed',
+  top: '64px', // Headerの高さ
+  left: 0,
+  height: 'calc(100vh - 64px)',
   width: '280px',
+  minWidth: '280px', // サイドバー内コンポーネントが潰れないように
   backgroundColor: theme.palette.grey[100],
   borderRight: `1px solid ${theme.palette.grey[300]}`,
   display: 'flex',
   flexDirection: 'column',
-  overflow: 'hidden',
+  overflowY: 'auto', // サイドバー内スクロール
+  overflowX: 'hidden',
   transition: 'width 0.3s ease, margin-left 0.3s ease',
+  zIndex: 1200, // Header (1300) より低く
 
   // 閉じている場合
   ...(isOpen === false && {
     width: 0,
+    minWidth: 0,
     marginLeft: 0,
     borderRight: 'none',
   }),
 
   // モバイル: 絶対位置配置
   [theme.breakpoints.down('sm')]: {
-    position: 'absolute',
+    position: 'fixed',
     left: 0,
     top: '64px', // ヘッダー高さ
     height: 'calc(100vh - 64px)',
-    zIndex: theme.zIndex.appBar - 1,
+    zIndex: 1200,
     transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
     width: '280px',
+    minWidth: '280px',
     transition: 'transform 0.3s ease',
   },
 }));
@@ -82,10 +92,12 @@ const SidebarContainer = styled(Box, {
 const SidebarHeader = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2),
   borderBottom: `1px solid ${theme.palette.grey[300]}`,
+  minWidth: '280px', // 開閉時に潰れないように
 }));
 
 const NewChatButton = styled('button')(({ theme }) => ({
   width: '100%',
+  minWidth: '244px', // padding分を引いた実効サイズ (280 - 2*16 - 4 = 244)
   padding: theme.spacing(1.5, 2),
   background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
   color: 'white',

@@ -60,35 +60,28 @@ const SidebarContainer = styled(Box, {
   top: '64px', // Headerの高さ
   left: 0,
   height: 'calc(100vh - 64px)',
-  width: '280px',
-  minWidth: '280px', // サイドバー内コンポーネントが潰れないように
+  width: isOpen ? '280px' : '0',
+  minWidth: isOpen ? '280px' : '0',
   backgroundColor: theme.palette.grey[100],
-  borderRight: `1px solid ${theme.palette.grey[300]}`,
+  borderRight: isOpen ? `1px solid ${theme.palette.grey[300]}` : 'none',
   display: 'flex',
   flexDirection: 'column',
-  overflow: 'hidden', // 閉じるときに中身が見えないように
-  transition: 'width 0.3s ease-in-out', // opacityトランジションを削除
-  zIndex: 1200, // Header (1300) より低く
+  overflow: 'hidden',
+  transition:
+    'width 0.4s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+  zIndex: 1200,
 
-  // 閉じている場合
-  ...(isOpen === false && {
-    width: 0,
-    minWidth: 0,
-    marginLeft: 0,
-    borderRight: 'none',
-  }),
-
-  // モバイル: 絶対位置配置
+  // モバイル: transform方式でアニメーション
   [theme.breakpoints.down('sm')]: {
     position: 'fixed',
     left: 0,
-    top: '64px', // ヘッダー高さ
+    top: '64px',
     height: 'calc(100vh - 64px)',
     zIndex: 1200,
     transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
     width: '280px',
     minWidth: '280px',
-    transition: 'transform 0.3s ease-in-out',
+    transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
   },
 }));
 

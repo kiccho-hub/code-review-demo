@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import CheckIcon from '@mui/icons-material/Check';
 import { Box, styled, Typography } from '@mui/material';
 import { useState } from 'react';
-import { CustomSelect, type SelectOption } from './CustomSelect';
+import { CustomSelect, type SelectOption } from '@/components/features/shared';
 
 const languageOptions: SelectOption[] = [
   { value: 'auto', label: '自動検出' },

@@ -11,22 +11,22 @@ import {
   InputArea,
   ApiKeyBanner,
   type Message,
-} from '@/components/features/review';
+} from '@/components/features/new';
 
 // NewPageClientのProps
 interface NewPageClientProps {
   session: Session | null;
+  hasApiKey: boolean;
 }
 
 // NewPageClientコンポーネント
-const NewPageClient = ({ session }: NewPageClientProps) => {
+const NewPageClient = ({ session, hasApiKey }: NewPageClientProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // 認証状態とAPIキー状態の判定
+  // 認証状態の判定
   const isAuthenticated = !!session;
-  const hasApiKey = session?.user?.hasApiKey ?? false;
 
   // サイドバートグル
   const handleToggleSidebar = () => {

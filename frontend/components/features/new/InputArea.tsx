@@ -1,8 +1,8 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import CodeInput from '@/components/features/code-editor/CodeInput';
-import ModelSelector from '@/components/features/model-selector/ModelSelector';
+import CodeInput from './CodeInput';
+import ModelSelector from './ModelSelector';
 
 // InputAreaのProps
 interface InputAreaProps {

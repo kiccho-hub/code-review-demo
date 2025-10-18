@@ -1,5 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { getUser } from '@/lib/api/users';
 import NewPageClient from './NewPageClient';
 
 // Server Component
@@ -7,7 +8,19 @@ const NewPage = async () => {
   // サーバーサイドでセッションを取得
   const session = await getServerSession(authOptions);
 
-  return <NewPageClient session={session} />;
+  // APIキー登録状態をサーバーサイドで確認
+  let hasApiKey = false;
+  if (session?.user?.id) {
+    try {
+      const user = await getUser(session.user.id);
+      hasApiKey = !!user.openai_api_key_encrypted;
+    } catch (error) {
+      console.error('[NEW PAGE] Failed to fetch user data:', error);
+      // エラー時はfalseのまま（APIキー未登録として扱う）
+    }
+  }
+
+  return <NewPageClient session={session} hasApiKey={hasApiKey} />;
 };
 
 export default NewPage;

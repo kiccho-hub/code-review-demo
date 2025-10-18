@@ -104,8 +104,8 @@ const HistoryItemContainer = styled('li')(({ theme }) => ({
   },
 
   '&:hover': {
-    backgroundColor: theme.palette.primary.light,
-    borderColor: theme.palette.primary.main,
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
 }));
 

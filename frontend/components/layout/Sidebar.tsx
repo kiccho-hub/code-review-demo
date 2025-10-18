@@ -9,10 +9,16 @@ interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   isAuthenticated: boolean; // 認証状態
+  hideHistory?: boolean; // 履歴セクションを非表示にするかどうか
 }
 
 // サイドバーコンポーネント
-const Sidebar = ({ isOpen, onToggle, isAuthenticated }: SidebarProps) => {
+const Sidebar = ({
+  isOpen,
+  onToggle,
+  isAuthenticated,
+  hideHistory = false,
+}: SidebarProps) => {
   return (
     <SidebarContainer isOpen={isOpen} data-testid="sidebar">
       {/* サイドバーヘッダー */}
@@ -22,48 +28,56 @@ const Sidebar = ({ isOpen, onToggle, isAuthenticated }: SidebarProps) => {
           新しいチャット
         </NewChatButton>
 
-        {isAuthenticated ? (
-          // ログインユーザー: 履歴表示
-          <HistoryHeaderRow>
-            <HistoryTitle>履歴</HistoryTitle>
-            <ViewAllLink href="/history">すべて見る →</ViewAllLink>
-          </HistoryHeaderRow>
-        ) : (
-          // ゲストユーザー: メッセージ表示
-          <GuestMessage>ログインすると履歴を保存できます</GuestMessage>
+        {/* 履歴セクションを非表示にする場合はスキップ */}
+        {!hideHistory && (
+          <>
+            {isAuthenticated ? (
+              // ログインユーザー: 履歴表示
+              <HistoryHeaderRow>
+                <HistoryTitle>履歴</HistoryTitle>
+                <ViewAllLink href="/history">すべて見る →</ViewAllLink>
+              </HistoryHeaderRow>
+            ) : (
+              // ゲストユーザー: メッセージ表示
+              <GuestMessage>ログインすると履歴を保存できます</GuestMessage>
+            )}
+          </>
         )}
       </SidebarHeader>
 
       {/* サイドバーコンテンツ */}
-      <SidebarContent>
-        {isAuthenticated ? (
-          // ログインユーザー: 履歴一覧
-          <HistoryList data-testid="history-list">
-            <EmptyMessage>履歴なし</EmptyMessage>
-          </HistoryList>
-        ) : (
-          // ゲストユーザー: ログインCTA
-          <LoginPrompt>
-            <LoginPromptIcon>✨</LoginPromptIcon>
-            <LoginPromptTitle>ログインして機能を拡張</LoginPromptTitle>
-            <FeatureList>
-              <FeatureItem>
-                <CheckIcon />
-                レビュー履歴の保存
-              </FeatureItem>
-              <FeatureItem>
-                <CheckIcon />
-                GPT-4oの利用
-              </FeatureItem>
-              <FeatureItem>
-                <CheckIcon />
-                継続的な対話
-              </FeatureItem>
-            </FeatureList>
-            <LoginButton href="/login">ログインする</LoginButton>
-          </LoginPrompt>
-        )}
-      </SidebarContent>
+      {/* 履歴セクションを非表示にする場合はコンテンツもスキップ */}
+      {!hideHistory && (
+        <SidebarContent>
+          {isAuthenticated ? (
+            // ログインユーザー: 履歴一覧
+            <HistoryList data-testid="history-list">
+              <EmptyMessage>履歴なし</EmptyMessage>
+            </HistoryList>
+          ) : (
+            // ゲストユーザー: ログインCTA
+            <LoginPrompt>
+              <LoginPromptIcon>✨</LoginPromptIcon>
+              <LoginPromptTitle>ログインして機能を拡張</LoginPromptTitle>
+              <FeatureList>
+                <FeatureItem>
+                  <CheckIcon />
+                  レビュー履歴の保存
+                </FeatureItem>
+                <FeatureItem>
+                  <CheckIcon />
+                  GPT-4oの利用
+                </FeatureItem>
+                <FeatureItem>
+                  <CheckIcon />
+                  継続的な対話
+                </FeatureItem>
+              </FeatureList>
+              <LoginButton href="/login">ログインする</LoginButton>
+            </LoginPrompt>
+          )}
+        </SidebarContent>
+      )}
     </SidebarContainer>
   );
 };

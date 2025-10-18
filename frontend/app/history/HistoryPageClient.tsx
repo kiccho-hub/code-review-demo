@@ -1,11 +1,16 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Session } from 'next-auth';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
-import { EmptyState, HistoryList } from '@/components/features/history';
+import {
+  EmptyState,
+  HistoryList,
+  SearchFilterBar,
+  Pagination,
+} from '@/components/features/history';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { deleteSession } from '@/lib/api/sessions';
 
@@ -14,6 +19,9 @@ interface HistoryPageClientProps {
   initialSessions: ChatSessionResponse[];
 }
 
+// 1ページあたりのセッション数
+const ITEMS_PER_PAGE = 10;
+
 const HistoryPageClient = ({
   session,
   initialSessions,
@@ -21,6 +29,15 @@ const HistoryPageClient = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [sessions, setSessions] =
     useState<ChatSessionResponse[]>(initialSessions);
+
+  // フィルタリング用のstate
+  const [searchQuery, setSearchQuery] = useState('');
+  const [modelFilter, setModelFilter] = useState('all');
+  const [languageFilter, setLanguageFilter] = useState('all');
+  const [periodFilter, setPeriodFilter] = useState('all');
+
+  // ページネーション用のstate
+  const [currentPage, setCurrentPage] = useState(1);
 
   // サイドバートグル
   const handleToggleSidebar = () => {
@@ -39,6 +56,143 @@ const HistoryPageClient = ({
     }
   };
 
+  // フィルタリング処理
+  const filteredSessions = useMemo(() => {
+    return sessions.filter((s) => {
+      // 検索フィルタ（タイトルで検索）
+      if (
+        searchQuery &&
+        !s.title.toLowerCase().includes(searchQuery.toLowerCase())
+      ) {
+        return false;
+      }
+
+      // モデルフィルタ
+      if (modelFilter !== 'all') {
+        // セッション内のメッセージからモデルを判定（最初のassistantメッセージのmodel_nameを使用）
+        // 注: ChatSessionResponseにはmodel情報がないため、titleやlanguageから推測する必要がある
+        // ここでは簡易的にtitleに含まれるキーワードで判定
+        const titleLower = s.title.toLowerCase();
+        if (modelFilter === 'tinyswallow' && !titleLower.includes('tiny')) {
+          return false;
+        }
+        if (modelFilter === 'gpt4o' && !titleLower.includes('gpt')) {
+          return false;
+        }
+      }
+
+      // 言語フィルタ
+      if (languageFilter !== 'all') {
+        if (s.language?.toLowerCase() !== languageFilter) {
+          return false;
+        }
+      }
+
+      // 期間フィルタ
+      if (periodFilter !== 'all') {
+        const sessionDate = new Date(s.created_at);
+        const now = new Date();
+
+        if (periodFilter === 'today') {
+          // 今日
+          const todayStart = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+          );
+          if (sessionDate < todayStart) {
+            return false;
+          }
+        } else if (periodFilter === 'week') {
+          // 今週（過去7日間）
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          if (sessionDate < weekAgo) {
+            return false;
+          }
+        } else if (periodFilter === 'month') {
+          // 今月（過去30日間）
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          if (sessionDate < monthAgo) {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    });
+  }, [sessions, searchQuery, modelFilter, languageFilter, periodFilter]);
+
+  // ページネーション処理
+  const totalPages = Math.ceil(filteredSessions.length / ITEMS_PER_PAGE);
+  const paginatedSessions = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIndex = startIndex + ITEMS_PER_PAGE;
+    return filteredSessions.slice(startIndex, endIndex);
+  }, [filteredSessions, currentPage]);
+
+  // ページ変更時の処理
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    // ページトップにスクロール
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // フィルタ変更時はページを1にリセット
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleModelChange = (value: string) => {
+    // ラベルから値に変換
+    const modelValue =
+      value === 'すべてのモデル'
+        ? 'all'
+        : value === 'TinySwallow-1.5B'
+          ? 'tinyswallow'
+          : value === 'GPT-4o'
+            ? 'gpt4o'
+            : 'all';
+    setModelFilter(modelValue);
+    setCurrentPage(1);
+  };
+
+  const handleLanguageChange = (value: string) => {
+    // ラベルから値に変換
+    const langValue =
+      value === 'すべての言語'
+        ? 'all'
+        : value === 'JavaScript'
+          ? 'javascript'
+          : value === 'Python'
+            ? 'python'
+            : value === 'TypeScript'
+              ? 'typescript'
+              : value === 'Java'
+                ? 'java'
+                : value === 'Go'
+                  ? 'go'
+                  : 'all';
+    setLanguageFilter(langValue);
+    setCurrentPage(1);
+  };
+
+  const handlePeriodChange = (value: string) => {
+    // ラベルから値に変換
+    const periodValue =
+      value === 'すべての期間'
+        ? 'all'
+        : value === '今日'
+          ? 'today'
+          : value === '今週'
+            ? 'week'
+            : value === '今月'
+              ? 'month'
+              : 'all';
+    setPeriodFilter(periodValue);
+    setCurrentPage(1);
+  };
+
   return (
     <PageContainer data-testid="history-page">
       {/* ヘッダー */}
@@ -51,11 +205,12 @@ const HistoryPageClient = ({
 
       {/* メインレイアウト */}
       <AppLayout>
-        {/* サイドバー */}
+        {/* サイドバー（履歴セクションを非表示） */}
         <Sidebar
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={true}
+          hideHistory={true}
         />
 
         {/* メインコンテンツ */}
@@ -74,10 +229,38 @@ const HistoryPageClient = ({
               {sessions.length === 0 ? (
                 <EmptyState />
               ) : (
-                <HistoryList
-                  sessions={sessions}
-                  onDelete={handleDeleteSession}
-                />
+                <>
+                  {/* 検索・フィルターバー */}
+                  <SearchFilterBar
+                    onSearchChange={handleSearchChange}
+                    onModelChange={handleModelChange}
+                    onLanguageChange={handleLanguageChange}
+                    onPeriodChange={handlePeriodChange}
+                  />
+
+                  {/* フィルタ後のセッション一覧 */}
+                  {filteredSessions.length === 0 ? (
+                    <NoResultsMessage>
+                      検索条件に一致する履歴が見つかりませんでした
+                    </NoResultsMessage>
+                  ) : (
+                    <>
+                      <HistoryList
+                        sessions={paginatedSessions}
+                        onDelete={handleDeleteSession}
+                      />
+
+                      {/* ページネーション（2ページ以上ある場合のみ表示） */}
+                      {totalPages > 1 && (
+                        <Pagination
+                          currentPage={currentPage}
+                          totalPages={totalPages}
+                          onPageChange={handlePageChange}
+                        />
+                      )}
+                    </>
+                  )}
+                </>
               )}
             </ContentContainer>
           </ContentArea>
@@ -159,4 +342,14 @@ const PageDescription = styled('p')(({ theme }) => ({
   fontSize: '1rem',
   color: theme.palette.text.secondary,
   lineHeight: 1.6,
+}));
+
+const NoResultsMessage = styled('div')(({ theme }) => ({
+  padding: theme.spacing(6, 2),
+  textAlign: 'center',
+  fontSize: '1rem',
+  color: theme.palette.text.secondary,
+  backgroundColor: 'white',
+  borderRadius: '16px',
+  boxShadow: theme.shadows[1],
 }));

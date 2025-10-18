@@ -71,7 +71,7 @@ export const Header = ({
           </SidebarToggleButton>
         )}
 
-        <LogoLink href="/">
+        <LogoLink href="/new">
           <LogoIcon />
           <span>AI Code Reviewer</span>
         </LogoLink>

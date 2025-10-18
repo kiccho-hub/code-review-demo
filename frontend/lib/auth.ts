@@ -80,8 +80,9 @@ export const authOptions: NextAuthOptions = {
             console.log('[AUTH DEBUG] User created:', backendUser.id);
           }
 
-          // UUIDをトークンに保存
+          // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
+          token.hasApiKey = !!backendUser.openai_api_key_encrypted; // APIキーが存在する場合はtrue
         } catch (error) {
           console.error('[AUTH ERROR] Error during user registration:', error);
           // エラーをthrowしてログインを失敗させる
@@ -109,6 +110,7 @@ export const authOptions: NextAuthOptions = {
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         session.user.image = token.image as string;
+        session.user.hasApiKey = token.hasApiKey as boolean; // APIキー登録状態
       }
 
       // NextAuth.jsが自動的にJWTトークンをHTTP-only Cookieに保存

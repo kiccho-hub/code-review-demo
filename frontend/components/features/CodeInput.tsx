@@ -181,6 +181,14 @@ const InputField = styled('textarea')(({ theme }) => ({
     backgroundColor: theme.palette.grey[100],
     cursor: 'not-allowed',
   },
+
+  // モバイル対応
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '14px', // モバイルでフォントサイズを小さく
+    minHeight: '40px',
+    padding: theme.spacing(1, 1.5),
+    borderRadius: '20px',
+  },
 }));
 
 const SendButton = styled('button', {
@@ -217,5 +225,17 @@ const SendButton = styled('button', {
   '& svg': {
     width: '20px',
     height: '20px',
+  },
+
+  // モバイル対応
+  [theme.breakpoints.down('sm')]: {
+    width: '40px', // モバイルでボタンサイズを小さく
+    height: '40px',
+    borderRadius: '12px',
+
+    '& svg': {
+      width: '16px',
+      height: '16px',
+    },
   },
 }));

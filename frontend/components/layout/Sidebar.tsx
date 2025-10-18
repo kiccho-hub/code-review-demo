@@ -142,6 +142,10 @@ const HistoryList = styled('ul')({
   listStyle: 'none',
   padding: 0,
   margin: 0,
+  minWidth: '244px', // サイドバー開閉時に潰れないように
+  whiteSpace: 'nowrap', // テキストの折り返しを防ぐ
+  overflow: 'hidden', // はみ出た部分を隠す
+  textOverflow: 'ellipsis', // はみ出た部分に省略記号を表示
 });
 
 const EmptyMessage = styled('li')(({ theme }) => ({
@@ -149,4 +153,5 @@ const EmptyMessage = styled('li')(({ theme }) => ({
   textAlign: 'center',
   fontSize: '0.875rem',
   color: theme.palette.grey[500],
+  minWidth: '244px', // サイドバー開閉時に潰れないように
 }));

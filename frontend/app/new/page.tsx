@@ -27,7 +27,7 @@ const NewPage = () => {
 
   // 認証状態とAPIキー状態の判定
   const isAuthenticated = status === 'authenticated';
-  const hasApiKey = false; // モック: 常にfalseでGPT-4oを無効化
+  const hasApiKey = session?.user?.hasApiKey ?? false; // セッションからAPIキー登録状態を取得
 
   // サイドバートグル
   const handleToggleSidebar = () => {
@@ -381,6 +381,20 @@ const UserMessage = styled(Box)({
   },
 });
 
+const UserAvatar = styled(Box)({
+  width: '36px',
+  height: '36px',
+  borderRadius: '50%',
+  backgroundColor: '#3B82F6',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  color: 'white',
+  flexShrink: 0,
+});
+
 const UserMessageContent = styled(Box)({
   flex: 1,
 });
@@ -499,8 +513,13 @@ const InputArea = styled(Box)(({ theme }) => ({
   paddingRight: '64px',
 
   [theme.breakpoints.down('md')]: {
-    paddingLeft: '32px', // タブレット以下: 32px
+    paddingLeft: '32px', // タブレット: 32px
     paddingRight: '32px',
+  },
+
+  [theme.breakpoints.down('sm')]: {
+    paddingLeft: '16px', // モバイル: 16px
+    paddingRight: '16px',
   },
 }));
 

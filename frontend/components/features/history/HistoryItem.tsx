@@ -10,12 +10,11 @@ interface HistoryItemProps {
 }
 
 const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
+  // 削除ボタンクリック時（親コンポーネントのダイアログを呼び出す）
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (confirm('このレビュー履歴を削除しますか？')) {
-      onDelete(session.id);
-    }
+    onDelete(session.id);
   };
 
   // 日時フォーマット

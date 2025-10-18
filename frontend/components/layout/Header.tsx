@@ -196,8 +196,13 @@ const AvatarImage = styled('img')({
   objectFit: 'cover',
 });
 
-const UserName = styled(Typography)({
+const UserName = styled(Typography)(({ theme }) => ({
   fontSize: '1rem',
   fontWeight: 500,
   color: '#F1F5F9',
-});
+
+  // モバイルでは非表示
+  [theme.breakpoints.down('sm')]: {
+    display: 'none',
+  },
+}));

@@ -1,6 +1,15 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  styled,
+} from '@mui/material';
 import type { Session } from 'next-auth';
 import { useMemo, useState } from 'react';
 import {
@@ -38,17 +47,37 @@ const HistoryPageClient = ({
   // ページネーション用のstate
   const [currentPage, setCurrentPage] = useState(1);
 
+  // 削除ダイアログ用のstate
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
+
   // サイドバートグル
   const handleToggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // セッション削除処理
-  const handleDeleteSession = async (sessionId: string) => {
+  // 削除ボタンクリック時（ダイアログを開く）
+  const handleDeleteClick = (sessionId: string) => {
+    setSessionToDelete(sessionId);
+    setDeleteDialogOpen(true);
+  };
+
+  // ダイアログキャンセル
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setSessionToDelete(null);
+  };
+
+  // ダイアログ確定（削除実行）
+  const handleDeleteConfirm = async () => {
+    if (!sessionToDelete) return;
+
     try {
-      await deleteSession(sessionId);
+      await deleteSession(sessionToDelete);
       // 成功したら一覧から削除
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
+      setDeleteDialogOpen(false);
+      setSessionToDelete(null);
     } catch (error) {
       console.error('[HISTORY PAGE] Failed to delete session:', error);
       alert('削除に失敗しました。もう一度お試しください。');
@@ -243,7 +272,7 @@ const HistoryPageClient = ({
                     <>
                       <HistoryList
                         sessions={paginatedSessions}
-                        onDelete={handleDeleteSession}
+                        onDelete={handleDeleteClick}
                       />
 
                       {/* ページネーション（2ページ以上ある場合のみ表示） */}
@@ -262,6 +291,34 @@ const HistoryPageClient = ({
           </ContentArea>
         </MainContent>
       </AppLayout>
+
+      {/* 削除確認ダイアログ */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+      >
+        <DialogTitle id="delete-dialog-title">レビュー履歴を削除</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-dialog-description">
+            このレビュー履歴を削除してもよろしいですか？
+            この操作は取り消すことができません。
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel} color="inherit">
+            キャンセル
+          </Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            削除
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageContainer>
   );
 };

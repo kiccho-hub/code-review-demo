@@ -86,7 +86,10 @@ export const authOptions: NextAuthOptions = {
 
           // デバッグログ: APIキー判定状態を確認
           console.log('[AUTH DEBUG] backendUser:', backendUser);
-          console.log('[AUTH DEBUG] openai_api_key_encrypted:', backendUser.openai_api_key_encrypted);
+          console.log(
+            '[AUTH DEBUG] openai_api_key_encrypted:',
+            backendUser.openai_api_key_encrypted
+          );
           console.log('[AUTH DEBUG] hasApiKey:', token.hasApiKey);
         } catch (error) {
           console.error('[AUTH ERROR] Error during user registration:', error);

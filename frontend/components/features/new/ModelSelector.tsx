@@ -84,14 +84,6 @@ const ModelSelector = ({
       isOpen={isOpen}
       data-testid="model-selector"
     >
-      {/* ゲストユーザー向けヒント */}
-      {!isAuthenticated && (
-        <GuestHint>
-          <InfoIcon />
-          ログインしてGPT-4oを利用
-        </GuestHint>
-      )}
-
       {/* トリガーボタン */}
       <SelectTrigger onClick={handleToggle} type="button">
         <SelectValue>
@@ -131,17 +123,6 @@ const ModelSelector = ({
 };
 
 export default ModelSelector;
-
-// 情報アイコンSVG（ゲストユーザー向けヒント用）
-const InfoIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
 
 // ロックアイコンSVG（GPT-4o無効時用）
 const LockIcon = () => (
@@ -201,7 +182,7 @@ const CheckIcon = ({ isVisible }: { isVisible: boolean }) => (
 
 const SelectContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen',
-})<{ isOpen: boolean }>(({ theme }) => ({
+})<{ isOpen: boolean }>(() => ({
   position: 'relative',
   minWidth: '180px',
 }));
@@ -308,27 +289,6 @@ const OptionLabel = styled('span')({
   alignItems: 'center',
   gap: '8px',
 });
-
-// ゲストユーザー向けヒント
-const GuestHint = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  bottom: 'calc(100% + 8px)',
-  left: 0,
-  right: 0,
-  backgroundColor: theme.palette.info.light,
-  color: theme.palette.info.dark,
-  padding: theme.spacing(1, 1.5),
-  borderRadius: theme.shape.borderRadius,
-  fontSize: '0.75rem',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-  boxShadow: theme.shadows[2],
-
-  '& svg': {
-    flexShrink: 0,
-  },
-}));
 
 // ロックアイコンのラッパー
 const LockIconWrapper = styled('span')(({ theme }) => ({

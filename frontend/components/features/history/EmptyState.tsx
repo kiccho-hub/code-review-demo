@@ -39,7 +39,7 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
   textAlign: 'center',
   padding: theme.spacing(16, 6),
   backgroundColor: 'white',
-  borderRadius: theme.shape.borderRadius * 4, // radius-xl
+  borderRadius: '16px', // radius-xl (theme.shape.borderRadius * 4)
   boxShadow: theme.shadows[1],
 }));
 

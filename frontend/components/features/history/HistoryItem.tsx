@@ -46,17 +46,17 @@ const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
         </HistoryItemContent>
       </HistoryItemLink>
       <HistoryItemActions showActions={showActions}>
-        <IconButton
+        <IconButtonLink
           href={`/history/${session.id}`}
           onClick={(e: React.MouseEvent) => e.stopPropagation()}
         >
           <EyeIcon />
           <Tooltip>詳細を見る</Tooltip>
-        </IconButton>
-        <IconButton as="button" type="button" onClick={handleDelete} danger>
+        </IconButtonLink>
+        <IconButtonElement type="button" onClick={handleDelete} danger>
           <TrashIcon />
           <Tooltip>削除</Tooltip>
-        </IconButton>
+        </IconButtonElement>
       </HistoryItemActions>
     </HistoryItemContainer>
   );
@@ -149,10 +149,8 @@ const HistoryItemActions = styled('div')<{ showActions: boolean }>(
   })
 );
 
-const IconButton = styled(Link, {
-  shouldForwardProp: (prop) => prop !== 'danger',
-})<{ danger?: boolean }>(({ theme, danger }) => ({
-  position: 'relative',
+const iconButtonBaseStyles = (theme: any) => ({
+  position: 'relative' as const,
   width: '32px',
   height: '32px',
   border: `1px solid ${theme.palette.grey[300]}`,
@@ -165,6 +163,27 @@ const IconButton = styled(Link, {
   transition: 'all 0.2s ease',
   color: theme.palette.text.secondary,
   textDecoration: 'none',
+});
+
+const IconButtonLink = styled(Link)(({ theme }) => ({
+  ...iconButtonBaseStyles(theme),
+
+  '&:hover': {
+    backgroundColor: theme.palette.grey[50],
+    borderColor: theme.palette.primary.main,
+    color: theme.palette.primary.main,
+
+    '& > span': {
+      opacity: 1,
+      visibility: 'visible',
+    },
+  },
+}));
+
+const IconButtonElement = styled('button', {
+  shouldForwardProp: (prop) => prop !== 'danger',
+})<{ danger?: boolean }>(({ theme, danger }) => ({
+  ...iconButtonBaseStyles(theme),
 
   '&:hover': {
     backgroundColor: theme.palette.grey[50],
@@ -187,7 +206,7 @@ const Tooltip = styled('span')(({ theme }) => ({
   backgroundColor: theme.palette.grey[900],
   color: 'white',
   fontSize: '0.75rem',
-  borderRadius: theme.shape.borderRadius / 2,
+  borderRadius: '4px',
   whiteSpace: 'nowrap',
   opacity: 0,
   visibility: 'hidden',

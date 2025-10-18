@@ -26,7 +26,7 @@ export default HistoryList;
 const HistoryListContainer = styled('ul')(({ theme }) => ({
   listStyle: 'none',
   backgroundColor: 'white',
-  borderRadius: theme.shape.borderRadius * 4, // radius-xl
+  borderRadius: '16px', // radius-xl (theme.shape.borderRadius * 4)
   boxShadow: theme.shadows[1],
   overflow: 'hidden',
   padding: 0,

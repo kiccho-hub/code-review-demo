@@ -19,6 +19,60 @@ interface NewPageClientProps {
   hasApiKey: boolean;
 }
 
+// モック履歴データ（10件）
+const mockHistorySessions = [
+  {
+    id: '1',
+    title: 'React Hooksのエラーハンドリング改善',
+    created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30分前
+  },
+  {
+    id: '2',
+    title: 'TypeScript型定義の最適化',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2時間前
+  },
+  {
+    id: '3',
+    title: 'APIエンドポイントのリファクタリング',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5時間前
+  },
+  {
+    id: '4',
+    title: 'Zodスキーマのバリデーション強化',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1日前
+  },
+  {
+    id: '5',
+    title: 'Next.js App Routerのキャッシュ戦略',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), // 2日前
+  },
+  {
+    id: '6',
+    title: 'FastAPI依存性注入パターン改善',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), // 3日前
+  },
+  {
+    id: '7',
+    title: 'SQLAlchemy N+1問題の解消',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), // 5日前
+  },
+  {
+    id: '8',
+    title: 'Material-UI Themeカスタマイズ',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), // 1週間前
+  },
+  {
+    id: '9',
+    title: 'JWTトークンのリフレッシュロジック',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), // 10日前
+  },
+  {
+    id: '10',
+    title: 'Playwright E2Eテストの安定化',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), // 2週間前
+  },
+];
+
 // NewPageClientコンポーネント
 const NewPageClient = ({ session, hasApiKey }: NewPageClientProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -123,6 +177,7 @@ function calculateTotal(items) {
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={isAuthenticated}
+          recentSessions={session ? mockHistorySessions : undefined}
         />
 
         {/* メインコンテンツ */}

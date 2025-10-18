@@ -1,15 +1,20 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 
 // APIキーバナーコンポーネント
 const ApiKeyBanner = () => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
   return (
     <Banner data-testid="api-key-banner">
       <BannerContent>
         <BannerIcon>⚡</BannerIcon>
         <BannerText>
-          GPT-4oを有効化して、より高度なコードレビューを受けましょう
+          {isMobile
+            ? 'GPT-4oを有効化'
+            : 'GPT-4oを有効化して、より高度なコードレビューを受けましょう'}
         </BannerText>
       </BannerContent>
       <BannerButton href="/settings" data-testid="register-api-key-button">
@@ -31,21 +36,46 @@ const Banner = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: theme.spacing(2),
+
+  // モバイル対応
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: theme.spacing(1),
+    padding: theme.spacing(1.5, 2),
+  },
 }));
 
 const BannerContent = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1.5),
+
+  // モバイル対応
+  [theme.breakpoints.down('sm')]: {
+    width: '100%',
+  },
 }));
 
-const BannerIcon = styled('span')({
+const BannerIcon = styled('span')(({ theme }) => ({
   fontSize: '1.25rem',
-});
+
+  // モバイル対応（少し小さく）
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '1rem',
+  },
+}));
 
 const BannerText = styled('span')(({ theme }) => ({
   fontSize: '0.875rem',
   color: theme.palette.text.secondary,
+  lineHeight: 1.5,
+
+  // モバイル対応（さらに小さく、行間調整）
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '0.75rem',
+    lineHeight: 1.4,
+  },
 }));
 
 const BannerButton = styled('a')(({ theme }) => ({
@@ -64,5 +94,12 @@ const BannerButton = styled('a')(({ theme }) => ({
 
   '&:hover': {
     backgroundColor: theme.palette.warning.dark,
+  },
+
+  // モバイル対応（右寄せ、コンパクト化）
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '0.75rem',
+    padding: theme.spacing(0.75, 1.5),
+    alignSelf: 'flex-end',
   },
 }));

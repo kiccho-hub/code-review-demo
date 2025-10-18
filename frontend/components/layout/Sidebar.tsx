@@ -11,11 +11,33 @@ interface SidebarProps {
   isAuthenticated: boolean; // 認証状態
   hideHistory?: boolean; // 履歴セクションを非表示にするかどうか
   showSearchFilter?: boolean; // 検索・フィルター機能を表示するかどうか
+  recentSessions?: Array<{
+    // 最近のセッション履歴（オプショナル）
+    id: string;
+    title: string;
+    created_at: string;
+  }>;
   onSearchChange?: (value: string) => void; // 検索文字列変更時のコールバック
   onModelChange?: (value: string) => void; // モデルフィルター変更時のコールバック
   onLanguageChange?: (value: string) => void; // 言語フィルター変更時のコールバック
   onPeriodChange?: (value: string) => void; // 期間フィルター変更時のコールバック
 }
+
+// 相対時間フォーマット関数
+const formatRelativeTime = (dateString: string): string => {
+  const now = new Date();
+  const past = new Date(dateString);
+  const diffMs = now.getTime() - past.getTime();
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffMins < 1) return '今';
+  if (diffMins < 60) return `${diffMins}分前`;
+  if (diffHours < 24) return `${diffHours}時間前`;
+  if (diffDays === 1) return '昨日';
+  return `${diffDays}日前`;
+};
 
 // サイドバーコンポーネント
 const Sidebar = ({
@@ -24,6 +46,7 @@ const Sidebar = ({
   isAuthenticated,
   hideHistory = false,
   showSearchFilter = false,
+  recentSessions,
   onSearchChange,
   onModelChange,
   onLanguageChange,
@@ -129,9 +152,24 @@ const Sidebar = ({
         <SidebarContent>
           {isAuthenticated ? (
             // ログインユーザー: 履歴一覧
-            <HistoryList data-testid="history-list">
-              <EmptyMessage>履歴なし</EmptyMessage>
-            </HistoryList>
+            recentSessions && recentSessions.length > 0 ? (
+              <HistoryList data-testid="history-list">
+                {recentSessions.map((session) => (
+                  <HistoryItemElement key={session.id}>
+                    <HistoryItemLink href={`/history/${session.id}`}>
+                      <HistoryItemTitle>{session.title}</HistoryItemTitle>
+                      <HistoryItemDate>
+                        {formatRelativeTime(session.created_at)}
+                      </HistoryItemDate>
+                    </HistoryItemLink>
+                  </HistoryItemElement>
+                ))}
+              </HistoryList>
+            ) : (
+              <HistoryList data-testid="history-list">
+                <EmptyMessage>履歴なし</EmptyMessage>
+              </HistoryList>
+            )
           ) : (
             // ゲストユーザー: ログインCTA
             <LoginPrompt>
@@ -325,6 +363,42 @@ const EmptyMessage = styled('li')(({ theme }) => ({
   fontSize: '0.875rem',
   color: theme.palette.grey[500],
   minWidth: '244px', // サイドバー開閉時に潰れないように
+}));
+
+// 履歴アイテム用スタイルドコンポーネント
+
+const HistoryItemElement = styled('li')(({ theme }) => ({
+  listStyle: 'none',
+  marginBottom: theme.spacing(0.5),
+}));
+
+const HistoryItemLink = styled(Link)(({ theme }) => ({
+  display: 'block',
+  padding: theme.spacing(1.5, 1),
+  borderRadius: theme.shape.borderRadius,
+  textDecoration: 'none',
+  color: 'inherit',
+  transition: 'background-color 0.2s ease',
+  minHeight: '44px', // タップ可能性の確保
+
+  '&:hover': {
+    backgroundColor: theme.palette.grey[200],
+  },
+}));
+
+const HistoryItemTitle = styled('div')(({ theme }) => ({
+  fontSize: '0.875rem',
+  fontWeight: 500,
+  color: theme.palette.text.primary,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  marginBottom: theme.spacing(0.5),
+}));
+
+const HistoryItemDate = styled('div')(({ theme }) => ({
+  fontSize: '0.75rem',
+  color: theme.palette.text.secondary,
 }));
 
 // ゲストユーザー向けコンポーネント

@@ -17,6 +17,9 @@ import Sidebar from '@/components/layout/Sidebar';
 interface NewPageClientProps {
   session: Session | null;
   hasApiKey: boolean;
+  // 履歴表示用の初期値（/history/[id]ページで使用）
+  initialMessages?: Message[];
+  sessionId?: string;
 }
 
 // モック履歴データ（10件）
@@ -74,9 +77,14 @@ const mockHistorySessions = [
 ];
 
 // NewPageClientコンポーネント
-const NewPageClient = ({ session, hasApiKey }: NewPageClientProps) => {
+const NewPageClient = ({
+  session,
+  hasApiKey,
+  initialMessages = [],
+  sessionId,
+}: NewPageClientProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isGenerating, setIsGenerating] = useState(false);
 
   // 認証状態の判定
@@ -200,7 +208,7 @@ function calculateTotal(items) {
             )}
           </ChatArea>
 
-          {/* 入力エリア */}
+          {/* 入力エリア（常に表示） */}
           <InputArea
             onSend={handleSendMessage}
             isGenerating={isGenerating}

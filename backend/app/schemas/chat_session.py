@@ -3,10 +3,12 @@ ChatSession schemas for request/response validation.
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+from app.schemas.message import MessageResponse
 
 
 class ChatSessionCreate(BaseModel):
@@ -76,5 +78,49 @@ class ChatSessionResponse(BaseModel):
                 "language": "python",
                 "created_at": "2025-10-15T02:00:00Z",
                 "updated_at": "2025-10-15T02:00:00Z",
+            }
+        }
+
+
+class ChatSessionResponseWithMessages(ChatSessionResponse):
+    """
+    チャットセッション情報レスポンススキーマ（メッセージ含む）。
+    セッション詳細取得時に使用（/history/[id]ページ用）。
+    """
+
+    messages: List[MessageResponse] = Field(
+        default_factory=list, description="セッションに属するメッセージ一覧"
+    )
+
+    class Config:
+        from_attributes = True
+        json_schema_extra = {
+            "example": {
+                "id": "650e8400-e29b-41d4-a716-446655440001",
+                "user_id": "550e8400-e29b-41d4-a716-446655440000",
+                "title": "ユーザー認証機能のレビュー",
+                "language": "python",
+                "created_at": "2025-10-15T02:00:00Z",
+                "updated_at": "2025-10-15T02:00:00Z",
+                "messages": [
+                    {
+                        "id": "750e8400-e29b-41d4-a716-446655440002",
+                        "chat_session_id": "650e8400-e29b-41d4-a716-446655440001",
+                        "role": "user",
+                        "content": "def calculate_sum(a, b):\n    return a + b",
+                        "model_name": None,
+                        "tokens_used": None,
+                        "created_at": "2025-10-15T02:00:00Z",
+                    },
+                    {
+                        "id": "750e8400-e29b-41d4-a716-446655440003",
+                        "chat_session_id": "650e8400-e29b-41d4-a716-446655440001",
+                        "role": "assistant",
+                        "content": "このコードは基本的な加算関数です。問題ありません。",
+                        "model_name": "TinySwallow-1.5B",
+                        "tokens_used": None,
+                        "created_at": "2025-10-15T02:00:00Z",
+                    },
+                ],
             }
         }

@@ -18,6 +18,7 @@ from app.models.user import User
 from app.schemas.chat_session import (
     ChatSessionCreate,
     ChatSessionResponse,
+    ChatSessionResponseWithMessages,
     ChatSessionUpdate,
 )
 
@@ -101,24 +102,29 @@ async def get_sessions(
         ) from e
 
 
-@router.get("/{session_id}", response_model=ChatSessionResponse)
+@router.get("/{session_id}", response_model=ChatSessionResponseWithMessages)
 async def get_session(
     session_id: str,
+    include_messages: bool = Query(
+        True, description="メッセージを含めるかどうか（デフォルト: True）"
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> ChatSessionResponse:
+) -> ChatSessionResponseWithMessages:
     """
     特定のチャットセッション情報を取得する。
 
     認証必須。自分自身のセッションのみ取得可能。
+    デフォルトでメッセージも含めて返す（/history/[id]ページ用）。
 
     Args:
         session_id: セッションID（UUID文字列）
+        include_messages: メッセージを含めるか（デフォルト: True）
         db: データベースセッション
         current_user: 認証済みユーザー
 
     Returns:
-        チャットセッション情報（メッセージは含まない）
+        チャットセッション情報（メッセージ含む）
 
     Raises:
         HTTPException:
@@ -127,14 +133,16 @@ async def get_session(
             - 500: データベースエラー
     """
     try:
-        # セッションを取得
-        result = await db.execute(
-            select(ChatSession).where(
-                and_(
-                    ChatSession.id == session_id, ChatSession.deleted_at.is_(None)
-                )
-            )
+        # セッションを取得（メッセージも含める）
+        query = select(ChatSession).where(
+            and_(ChatSession.id == session_id, ChatSession.deleted_at.is_(None))
         )
+
+        # メッセージを含める場合、selectinloadで一緒に取得
+        if include_messages:
+            query = query.options(selectinload(ChatSession.messages))
+
+        result = await db.execute(query)
         session = result.scalar_one_or_none()
 
         if not session:

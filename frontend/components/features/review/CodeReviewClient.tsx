@@ -279,7 +279,7 @@ const MainContent = styled(Box, {
 const ChatArea = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
-  padding: theme.spacing(0, 3, 3, 3), // 上部マージンを削除（history/idページ対応）
+  padding: theme.spacing(2, 3, 3, 3), // 上部に16pxの余白を追加
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2.5),

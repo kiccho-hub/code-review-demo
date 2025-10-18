@@ -37,10 +37,8 @@ const Banner = styled(Box)(({ theme }) => ({
   justifyContent: 'space-between',
   gap: theme.spacing(2),
 
-  // モバイル対応
+  // モバイル対応（横並びを維持、左右に配置）
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
     gap: theme.spacing(1),
     padding: theme.spacing(1.5, 2),
   },
@@ -51,9 +49,9 @@ const BannerContent = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(1.5),
 
-  // モバイル対応
+  // モバイル対応（gapを縮小）
   [theme.breakpoints.down('sm')]: {
-    width: '100%',
+    gap: theme.spacing(1),
   },
 }));
 
@@ -96,10 +94,9 @@ const BannerButton = styled('a')(({ theme }) => ({
     backgroundColor: theme.palette.warning.dark,
   },
 
-  // モバイル対応（右寄せ、コンパクト化）
+  // モバイル対応（コンパクト化）
   [theme.breakpoints.down('sm')]: {
     fontSize: '0.75rem',
     padding: theme.spacing(0.75, 1.5),
-    alignSelf: 'flex-end',
   },
 }));

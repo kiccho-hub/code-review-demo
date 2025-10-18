@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Alert } from '@mui/material';
 import { authOptions } from '@/lib/auth';
 import { getSessionWithMessagesServer } from '@/lib/api/server';
-import NewPageClient from '@/app/new/NewPageClient';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import type { Message } from '@/components/features/new';
 
 // ============================================================
@@ -177,7 +177,7 @@ async function getUser(id: string): Promise<Result<User>> {
  * /history/[id]ルートで過去のチャットセッションを表示します。
  * - 認証必須
  * - セッション取得時にuser_id検証（他人のセッションはアクセス不可）
- * - NewPageClientを再利用し、履歴表示モードで動作
+ * - CodeReviewClientを再利用し、履歴表示モードで動作
  *
  * ⚠️ フォールバック戦略:
  * - 優先順位1: 実際のバックエンドAPI（本来の実装）
@@ -239,7 +239,7 @@ const HistoryDetailPage = async ({
     reviewSession = mockSession;
   }
 
-  // メッセージをNewPageClient用の形式に変換
+  // メッセージをCodeReviewClient用の形式に変換
   const initialMessages: Message[] = reviewSession.messages.map((msg: any) => ({
     id: msg.id,
     role: msg.role,
@@ -261,15 +261,8 @@ const HistoryDetailPage = async ({
         </Alert>
       )}
 
-      {/* 履歴セッション情報バナー */}
-      <Alert severity="info" sx={{ mb: 3 }}>
-        これは過去のレビューセッションです（
-        {new Date(reviewSession.created_at).toLocaleString('ja-JP')}
-        ）。コードを編集して再度レビューを実行することもできます。
-      </Alert>
-
-      {/* NewPageClientを再利用（初期値を渡す） */}
-      <NewPageClient
+      {/* CodeReviewClientを再利用（初期値を渡す） */}
+      <CodeReviewClient
         session={session}
         hasApiKey={session.user.hasApiKey ?? false}
         initialMessages={initialMessages}

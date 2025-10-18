@@ -1,3 +1,22 @@
+/**
+ * コードレビュークライアントコンポーネント
+ *
+ * 共通コンポーネント: /newと/history/[id]の両方で使用
+ *
+ * 使用箇所:
+ * - /app/new/page.tsx - 新規コードレビューページ
+ * - /app/history/[id]/page.tsx - 過去のレビュー詳細ページ
+ *
+ * Props:
+ * - session: NextAuthセッション情報
+ * - hasApiKey: OpenAI APIキー登録済みフラグ
+ * - initialMessages: 初期メッセージ（履歴表示時のみ）
+ * - sessionId: セッションID（履歴表示時のみ）
+ *
+ * 動作の違い:
+ * - /new: initialMessages = [] (空の状態でスタート)
+ * - /history/[id]: initialMessages = [過去のメッセージ] (SSRで初期表示)
+ */
 'use client';
 
 import { Box, styled } from '@mui/material';
@@ -13,8 +32,8 @@ import {
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 
-// NewPageClientのProps
-interface NewPageClientProps {
+// CodeReviewClientのProps
+interface CodeReviewClientProps {
   session: Session | null;
   hasApiKey: boolean;
   // 履歴表示用の初期値（/history/[id]ページで使用）
@@ -76,13 +95,13 @@ const mockHistorySessions = [
   },
 ];
 
-// NewPageClientコンポーネント
-const NewPageClient = ({
+// CodeReviewClientコンポーネント
+const CodeReviewClient = ({
   session,
   hasApiKey,
   initialMessages = [],
   sessionId,
-}: NewPageClientProps) => {
+}: CodeReviewClientProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -222,7 +241,7 @@ function calculateTotal(items) {
   );
 };
 
-export default NewPageClient;
+export default CodeReviewClient;
 
 // Styled Components
 
@@ -259,7 +278,7 @@ const MainContent = styled(Box, {
 const ChatArea = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
-  padding: theme.spacing(3),
+  padding: theme.spacing(0, 3, 3, 3), // 上部マージンを削除（history/idページ対応）
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2.5),

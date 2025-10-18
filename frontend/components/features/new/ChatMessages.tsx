@@ -36,7 +36,11 @@ const ChatMessages = ({
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatar>
-              {session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'}
+              {session?.user?.image ? (
+                <UserImage src={session.user.image} alt="User avatar" />
+              ) : (
+                session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
+              )}
             </UserAvatar>
             <UserMessageContent>
               <UserMessageBubble>
@@ -122,6 +126,13 @@ const UserAvatar = styled(Box)({
   fontSize: '0.875rem',
   color: 'white',
   flexShrink: 0,
+  overflow: 'hidden', // 画像がはみ出さないように
+});
+
+const UserImage = styled('img')({
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover',
 });
 
 const UserMessageContent = styled(Box)({
@@ -133,13 +144,14 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   borderRadius: '16px',
   fontSize: '1rem',
   lineHeight: 1.6,
-  backgroundColor: '#2563EB',
-  color: 'white',
+  backgroundColor: 'white',
+  color: theme.palette.text.primary,
+  border: `1px solid ${theme.palette.grey[300]}`, // System側と同じ灰色ボーダー
   borderBottomRightRadius: '8px',
 
   '& pre': {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    color: 'white',
+    backgroundColor: '#1E1E1E', // System側と同じダークテーマ
+    color: '#D4D4D4', // System側と同じテキストカラー
     padding: theme.spacing(1.5),
     borderRadius: '8px',
     overflow: 'auto',
@@ -147,7 +159,6 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
     fontFamily: 'monospace',
     fontSize: '14px',
     lineHeight: 1.6,
-    border: '1px solid rgba(255, 255, 255, 0.2)',
   },
 }));
 

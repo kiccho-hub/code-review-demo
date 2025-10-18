@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
 import { getUser } from '@/lib/api/users';
 import { authOptions } from '@/lib/auth';
-import NewPageClient from './NewPageClient';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 
 // Server Component
 const NewPage = async () => {
@@ -20,7 +20,7 @@ const NewPage = async () => {
     }
   }
 
-  return <NewPageClient session={session} hasApiKey={hasApiKey} />;
+  return <CodeReviewClient session={session} hasApiKey={hasApiKey} />;
 };
 
 export default NewPage;

@@ -91,7 +91,7 @@ const TrashIcon = () => (
 
 const HistoryItemContainer = styled('li')(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
-  borderBottom: `1px solid ${theme.palette.grey[100]}`,
+  borderBottom: `1px solid ${theme.palette.grey[200]}`,
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',

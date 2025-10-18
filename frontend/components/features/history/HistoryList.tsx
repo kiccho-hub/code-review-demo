@@ -1,8 +1,8 @@
 'use client';
 
 import { styled } from '@mui/material';
-import HistoryItem from './HistoryItem';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
+import HistoryItem from './HistoryItem';
 
 interface HistoryListProps {
   sessions: ChatSessionResponse[];

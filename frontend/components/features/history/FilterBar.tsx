@@ -1,54 +1,25 @@
 'use client';
 
 import { styled } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-interface SearchFilterBarProps {
-  onSearchChange: (value: string) => void;
+interface FilterBarProps {
   onModelChange: (value: string) => void;
   onLanguageChange: (value: string) => void;
   onPeriodChange: (value: string) => void;
 }
 
-const SearchFilterBar = ({
-  onSearchChange,
+const FilterBar = ({
   onModelChange,
   onLanguageChange,
   onPeriodChange,
-}: SearchFilterBarProps) => {
-  const [searchValue, setSearchValue] = useState('');
+}: FilterBarProps) => {
   const [modelValue, setModelValue] = useState('すべてのモデル');
   const [languageValue, setLanguageValue] = useState('すべての言語');
   const [periodValue, setPeriodValue] = useState('すべての期間');
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setSearchValue(value);
-    onSearchChange(value);
-  };
-
   return (
-    <Container data-testid="search-filter-bar">
-      {/* 検索ボックス */}
-      <SearchBox>
-        <SearchIcon>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-              clipRule="evenodd"
-            />
-          </svg>
-        </SearchIcon>
-        <SearchInput
-          type="text"
-          placeholder="タイトルで検索..."
-          aria-label="履歴を検索"
-          value={searchValue}
-          onChange={handleSearchChange}
-        />
-      </SearchBox>
-
+    <Container data-testid="filter-bar">
       {/* モデルフィルター */}
       <FilterSelect
         value={modelValue}
@@ -98,7 +69,7 @@ const SearchFilterBar = ({
   );
 };
 
-export default SearchFilterBar;
+export default FilterBar;
 
 // フィルター選択コンポーネント
 interface FilterSelectProps {
@@ -109,6 +80,36 @@ interface FilterSelectProps {
 
 const FilterSelect = ({ value, onChange, options }: FilterSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const selectRef = useRef<HTMLDivElement>(null);
+
+  // ドロップダウン外クリックで閉じる処理
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        selectRef.current &&
+        !selectRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    // Escapeキーで閉じる処理
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen]);
 
   const handleSelect = (optionValue: string, optionLabel: string) => {
     onChange(optionLabel);
@@ -116,14 +117,10 @@ const FilterSelect = ({ value, onChange, options }: FilterSelectProps) => {
   };
 
   return (
-    <CustomSelect isOpen={isOpen}>
-      <SelectTrigger
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        onBlur={() => setTimeout(() => setIsOpen(false), 200)}
-      >
+    <CustomSelect ref={selectRef} isOpen={isOpen}>
+      <SelectTrigger type="button" onClick={() => setIsOpen(!isOpen)}>
         <SelectValue>{value}</SelectValue>
-        <SelectArrow>
+        <SelectArrow className="select-arrow">
           <svg viewBox="0 0 12 8" fill="none">
             <path
               d="M1 1.5L6 6.5L11 1.5"
@@ -135,7 +132,7 @@ const FilterSelect = ({ value, onChange, options }: FilterSelectProps) => {
           </svg>
         </SelectArrow>
       </SelectTrigger>
-      <SelectDropdown>
+      <SelectDropdown className="select-dropdown">
         {options.map((option) => (
           <SelectOption
             key={option.value}
@@ -143,15 +140,17 @@ const FilterSelect = ({ value, onChange, options }: FilterSelectProps) => {
             onClick={() => handleSelect(option.value, option.label)}
           >
             <span>{option.label}</span>
-            <CheckIcon>
-              <svg viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </CheckIcon>
+            {value === option.label && (
+              <CheckIcon>
+                <svg viewBox="0 0 20 20" fill="currentColor">
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </CheckIcon>
+            )}
           </SelectOption>
         ))}
       </SelectDropdown>
@@ -175,43 +174,6 @@ const Container = styled('div')(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
     alignItems: 'stretch',
-  },
-}));
-
-const SearchBox = styled('div')(({ theme }) => ({
-  flex: 1,
-  minWidth: '250px',
-  position: 'relative',
-
-  [theme.breakpoints.down('sm')]: {
-    minWidth: '100%',
-  },
-}));
-
-const SearchIcon = styled('div')(({ theme }) => ({
-  position: 'absolute',
-  left: theme.spacing(2),
-  top: '50%',
-  transform: 'translateY(-50%)',
-  color: theme.palette.grey[400],
-  pointerEvents: 'none',
-  display: 'flex',
-  alignItems: 'center',
-}));
-
-const SearchInput = styled('input')(({ theme }) => ({
-  width: '100%',
-  height: '40px',
-  padding: `0 ${theme.spacing(2)} 0 ${theme.spacing(6)}`,
-  border: `1px solid ${theme.palette.grey[300]}`,
-  borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
-  transition: 'all 0.2s ease',
-
-  '&:focus': {
-    outline: 'none',
-    borderColor: theme.palette.primary.main,
-    boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.1)',
   },
 }));
 

@@ -1,16 +1,17 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import { useState, useMemo } from 'react';
 import type { Session } from 'next-auth';
-import { Header } from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
+import { useMemo, useState } from 'react';
 import {
   EmptyState,
+  FilterBar,
   HistoryList,
-  SearchFilterBar,
   Pagination,
+  SearchBar,
 } from '@/components/features/history';
+import { Header } from '@/components/layout/Header';
+import Sidebar from '@/components/layout/Sidebar';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { deleteSession } from '@/lib/api/sessions';
 
@@ -230,9 +231,11 @@ const HistoryPageClient = ({
                 <EmptyState />
               ) : (
                 <>
-                  {/* 検索・フィルターバー */}
-                  <SearchFilterBar
-                    onSearchChange={handleSearchChange}
+                  {/* 検索バー */}
+                  <SearchBar onSearchChange={handleSearchChange} />
+
+                  {/* フィルターバー */}
+                  <FilterBar
                     onModelChange={handleModelChange}
                     onLanguageChange={handleLanguageChange}
                     onPeriodChange={handlePeriodChange}

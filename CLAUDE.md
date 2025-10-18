@@ -643,6 +643,12 @@ code-review-demo/
 │   │   ├── history/      # 履歴ページ
 │   │   └── settings/     # 設定ページ
 │   ├── components/       # 再利用可能コンポーネント
+│   │   ├── features/    # ページ固有の機能コンポーネント（⭐重要）
+│   │   │   ├── new/     # /newページ専用コンポーネント
+│   │   │   ├── settings/ # /settingsページ専用コンポーネント
+│   │   │   └── shared/  # 複数ページで共有するコンポーネント
+│   │   ├── layout/      # レイアウトコンポーネント（Header, Sidebar）
+│   │   └── ui/          # 汎用UIコンポーネント
 │   ├── types/            # TypeScript型定義
 │   ├── tests/            # Vitestテスト
 │   ├── e2e/              # Playwright E2Eテスト
@@ -682,6 +688,76 @@ code-review-demo/
 ├── TASKS.md             # GitHub Issues連携タスク管理
 ├── CLAUDE.md            # このファイル
 └── README.md            # プロジェクト概要
+```
+
+### フロントエンド components/features/ アーキテクチャ（重要）
+
+**⭐ 設計原則**: ページ単位でコンポーネントを整理（機能単位ではない）
+
+**ディレクトリ構成**:
+```
+frontend/components/features/
+├── new/              # /newページ専用コンポーネント
+│   ├── ApiKeyBanner.tsx
+│   ├── ChatMessages.tsx
+│   ├── CodeInput.tsx
+│   ├── EmptyState.tsx
+│   ├── InputArea.tsx
+│   ├── ModelSelector.tsx
+│   ├── ReviewResult.tsx
+│   └── index.ts
+├── settings/         # /settingsページ専用コンポーネント
+│   ├── ApiKeyBanner.tsx
+│   ├── ApiKeyDisplay.tsx
+│   ├── ApiKeyForm.tsx
+│   ├── ApiKeyManagement.tsx
+│   ├── ApiKeySection.tsx
+│   ├── PreferencesSection.tsx
+│   ├── ProfileSection.tsx
+│   ├── SettingsLayout.tsx
+│   ├── SettingsPageClient.tsx
+│   ├── SettingsSidebar.tsx
+│   └── index.ts
+└── shared/           # 複数ページで共有するコンポーネント
+    ├── CodeEditor.tsx
+    ├── CustomSelect.tsx
+    └── index.ts
+```
+
+**使用例**:
+```typescript
+// ❌ 悪い例（古い機能ベース構造）
+import CodeEditor from '@/components/features/code-editor/CodeEditor';
+import ModelSelector from '@/components/features/model-selector/ModelSelector';
+
+// ✅ 良い例（新しいページベース構造）
+import { CodeInput, ModelSelector } from '@/components/features/new';
+import { CodeEditor } from '@/components/features/shared';
+```
+
+**理由**:
+- Next.js App Routerのページ構造と一致
+- ページ単位でコンポーネントの所有権が明確
+- インポートパスがシンプルになる
+- 新しいページ追加時にディレクトリを追加するだけで済む
+
+**Server/Client Component 分離パターン**:
+```typescript
+// app/new/page.tsx (Server Component)
+export default async function NewPage() {
+  const session = await getServerSession(authOptions);
+  const user = await getUser(session.user.id); // サーバーサイドでユーザーデータ取得
+
+  return <NewPageClient session={session} hasApiKey={!!user.openai_api_key_encrypted} />;
+}
+
+// app/new/NewPageClient.tsx (Client Component)
+'use client';
+import { EmptyState, ChatMessages, InputArea } from '@/components/features/new';
+
+export default function NewPageClient({ session, hasApiKey }) {
+  // クライアントサイドのインタラクション処理
+}
 ```
 
 ## Serena MCPサーバー連携

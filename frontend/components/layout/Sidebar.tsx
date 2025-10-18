@@ -8,10 +8,11 @@ import Link from 'next/link';
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
+  isAuthenticated: boolean; // 認証状態
 }
 
 // サイドバーコンポーネント
-const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
+const Sidebar = ({ isOpen, onToggle, isAuthenticated }: SidebarProps) => {
   return (
     <SidebarContainer isOpen={isOpen} data-testid="sidebar">
       {/* サイドバーヘッダー */}
@@ -20,17 +21,48 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
           <PlusIcon />
           新しいチャット
         </NewChatButton>
-        <HistoryHeaderRow>
-          <HistoryTitle>履歴</HistoryTitle>
-          <ViewAllLink href="/history">すべて見る →</ViewAllLink>
-        </HistoryHeaderRow>
+
+        {isAuthenticated ? (
+          // ログインユーザー: 履歴表示
+          <HistoryHeaderRow>
+            <HistoryTitle>履歴</HistoryTitle>
+            <ViewAllLink href="/history">すべて見る →</ViewAllLink>
+          </HistoryHeaderRow>
+        ) : (
+          // ゲストユーザー: メッセージ表示
+          <GuestMessage>ログインすると履歴を保存できます</GuestMessage>
+        )}
       </SidebarHeader>
 
       {/* サイドバーコンテンツ */}
       <SidebarContent>
-        <HistoryList data-testid="history-list">
-          <EmptyMessage>履歴なし</EmptyMessage>
-        </HistoryList>
+        {isAuthenticated ? (
+          // ログインユーザー: 履歴一覧
+          <HistoryList data-testid="history-list">
+            <EmptyMessage>履歴なし</EmptyMessage>
+          </HistoryList>
+        ) : (
+          // ゲストユーザー: ログインCTA
+          <LoginPrompt>
+            <LoginPromptIcon>✨</LoginPromptIcon>
+            <LoginPromptTitle>ログインして機能を拡張</LoginPromptTitle>
+            <FeatureList>
+              <FeatureItem>
+                <CheckIcon />
+                レビュー履歴の保存
+              </FeatureItem>
+              <FeatureItem>
+                <CheckIcon />
+                GPT-4oの利用
+              </FeatureItem>
+              <FeatureItem>
+                <CheckIcon />
+                継続的な対話
+              </FeatureItem>
+            </FeatureList>
+            <LoginButton href="/login">ログインする</LoginButton>
+          </LoginPrompt>
+        )}
       </SidebarContent>
     </SidebarContainer>
   );
@@ -46,6 +78,17 @@ const PlusIcon = () => (
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
+    />
+  </svg>
+);
+
+// チェックマークアイコンSVG（ゲストユーザー向け機能リスト用）
+const CheckIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+    <path
+      fillRule="evenodd"
+      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+      clipRule="evenodd"
     />
   </svg>
 );
@@ -168,4 +211,85 @@ const EmptyMessage = styled('li')(({ theme }) => ({
   fontSize: '0.875rem',
   color: theme.palette.grey[500],
   minWidth: '244px', // サイドバー開閉時に潰れないように
+}));
+
+// ゲストユーザー向けコンポーネント
+
+const GuestMessage = styled('div')(({ theme }) => ({
+  padding: theme.spacing(1.5, 1),
+  fontSize: '0.75rem',
+  color: theme.palette.grey[600],
+  textAlign: 'center',
+  lineHeight: 1.4,
+}));
+
+const LoginPrompt = styled(Box)(({ theme }) => ({
+  padding: theme.spacing(3, 2),
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: theme.spacing(2),
+  minWidth: '244px',
+}));
+
+const LoginPromptIcon = styled('div')(({ theme }) => ({
+  fontSize: '2rem',
+  marginBottom: theme.spacing(0.5),
+}));
+
+const LoginPromptTitle = styled('div')(({ theme }) => ({
+  fontSize: '1rem',
+  fontWeight: 600,
+  color: theme.palette.text.primary,
+  textAlign: 'center',
+}));
+
+const FeatureList = styled('ul')(({ theme }) => ({
+  listStyle: 'none',
+  padding: 0,
+  margin: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: theme.spacing(1.5),
+  width: '100%',
+}));
+
+const FeatureItem = styled('li')(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1),
+  fontSize: '0.875rem',
+  color: theme.palette.text.secondary,
+
+  '& svg': {
+    color: theme.palette.primary.main,
+    flexShrink: 0,
+  },
+}));
+
+const LoginButton = styled(Link)(({ theme }) => ({
+  width: '100%',
+  padding: theme.spacing(1.5, 2),
+  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+  color: 'white',
+  border: 'none',
+  borderRadius: theme.shape.borderRadius,
+  fontSize: '0.875rem',
+  fontWeight: 500,
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textDecoration: 'none',
+  marginTop: theme.spacing(1),
+
+  '&:hover': {
+    boxShadow: theme.shadows[4],
+    transform: 'translateY(-1px)',
+  },
+
+  '&:active': {
+    transform: 'translateY(0)',
+  },
 }));

@@ -119,7 +119,11 @@ function calculateTotal(items) {
       {/* メインレイアウト */}
       <AppLayout>
         {/* サイドバー */}
-        <Sidebar isOpen={isSidebarOpen} onToggle={handleToggleSidebar} />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onToggle={handleToggleSidebar}
+          isAuthenticated={isAuthenticated}
+        />
 
         {/* メインコンテンツ */}
         <MainContent isSidebarOpen={isSidebarOpen}>
@@ -146,6 +150,7 @@ function calculateTotal(items) {
             onSend={handleSendMessage}
             isGenerating={isGenerating}
             isAuthenticated={isAuthenticated}
+            hasApiKey={hasApiKey}
             onStopGenerating={handleStopGenerating}
           />
         </MainContent>

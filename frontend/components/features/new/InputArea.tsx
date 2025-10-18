@@ -9,6 +9,7 @@ interface InputAreaProps {
   onSend: (message: string) => void;
   isGenerating: boolean;
   isAuthenticated: boolean;
+  hasApiKey: boolean; // APIキー登録状態
   onStopGenerating: () => void;
 }
 
@@ -17,6 +18,7 @@ const InputArea = ({
   onSend,
   isGenerating,
   isAuthenticated,
+  hasApiKey,
   onStopGenerating,
 }: InputAreaProps) => {
   return (
@@ -34,7 +36,10 @@ const InputArea = ({
         <InputFooterRow>
           <ModelSelectorWrapper>
             <SettingLabel>モデル:</SettingLabel>
-            <ModelSelector />
+            <ModelSelector
+              isAuthenticated={isAuthenticated}
+              hasApiKey={hasApiKey}
+            />
           </ModelSelectorWrapper>
 
           <InputHelp>💡 コードと質問を入力して、継続的に対話できます</InputHelp>

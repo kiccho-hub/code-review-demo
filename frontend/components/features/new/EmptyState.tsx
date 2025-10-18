@@ -1,0 +1,49 @@
+'use client';
+
+import { Box, styled } from '@mui/material';
+
+// 空状態表示コンポーネント
+const EmptyState = () => {
+  return (
+    <EmptyStateContainer>
+      <EmptyIcon>💬</EmptyIcon>
+      <EmptyTitle>コードレビューを始めましょう</EmptyTitle>
+      <EmptyDescription>
+        コードと質問を入力すると、AIがレビューやアドバイスを提供します。何度でも質問を続けて、理解を深めることができます。
+      </EmptyDescription>
+    </EmptyStateContainer>
+  );
+};
+
+export default EmptyState;
+
+// Styled Components
+
+const EmptyStateContainer = styled(Box)(({ theme }) => ({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textAlign: 'center',
+  padding: theme.spacing(4),
+}));
+
+const EmptyIcon = styled('div')({
+  fontSize: '64px',
+  marginBottom: '16px',
+});
+
+const EmptyTitle = styled('h2')(({ theme }) => ({
+  fontSize: '1.875rem',
+  fontWeight: 700,
+  color: theme.palette.text.primary,
+  marginBottom: '8px',
+}));
+
+const EmptyDescription = styled('p')(({ theme }) => ({
+  fontSize: '1rem',
+  color: theme.palette.text.secondary,
+  lineHeight: 1.6,
+  maxWidth: '500px',
+}));

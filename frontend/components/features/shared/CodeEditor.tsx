@@ -8,10 +8,10 @@
  * - 文字数カウント（最大1,000 / 20,000文字）
  */
 
-import { useRef } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
-import type { editor } from 'monaco-editor';
 import { Box, styled, Typography } from '@mui/material';
+import type { editor } from 'monaco-editor';
+import { useRef } from 'react';
 
 interface CodeEditorProps {
   value: string;

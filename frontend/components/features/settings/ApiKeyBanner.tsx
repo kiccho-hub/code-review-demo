@@ -5,11 +5,11 @@
  * APIキーが未登録の場合に表示される警告バナー
  */
 
-import { Alert } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
 import { Key, Warning } from '@mui/icons-material';
 import { Box, styled } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 
 interface ApiKeyBannerProps {
   /** APIキー登録状態 */

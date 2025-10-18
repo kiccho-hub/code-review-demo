@@ -5,6 +5,7 @@
 
 import { cookies } from 'next/headers';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
+import type { ChatSessionResponseWithMessages } from './sessions';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -47,3 +48,49 @@ export const getApiKeyStatusServer =
       return null;
     }
   };
+
+/**
+ * サーバーサイドでセッション詳細を取得（メッセージ含む）
+ *
+ * @param sessionId セッションID（UUID）
+ * @returns セッション情報（メッセージ含む）、エラー時はnull
+ */
+export const getSessionWithMessagesServer = async (
+  sessionId: string
+): Promise<ChatSessionResponseWithMessages | null> => {
+  try {
+    const cookieStore = await cookies();
+    const sessionToken = cookieStore.get('next-auth.session-token')?.value;
+
+    if (!sessionToken) {
+      // 未ログインの場合はnullを返す
+      return null;
+    }
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/sessions/${sessionId}?include_messages=true`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: `next-auth.session-token=${sessionToken}`,
+        },
+        cache: 'no-store', // SSR用にキャッシュを無効化
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        `Failed to fetch session ${sessionId}:`,
+        response.status,
+        response.statusText
+      );
+      return null;
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error(`Error fetching session ${sessionId}:`, error);
+    return null;
+  }
+};

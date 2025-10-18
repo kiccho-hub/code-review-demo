@@ -8,10 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 8実装待ち（Phase 0-7完了）
+**現在の開発状態**: Phase 8実装中（Phase 0-7完了）
 - ✅ 完了: Phase 0-7（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤）
-- ⏳ 未着手: Phase 8-19（ページ実装、モデル選択、レビュー機能、テスト）
-- 📍 次: Phase 8（ページ実装）開始
+- 🟡 進行中: Phase 8（ページ実装 - /login, /new, /history, /history/[id] 完了、/settings 残り）
+- ⏳ 未着手: Phase 9-19（モデル選択、レビュー機能、テスト）
+- 📍 次: Phase 8-5（/settings ページ実装）
 - 📊 進捗率: 40% (8/20 Issues完了)
 
 ## アーキテクチャ
@@ -643,6 +644,12 @@ code-review-demo/
 │   │   ├── history/      # 履歴ページ
 │   │   └── settings/     # 設定ページ
 │   ├── components/       # 再利用可能コンポーネント
+│   │   ├── features/    # ページ固有の機能コンポーネント（⭐重要）
+│   │   │   ├── new/     # /newページ専用コンポーネント
+│   │   │   ├── settings/ # /settingsページ専用コンポーネント
+│   │   │   └── shared/  # 複数ページで共有するコンポーネント
+│   │   ├── layout/      # レイアウトコンポーネント（Header, Sidebar）
+│   │   └── ui/          # 汎用UIコンポーネント
 │   ├── types/            # TypeScript型定義
 │   ├── tests/            # Vitestテスト
 │   ├── e2e/              # Playwright E2Eテスト
@@ -682,6 +689,91 @@ code-review-demo/
 ├── TASKS.md             # GitHub Issues連携タスク管理
 ├── CLAUDE.md            # このファイル
 └── README.md            # プロジェクト概要
+```
+
+### フロントエンド components/features/ アーキテクチャ（重要）
+
+**⭐ 設計原則**: ページ単位でコンポーネントを整理（機能単位ではない）
+
+**ディレクトリ構成**:
+```
+frontend/components/features/
+├── new/              # /newページ専用コンポーネント
+│   ├── ApiKeyBanner.tsx
+│   ├── ChatMessages.tsx    # ユーザー・AIメッセージ表示
+│   ├── CodeInput.tsx
+│   ├── EmptyState.tsx
+│   ├── InputArea.tsx
+│   ├── ModelSelector.tsx
+│   ├── ReviewResult.tsx    # AIレスポンス表示（Markdown、アクションボタン）
+│   └── index.ts
+├── review/           # 共有レビューコンポーネント
+│   ├── CodeReviewClient.tsx  # /newと/history/[id]で共有
+│   └── index.ts
+├── history/          # /historyページ専用コンポーネント
+│   ├── EmptyState.tsx
+│   ├── HistoryItem.tsx
+│   ├── HistoryList.tsx
+│   ├── Pagination.tsx
+│   └── index.ts
+├── settings/         # /settingsページ専用コンポーネント
+│   ├── ApiKeyBanner.tsx
+│   ├── ApiKeyDisplay.tsx
+│   ├── ApiKeyForm.tsx
+│   ├── ApiKeyManagement.tsx
+│   ├── ApiKeySection.tsx
+│   ├── PreferencesSection.tsx
+│   ├── ProfileSection.tsx
+│   ├── SettingsLayout.tsx
+│   ├── SettingsPageClient.tsx
+│   ├── SettingsSidebar.tsx
+│   └── index.ts
+└── shared/           # 複数ページで共有するコンポーネント
+    ├── CodeEditor.tsx
+    ├── CustomSelect.tsx
+    └── index.ts
+```
+
+**重要な共有パターン**:
+- `CodeReviewClient`: `/new`と`/history/[id]`の両方で使用
+  - `/new`: `initialMessages = []`（空の状態でスタート）
+  - `/history/[id]`: `initialMessages = [過去のメッセージ]`（SSRで初期表示）
+  - 同じUIで異なるデータを表示する設計
+
+**使用例**:
+```typescript
+// ❌ 悪い例（古い機能ベース構造）
+import CodeEditor from '@/components/features/code-editor/CodeEditor';
+import ModelSelector from '@/components/features/model-selector/ModelSelector';
+
+// ✅ 良い例（新しいページベース構造）
+import { CodeInput, ModelSelector } from '@/components/features/new';
+import { CodeEditor } from '@/components/features/shared';
+```
+
+**理由**:
+- Next.js App Routerのページ構造と一致
+- ページ単位でコンポーネントの所有権が明確
+- インポートパスがシンプルになる
+- 新しいページ追加時にディレクトリを追加するだけで済む
+
+**Server/Client Component 分離パターン**:
+```typescript
+// app/new/page.tsx (Server Component)
+export default async function NewPage() {
+  const session = await getServerSession(authOptions);
+  const user = await getUser(session.user.id); // サーバーサイドでユーザーデータ取得
+
+  return <NewPageClient session={session} hasApiKey={!!user.openai_api_key_encrypted} />;
+}
+
+// app/new/NewPageClient.tsx (Client Component)
+'use client';
+import { EmptyState, ChatMessages, InputArea } from '@/components/features/new';
+
+export default function NewPageClient({ session, hasApiKey }) {
+  // クライアントサイドのインタラクション処理
+}
 ```
 
 ## Serena MCPサーバー連携
@@ -899,16 +991,21 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 8: ページ実装（/login、/new、/history、/settings）**
+**Phase 8: ページ実装（Issue #21）**
 
-```bash
-# 現在のタスク（Issue #21）
-# 1. /login ページ実装（Google OAuth、ゲストアクセス）
-# 2. /new ページ実装（コードレビューメインUI）
-# 3. /history ページ実装（レビュー履歴一覧）
-# 4. /history/[id] ページ実装（過去のレビュー詳細）
-# 5. /settings ページ実装（プロフィール、APIキー管理）
-```
+**進捗状況**:
+- ✅ Phase 8-1: /login ページ実装完了
+- ✅ Phase 8-2: /new ページ実装完了
+- ✅ Phase 8-3: /history ページ実装完了
+- ✅ Phase 8-4: /history/[id] ページ実装完了（共通コンポーネント化、ユーザーアバター対応）
+- 🔜 Phase 8-5: /settings ページ実装（次のタスク）
+
+**Phase 8-4完了内容**:
+- `/new`と`/history/[id]`で`CodeReviewClient`共通コンポーネントを使用
+- ユーザーアバターをGoogle画像に対応
+- メッセージUIを統一（白背景、灰色ボーダー）
+- SSRでの過去メッセージ表示とモックデータフォールバック
+- `user_id`によるセキュリティ検証
 
 **⚠️ 実装時の注意**:
 - `mockups/`ディレクトリのHTMLモックアップを厳密に参照

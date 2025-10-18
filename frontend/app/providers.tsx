@@ -5,8 +5,8 @@
  * ThemeProvider + SessionProvider を一元管理
  */
 
-import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
 import { settingsTheme } from '@/lib/theme/settingsTheme';

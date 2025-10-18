@@ -8,6 +8,7 @@ declare module 'next-auth' {
       email: string;
       name: string;
       image: string;
+      hasApiKey?: boolean; // APIキー登録状態
     };
     // NextAuth.jsのJWTトークンはHTTP-only Cookieに自動保存される
     // フロントエンドから直接アクセス不可（セキュリティ向上）
@@ -18,6 +19,7 @@ declare module 'next-auth' {
     email: string;
     name: string;
     image: string;
+    hasApiKey?: boolean; // APIキー登録状態
   }
 }
 
@@ -27,6 +29,7 @@ declare module 'next-auth/jwt' {
     email?: string;
     name?: string;
     image?: string;
+    hasApiKey?: boolean; // APIキー登録状態
     accessTokenIssuedAt?: number;
   }
 }

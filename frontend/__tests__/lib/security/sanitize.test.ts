@@ -5,10 +5,10 @@
  */
 
 import {
-  sanitizeHTML,
   sanitizeCode,
-  sanitizeURL,
+  sanitizeHTML,
   sanitizeMarkdown,
+  sanitizeURL,
 } from '@/lib/security/sanitize';
 
 describe('sanitizeHTML', () => {

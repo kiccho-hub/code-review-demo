@@ -5,7 +5,6 @@
  * Empty State / Registered State の切り替え、APIキー管理
  */
 
-import { Alert } from '@/components/ui/Alert';
 import LockIcon from '@mui/icons-material/Lock';
 import {
   AlertTitle,
@@ -22,6 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { Alert } from '@/components/ui/Alert';
 import { ApiKeyDisplay } from './ApiKeyDisplay';
 import { ApiKeyForm } from './ApiKeyForm';
 

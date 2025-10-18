@@ -2,11 +2,12 @@
 
 /**
  * Headerコンポーネント
- * アプリケーション全体のヘッダー（ロゴ + ユーザーメニュー）
+ * アプリケーション全体のヘッダー（ロゴ + ユーザーメニュー + サイドバー開閉ボタン（オプション））
  */
 
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
+import { ROUTES } from '@/lib/constants';
 
 /**
  * コードアイコンコンポーネント（</>記号）
@@ -17,12 +18,25 @@ const LogoIcon = () => (
   </svg>
 );
 
+/**
+ * サイドバー開閉ボタンアイコン（矩形＋シェブロン）
+ */
+const RectangleWithChevronIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 3v18" />
+  </svg>
+);
+
 interface HeaderProps {
   user?: {
     name?: string | null;
     email?: string | null;
     image?: string | null;
   };
+  showSidebarToggle?: boolean;
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
 }
 
 const getInitials = (name?: string | null): string => {
@@ -36,20 +50,36 @@ const getInitials = (name?: string | null): string => {
   return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
 };
 
-export const Header = ({ user }: HeaderProps) => {
+export const Header = ({
+  user,
+  showSidebarToggle = false,
+  isSidebarOpen = true,
+  onToggleSidebar,
+}: HeaderProps) => {
   const initials = getInitials(user?.name);
 
   return (
     <HeaderContainer>
       <HeaderLeft>
-        <LogoLink href="/">
+        {/* サイドバー開閉ボタン（showSidebarToggle=trueの場合のみ表示） */}
+        {showSidebarToggle && (
+          <SidebarToggleButton
+            onClick={onToggleSidebar}
+            data-testid="sidebar-toggle"
+            title={isSidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+          >
+            <RectangleWithChevronIcon />
+          </SidebarToggleButton>
+        )}
+
+        <LogoLink href={ROUTES.NEW}>
           <LogoIcon />
           <span>AI Code Reviewer</span>
         </LogoLink>
       </HeaderLeft>
 
       <HeaderRight>
-        <UserMenu href="/settings">
+        <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
             {user?.image ? (
               <AvatarImage src={user.image} alt={user.name || 'User'} />
@@ -89,6 +119,29 @@ const HeaderLeft = styled(Box)({
   alignItems: 'center',
   gap: '16px',
 });
+
+const SidebarToggleButton = styled('button')(({ theme }) => ({
+  width: '40px',
+  height: '40px',
+  background: 'transparent',
+  border: 'none',
+  borderRadius: '8px',
+  cursor: 'pointer',
+  color: 'white',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'background-color 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+
+  '&:hover': {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+
+  '& svg': {
+    width: '24px',
+    height: '24px',
+  },
+}));
 
 const LogoLink = styled(Link)({
   fontSize: '1.25rem',
@@ -144,8 +197,13 @@ const AvatarImage = styled('img')({
   objectFit: 'cover',
 });
 
-const UserName = styled(Typography)({
+const UserName = styled(Typography)(({ theme }) => ({
   fontSize: '1rem',
   fontWeight: 500,
   color: '#F1F5F9',
-});
+
+  // モバイルでは非表示
+  [theme.breakpoints.down('sm')]: {
+    display: 'none',
+  },
+}));

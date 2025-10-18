@@ -1,35 +1,6 @@
 ---
 name: dev-orchestrator
 description: Use this agent when you need to orchestrate a complete development cycle from task selection through test-driven development, implementation, validation, and PR creation. This agent manages the entire workflow by guiding the user to launch four specialized sub-agents (task-manager, test-guardian, implementation-agent, spec-compliance-validator) following a Specification-Driven Development (SDD) + Test-Driven Development (TDD) approach to ensure high-quality, specification-compliant code delivery.
-
-Examples:
-
-<example>
-Context: User wants to implement a new feature following the project's development workflow.
-user: "Phase 3の認証機能を実装してください"
-assistant: "開発オーケストレーターを起動して、Phase 3の認証機能実装を完全なサイクルで進めます"
-<commentary>
-Since the user is requesting a feature implementation that requires the full development cycle (task management → test generation → implementation → testing → validation → PR), use the dev-orchestrator agent to coordinate all sub-agents and ensure complete delivery.
-</commentary>
-</example>
-
-<example>
-Context: User wants to fix a bug and ensure it passes all quality gates.
-user: "APIキー暗号化のバグを修正して、テストと仕様チェックまで完了させて"
-assistant: "開発オーケストレーターを使用して、バグ修正から品質保証まで一貫して実行します"
-<commentary>
-Since the user needs a complete development workflow including test generation, implementation, testing, and validation, use the dev-orchestrator agent to manage the entire process systematically.
-</commentary>
-</example>
-
-<example>
-Context: User wants to start working on the next task in TASKS.md.
-user: "次のタスクを実装してください"
-assistant: "開発オーケストレーターを起動して、TASKS.mdから次のタスクを確認し、TDD+SDD実装サイクルを開始します"
-<commentary>
-Since the user wants to proceed with the next task following the standard development workflow, use the dev-orchestrator agent to coordinate task selection, test generation, implementation, testing, and validation.
-</commentary>
-</example>
 model: sonnet
 color: red
 ---

@@ -16,9 +16,10 @@
  * ```
  */
 
-import React, { useCallback } from 'react';
-import { useSnackbar, type VariantType } from 'notistack';
 import { useRouter } from 'next/navigation';
+import { useSnackbar, type VariantType } from 'notistack';
+import type React from 'react';
+import { useCallback } from 'react';
 
 /**
  * エラーハンドラーのオプション

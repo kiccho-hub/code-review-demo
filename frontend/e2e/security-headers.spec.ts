@@ -5,7 +5,7 @@
  * 適切なセキュリティヘッダー（CSP等）を返すことを検証します。
  */
 
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test.describe('セキュリティヘッダー', () => {
   test('CSP（Content Security Policy）ヘッダーが設定されている', async ({

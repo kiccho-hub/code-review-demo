@@ -5,21 +5,16 @@
  * styled-componentsを使用するためクライアントコンポーネント化
  */
 
-import { Alert } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
-import { Header } from '@/components/layout/Header';
-import {
-  deleteApiKey,
-  getApiKeyStatus,
-  registerApiKey,
-  updateApiKey,
-} from '@/lib/api/apiKeys';
 import DeleteIcon from '@mui/icons-material/Delete';
 import LogoutIcon from '@mui/icons-material/Logout';
 import WarningIcon from '@mui/icons-material/Warning';
 import { AlertTitle, Box, styled, Typography } from '@mui/material';
 import { signOut } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Header } from '@/components/layout/Header';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
 import { ApiKeySection } from './ApiKeySection';
 import { PreferencesSection } from './PreferencesSection';
 import { ProfileSection } from './ProfileSection';
@@ -31,39 +26,21 @@ interface SettingsLayoutProps {
     email?: string | null;
     image?: string | null;
   };
+  initialApiKeyStatus: {
+    is_registered: boolean;
+    masked_key?: string;
+  };
 }
 
-export const SettingsLayout = ({ user }: SettingsLayoutProps) => {
+export const SettingsLayout = ({
+  user,
+  initialApiKeyStatus,
+}: SettingsLayoutProps) => {
+  // SSRから受け取った初期データで状態を初期化
   const [currentApiKeyStatus, setCurrentApiKeyStatus] = useState<{
     is_registered: boolean;
     masked_key?: string;
-  }>({
-    is_registered: false,
-    masked_key: undefined,
-  });
-  const [isLoading, setIsLoading] = useState(true);
-
-  // マウント時にAPIキー状態を取得（プロキシ経由でJWT認証）
-  useEffect(() => {
-    const fetchApiKeyStatus = async () => {
-      try {
-        console.log('[API KEY STATUS] Fetching status...');
-        const status = await getApiKeyStatus();
-        console.log('[API KEY STATUS] Status received:', status);
-        setCurrentApiKeyStatus({
-          is_registered: status.is_registered,
-          masked_key: status.masked_key,
-        });
-      } catch (error) {
-        console.error('[API KEY STATUS] Error fetching status:', error);
-        // エラー時はデフォルト値（未登録）を維持
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchApiKeyStatus();
-  }, []);
+  }>(initialApiKeyStatus);
 
   // APIキー登録ハンドラー
   const handleRegister = async (apiKey: string) => {
@@ -117,15 +94,13 @@ export const SettingsLayout = ({ user }: SettingsLayoutProps) => {
             <ProfileSection user={user} />
 
             {/* APIキーセクション */}
-            {!isLoading && (
-              <ApiKeySection
-                isRegistered={currentApiKeyStatus.is_registered}
-                maskedKey={currentApiKeyStatus.masked_key}
-                onRegister={handleRegister}
-                onUpdate={handleUpdate}
-                onDelete={handleDelete}
-              />
-            )}
+            <ApiKeySection
+              isRegistered={currentApiKeyStatus.is_registered}
+              maskedKey={currentApiKeyStatus.masked_key}
+              onRegister={handleRegister}
+              onUpdate={handleUpdate}
+              onDelete={handleDelete}
+            />
 
             {/* 環境設定セクション */}
             <PreferencesSection />

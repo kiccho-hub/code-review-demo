@@ -62,9 +62,9 @@ const SidebarContainer = styled(Box, {
   borderRight: `1px solid ${theme.palette.grey[300]}`,
   display: 'flex',
   flexDirection: 'column',
-  overflowY: 'auto', // サイドバー内スクロール
-  overflowX: 'hidden',
-  transition: 'width 0.3s ease, margin-left 0.3s ease',
+  overflow: 'hidden', // 閉じるときに中身が見えないように
+  transition: 'width 0.3s ease-in-out, opacity 0.3s ease-in-out', // opacityのトランジションを追加
+  opacity: isOpen ? 1 : 0, // 開閉時の透明度
   zIndex: 1200, // Header (1300) より低く
 
   // 閉じている場合
@@ -85,7 +85,8 @@ const SidebarContainer = styled(Box, {
     transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
     width: '280px',
     minWidth: '280px',
-    transition: 'transform 0.3s ease',
+    opacity: 1, // モバイルでは常に不透明
+    transition: 'transform 0.3s ease-in-out',
   },
 }));
 

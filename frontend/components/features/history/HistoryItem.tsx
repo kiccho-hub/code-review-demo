@@ -84,6 +84,7 @@ const HistoryItemContainer = styled('li')(({ theme }) => ({
 
 const HistoryItemLink = styled(Link)({
   flex: 1,
+  minWidth: 0, // 重要: flex itemの幅を制限してellipsisを有効化
   textDecoration: 'none',
   color: 'inherit',
   display: 'block',
@@ -112,6 +113,8 @@ const HistoryItemDate = styled('div')(({ theme }) => ({
 const HistoryItemActions = styled('div')(({ theme }) => ({
   display: 'flex',
   gap: theme.spacing(1),
+  marginLeft: theme.spacing(2), // タイトルとの間隔を確保
+  flexShrink: 0, // 削除ボタンが縮まないように固定
 }));
 
 const IconButtonElement = styled('button', {

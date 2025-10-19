@@ -31,7 +31,7 @@ export const OfflineBanner = () => {
 const BannerContainer = styled(Box)(({ theme }) => ({
   backgroundColor: alpha(theme.palette.warning.light, 0.9),
   border: `1px solid ${theme.palette.warning.main}`,
-  borderRadius: theme.shape.borderRadius * 2,
+  borderRadius: '8px',
   padding: theme.spacing(2), // Desktop: 16px
   marginBottom: theme.spacing(2),
 

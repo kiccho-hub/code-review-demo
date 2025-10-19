@@ -77,7 +77,11 @@ export const useProcessingPattern = (
     }
 
     // Pattern 3: ログイン × オンライン × TinySwallow
-    if (isAuthenticated && isOnline && selectedModel === MODEL_NAMES.TINYSWALLOW) {
+    if (
+      isAuthenticated &&
+      isOnline &&
+      selectedModel === MODEL_NAMES.TINYSWALLOW
+    ) {
       return {
         pattern: 3,
         canUseTinySwallow: true,

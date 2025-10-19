@@ -4,6 +4,7 @@ import { Box, styled } from '@mui/material';
 import type { ModelName } from '@/lib/constants';
 import CodeInput from './CodeInput';
 import ModelSelector from './ModelSelector';
+import { ReviewStyleSelector } from './ReviewStyleSelector';
 
 // InputAreaのProps
 interface InputAreaProps {
@@ -14,6 +15,8 @@ interface InputAreaProps {
   isOnline: boolean;
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
+  reviewStyle: 'review' | 'explain';
+  onReviewStyleChange: (style: 'review' | 'explain') => void;
   onStopGenerating: () => void;
 }
 
@@ -26,6 +29,8 @@ const InputArea = ({
   isOnline,
   selectedModel,
   onModelChange,
+  reviewStyle,
+  onReviewStyleChange,
   onStopGenerating,
 }: InputAreaProps) => {
   return (
@@ -39,8 +44,8 @@ const InputArea = ({
           onStopGenerating={onStopGenerating}
         />
 
-        {/* モデル選択とヘルプテキスト（FlexBetween配置） */}
-        <InputFooterRow>
+        {/* モデル選択とレビュースタイル選択（横並び） */}
+        <SelectorsRow>
           {/* ゲスト時はModelSelectorを非表示 */}
           {isAuthenticated && (
             <ModelSelectorWrapper>
@@ -55,8 +60,14 @@ const InputArea = ({
             </ModelSelectorWrapper>
           )}
 
-          <InputHelp>💡 コードと質問を入力して、継続的に対話できます</InputHelp>
-        </InputFooterRow>
+          {/* レビュースタイル選択 */}
+          <ReviewStyleSelectorWrapper>
+            <ReviewStyleSelector
+              value={reviewStyle}
+              onChange={onReviewStyleChange}
+            />
+          </ReviewStyleSelectorWrapper>
+        </SelectorsRow>
       </InputContainer>
     </InputAreaContainer>
   );
@@ -91,15 +102,14 @@ const InputContainer = styled(Box)({
   gap: '12px',
 });
 
-const InputFooterRow = styled(Box)(({ theme }) => ({
+const SelectorsRow = styled(Box)(({ theme }) => ({
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: theme.spacing(2),
+  alignItems: 'flex-start',
+  gap: theme.spacing(3),
 
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
-    alignItems: 'flex-start',
+    gap: theme.spacing(2),
   },
 }));
 
@@ -107,16 +117,27 @@ const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1),
+  minWidth: '200px',
+
+  [theme.breakpoints.down('sm')]: {
+    minWidth: 'auto',
+    width: '100%',
+  },
+}));
+
+const ReviewStyleSelectorWrapper = styled(Box)(({ theme }) => ({
+  flex: 1,
+  minWidth: '400px',
+
+  [theme.breakpoints.down('sm')]: {
+    minWidth: 'auto',
+    width: '100%',
+  },
 }));
 
 const SettingLabel = styled('span')(({ theme }) => ({
-  ...theme.typography.caption, // theme.typographyを使用（12px）
+  ...theme.typography.caption,
   fontWeight: 500,
   color: theme.palette.grey[700],
   whiteSpace: 'nowrap',
-}));
-
-const InputHelp = styled('div')(({ theme }) => ({
-  ...theme.typography.caption, // theme.typographyを使用（12px）
-  color: theme.palette.grey[600],
 }));

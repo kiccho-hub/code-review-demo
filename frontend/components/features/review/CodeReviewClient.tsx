@@ -113,6 +113,9 @@ const CodeReviewClient = ({
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
   );
+  const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
+    'review'
+  );
 
   // ネットワーク状態を監視
   const isOnline = useNetworkState();
@@ -149,6 +152,11 @@ const CodeReviewClient = ({
       return;
     }
     setSelectedModel(model);
+  };
+
+  // レビュースタイル変更処理
+  const handleReviewStyleChange = (style: 'review' | 'explain') => {
+    setReviewStyle(style);
   };
 
   // メッセージ送信処理（モック）
@@ -276,6 +284,8 @@ function calculateTotal(items) {
             isOnline={isOnline}
             selectedModel={selectedModel}
             onModelChange={handleModelChange}
+            reviewStyle={reviewStyle}
+            onReviewStyleChange={handleReviewStyleChange}
             onStopGenerating={handleStopGenerating}
           />
         </MainContent>

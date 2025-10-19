@@ -19,6 +19,9 @@ export const DiffViewer = ({
   modifiedCode,
   language = 'plaintext',
 }: DiffViewerProps) => {
+  // 言語バリデーション
+  const validLanguage = language || 'plaintext';
+
   return (
     <DiffViewerContainer>
       <DiffViewerHeader>
@@ -31,9 +34,9 @@ export const DiffViewer = ({
       <EditorWrapper>
         <DiffEditor
           height="500px"
-          language={language}
-          original={originalCode}
-          modified={modifiedCode}
+          language={validLanguage}
+          original={originalCode || ''}
+          modified={modifiedCode || ''}
           theme="vs-light"
           options={{
             readOnly: true,
@@ -46,6 +49,11 @@ export const DiffViewer = ({
             wordWrap: 'on',
             renderWhitespace: 'boundary',
             automaticLayout: true,
+          }}
+          loading={<Box sx={{ p: 3, textAlign: 'center' }}>読み込み中...</Box>}
+          onMount={(editor, monaco) => {
+            // Monaco初期化成功
+            console.log('Monaco Diff Editor initialized successfully');
           }}
         />
       </EditorWrapper>

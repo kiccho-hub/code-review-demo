@@ -40,7 +40,7 @@ const CodeInput = ({
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // 空の場合はminHeightに戻す（デスクトップ: 48px、モバイル: 40px）
+    // 空の場合はminHeightに戻す
     if (!value) {
       textarea.style.height = 'auto';
       return;
@@ -48,7 +48,13 @@ const CodeInput = ({
 
     // 内容がある場合は自動リサイズ
     textarea.style.height = 'auto';
-    const newHeight = Math.min(textarea.scrollHeight, 200);
+    const scrollHeight = textarea.scrollHeight;
+
+    // デスクトップ: 48px以上、200px以下
+    // モバイル: 40px以上、200px以下
+    const minHeight = window.innerWidth < 600 ? 40 : 48;
+    const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
+
     textarea.style.height = `${newHeight}px`;
   }, [value]);
 

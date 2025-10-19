@@ -46,6 +46,12 @@ const ReviewResult = ({
     return match ? match[1] : '';
   };
 
+  // Markdownから言語を抽出
+  const extractLanguageFromMarkdown = (markdown: string): string => {
+    const match = markdown.match(/```(\w+)/);
+    return match && match[1] ? match[1] : 'plaintext';
+  };
+
   // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
   const components: Components = {
     code: ({ node, className, children, ...props }) => {
@@ -106,10 +112,9 @@ const ReviewResult = ({
           <DiffButton
             onClick={() => setShowDiff(!showDiff)}
             size="small"
-            aria-label="差分比較"
             data-testid="diff-button"
           >
-            <CompareIcon />
+            {showDiff ? 'コード比較を閉じる' : 'コード比較を表示'}
           </DiffButton>
         )}
       </SystemAvatarRow>
@@ -126,7 +131,7 @@ const ReviewResult = ({
             <DiffViewer
               originalCode={originalCode}
               modifiedCode={extractImprovedCode(content)}
-              language="javascript"
+              language={extractLanguageFromMarkdown(content)}
             />
           </Box>
         )}
@@ -149,13 +154,6 @@ const CopyIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor">
     <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
     <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
-  </svg>
-);
-
-// 差分比較アイコン
-const CompareIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor">
-    <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z" />
   </svg>
 );
 
@@ -356,16 +354,13 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
 const DiffButton = styled(IconButton)(({ theme }) => ({
   marginLeft: 'auto',
   color: theme.palette.grey[600],
-  padding: theme.spacing(0.5),
+  padding: theme.spacing(0.5, 1),
+  fontSize: '12px',
+  fontWeight: 500,
 
   '&:hover': {
     backgroundColor: theme.palette.grey[100],
     color: theme.palette.primary.main,
-  },
-
-  '& svg': {
-    width: '18px',
-    height: '18px',
   },
 }));
 

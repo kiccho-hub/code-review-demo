@@ -48,8 +48,7 @@ const InputArea = ({
         <SelectorsRow>
           {/* ゲスト時はModelSelectorを非表示 */}
           {isAuthenticated && (
-            <ModelSelectorWrapper>
-              <SettingLabel>モデル:</SettingLabel>
+            <SelectorWrapper>
               <ModelSelector
                 isAuthenticated={isAuthenticated}
                 hasApiKey={hasApiKey}
@@ -57,16 +56,16 @@ const InputArea = ({
                 selectedModel={selectedModel}
                 onModelChange={onModelChange}
               />
-            </ModelSelectorWrapper>
+            </SelectorWrapper>
           )}
 
           {/* レビュースタイル選択 */}
-          <ReviewStyleSelectorWrapper>
+          <SelectorWrapper>
             <ReviewStyleSelector
               value={reviewStyle}
               onChange={onReviewStyleChange}
             />
-          </ReviewStyleSelectorWrapper>
+          </SelectorWrapper>
         </SelectorsRow>
       </InputContainer>
     </InputAreaContainer>
@@ -105,7 +104,7 @@ const InputContainer = styled(Box)({
 const SelectorsRow = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'flex-start',
-  gap: theme.spacing(3),
+  gap: theme.spacing(2),
 
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
@@ -113,31 +112,12 @@ const SelectorsRow = styled(Box)(({ theme }) => ({
   },
 }));
 
-const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
+const SelectorWrapper = styled(Box)(({ theme }) => ({
+  flex: 1,
   minWidth: '200px',
 
   [theme.breakpoints.down('sm')]: {
     minWidth: 'auto',
     width: '100%',
   },
-}));
-
-const ReviewStyleSelectorWrapper = styled(Box)(({ theme }) => ({
-  flex: 1,
-  minWidth: '400px',
-
-  [theme.breakpoints.down('sm')]: {
-    minWidth: 'auto',
-    width: '100%',
-  },
-}));
-
-const SettingLabel = styled('span')(({ theme }) => ({
-  ...theme.typography.caption,
-  fontWeight: 500,
-  color: theme.palette.grey[700],
-  whiteSpace: 'nowrap',
 }));

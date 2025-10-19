@@ -133,9 +133,9 @@ export const LAYOUT_CONSTANTS = {
   HEADER_HEIGHT: 64, // Headerの高さ（px）
   SIDEBAR_WIDTH: 280, // Sidebarの幅（px）
   CHAT_AREA_PADDING: {
-    xs: 24, // モバイル: 24px（右パディング）
-    sm: 24, // タブレット: 24px（右パディング）
-    md: 24, // デスクトップ: 24px（右パディング）
+    xs: 8, // モバイル: 8px（左右パディング）
+    sm: 24, // タブレット: 24px（左右パディング）
+    md: 24, // デスクトップ: 24px（左右パディング）
   },
 } as const;
 

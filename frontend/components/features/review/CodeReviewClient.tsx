@@ -35,7 +35,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useProcessingPattern } from '@/hooks/useProcessingPattern';
 import { useToast } from '@/hooks/useToast';
-import { MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -321,8 +321,17 @@ const MainContent = styled(Box, {
 const ChatArea = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
-  padding: theme.spacing(2, 3, 3, 3), // 上部に16pxの余白を追加
+  padding: theme.spacing(2, 3, 3, 3), // デスクトップ: 24px
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2.5),
+
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(
+      2,
+      LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs / 8,
+      3,
+      LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs / 8
+    ), // モバイル: 8px（左右のみ）
+  },
 }));

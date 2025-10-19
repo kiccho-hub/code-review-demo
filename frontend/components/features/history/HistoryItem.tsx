@@ -95,18 +95,24 @@ const HistoryItemContent = styled('div')({
 });
 
 const HistoryItemTitle = styled('div')(({ theme }) => ({
-  fontSize: '1rem',
+  fontSize: '1rem', // 16px
   fontWeight: 500,
   color: theme.palette.text.primary,
   marginBottom: theme.spacing(0.5),
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '0.875rem', // モバイル: 14px
+  },
 }));
 
 const HistoryItemDate = styled('div')(({ theme }) => ({
-  fontSize: '0.875rem',
+  fontSize: '0.875rem', // 14px
   color: theme.palette.text.secondary,
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '0.8125rem', // モバイル: 13px
+  },
 }));
 
 const HistoryItemActions = styled('div')(({ theme }) => ({

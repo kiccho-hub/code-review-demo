@@ -36,21 +36,19 @@ const ChatMessages = ({
       {messages.map((message) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
-            <UserAvatar>
-              {session?.user?.image ? (
-                <UserImage src={session.user.image} alt="User avatar" />
-              ) : (
-                session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
-              )}
-            </UserAvatar>
-            <UserMessageContent>
-              <UserMessageBubble>
-                <pre>{message.content}</pre>
-              </UserMessageBubble>
-              <MessageHeader>
-                <MessageTimestamp>{message.timestamp}</MessageTimestamp>
-              </MessageHeader>
-            </UserMessageContent>
+            <UserAvatarRow>
+              <MessageTimestamp>{message.timestamp}</MessageTimestamp>
+              <UserAvatar>
+                {session?.user?.image ? (
+                  <UserImage src={session.user.image} alt="User avatar" />
+                ) : (
+                  session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
+                )}
+              </UserAvatar>
+            </UserAvatarRow>
+            <UserMessageBubble>
+              <pre>{message.content}</pre>
+            </UserMessageBubble>
           </UserMessage>
         ) : (
           <ReviewResult
@@ -97,10 +95,11 @@ const SparklesIcon = () => (
 
 const UserMessage = styled(Box)(({ theme }) => ({
   display: 'flex',
-  gap: '12px',
+  flexDirection: 'column', // デスクトップ・モバイル共通: 縦並び（アイコン行 → メッセージ）
+  gap: '8px',
   maxWidth: '75%',
-  alignSelf: 'flex-end',
-  flexDirection: 'row-reverse', // デスクトップ: メッセージ（左）+ アイコン（右）
+  alignSelf: 'flex-end', // 右寄せ
+  alignItems: 'flex-end', // 子要素も右寄せ
   animation: 'fadeIn 0.3s ease-in-out',
 
   '@keyframes fadeIn': {
@@ -114,14 +113,18 @@ const UserMessage = styled(Box)(({ theme }) => ({
     },
   },
 
-  // モバイル: アイコン（上）+ メッセージ（下）の縦並び
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column', // DOM順: UserAvatar（上）→ UserMessageContent（下）
-    gap: '8px',
     maxWidth: '100%',
-    alignItems: 'flex-end', // 右寄せを維持
   },
 }));
+
+// アイコンと投稿時間の横並び行（右寄せ）
+const UserAvatarRow = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  justifyContent: 'flex-end', // 右寄せ
+});
 
 const UserAvatar = styled(Box)({
   width: '36px',
@@ -144,25 +147,11 @@ const UserImage = styled('img')({
   objectFit: 'cover',
 });
 
-const UserMessageContent = styled(Box)({
-  flex: 1,
-  minWidth: 0, // モバイルでメッセージエリアを縮小可能に
-  maxWidth: '100%', // 画面幅を超えない
-});
-
-const MessageHeader = styled(Box)({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  marginTop: '4px',
-});
 
 const MessageTimestamp = styled('span')(({ theme }) => ({
   fontSize: '0.75rem',
   color: theme.palette.grey[500],
   whiteSpace: 'nowrap',
-
-  // モバイルでは小さく表示
   [theme.breakpoints.down('sm')]: {
     fontSize: '0.625rem',
   },
@@ -175,9 +164,10 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   lineHeight: 1.6,
   backgroundColor: 'white',
   color: theme.palette.text.primary,
-  border: `1px solid ${theme.palette.grey[300]}`, // System側と同じ灰色ボーダー
+  border: `1px solid ${theme.palette.grey[300]}`,
   borderBottomRightRadius: '8px',
-  maxWidth: '100%', // 画面幅を超えない
+  maxWidth: '100%',
+  width: '100%', // 親要素の幅に合わせる
 
   // テキストの折り返し
   wordWrap: 'break-word',
@@ -185,16 +175,16 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   overflowWrap: 'break-word',
 
   '& pre': {
-    backgroundColor: '#1E1E1E', // System側と同じダークテーマ
-    color: '#D4D4D4', // System側と同じテキストカラー
+    backgroundColor: '#1E1E1E',
+    color: '#D4D4D4',
     padding: theme.spacing(1.5),
     borderRadius: '8px',
-    overflowX: 'auto', // 横スクロール
+    overflowX: 'auto',
     margin: theme.spacing(1.5, 0),
     fontFamily: 'monospace',
     fontSize: '14px',
     lineHeight: 1.6,
-    whiteSpace: 'pre-wrap', // コードも折り返す
+    whiteSpace: 'pre-wrap',
     wordWrap: 'break-word',
   },
 }));

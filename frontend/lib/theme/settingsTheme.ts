@@ -205,28 +205,19 @@ export const settingsTheme = createTheme({
     // Font Sizes (Type Scale 1.250)
     fontSize: 16,
     h1: {
-      fontSize: '2.25rem', // 36px
+      fontSize: '3rem', // 48px（コントラスト強化のためさらに拡大）
       fontWeight: 700,
       lineHeight: 1.25,
-      '@media (max-width:600px)': {
-        fontSize: '2.25rem', // 36px（モバイル: デスクトップと同じでコントラスト強化）
-      },
     },
     h2: {
-      fontSize: '1.875rem', // 30px
+      fontSize: '2.25rem', // 36px（コントラスト強化のためさらに拡大）
       fontWeight: 700,
       lineHeight: 1.25,
-      '@media (max-width:600px)': {
-        fontSize: '1.875rem', // 30px（モバイル: デスクトップと同じでコントラスト強化）
-      },
     },
     h3: {
-      fontSize: '1.5rem', // 24px
+      fontSize: '1.875rem', // 30px（デスクトップ・モバイル共通、コントラスト強化）
       fontWeight: 700,
       lineHeight: 1.25,
-      '@media (max-width:600px)': {
-        fontSize: '1.625rem', // 26px（モバイル: やや大きくしてコントラスト強化）
-      },
     },
     h4: {
       fontSize: '1.25rem', // 20px

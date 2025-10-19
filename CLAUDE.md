@@ -8,11 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 10準備中（Phase 0-9完了）
-- ✅ 完了: Phase 0-9（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤、ページ実装、モデル選択・テーマ統合）
-- ⏳ 未着手: Phase 10-19（TinySwallow統合、レビュー機能、テスト）
-- 📍 次: Phase 10（TinySwallow統合）
-- 📊 進捗率: 50% (10/20 Issues完了)
+**現在の開発状態**: Phase 11準備中（Phase 0-10完了）
+- ✅ 完了: Phase 0-10（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤、ページ実装、モデル選択・テーマ統合、レビュー機能実装）
+- ⏳ 未着手: Phase 11-19（TinySwallow統合、データ永続化、テスト）
+- 📍 次: Phase 11（TinySwallow統合）
+- 📊 進捗率: 55% (11/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -64,7 +64,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **ModelSelector** - TinySwallow/GPT-4o選択、状態制御
 4. **CustomSelect** - Material-UI風ドロップダウン、チェックマーク付き
 5. **CodeEditor** - Monaco Editor統合、文字数カウント
-6. **ReviewResult** - Sparkles SVGアバター、Markdown表示、コピー機能
+6. **ReviewResult** - Sparkles SVGアバター、Markdown表示、コードブロックコピー機能
 7. **Banner** - info/warning/error の3種類
 
 実装コード例は`mockups/README.md`の「共通UIコンポーネント」セクションを参照してください。
@@ -1063,21 +1063,24 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 9: モデル選択・テーマ統合（Issue #22）**
+**Phase 11: TinySwallow統合（Issue #24）** - 次のタスク
 
-**完了内容**:
+**Phase 10完了内容（PR #48）**:
+- ✅ 言語自動判定機能（detectLanguage.ts - 6言語対応）
+- ✅ レビュースタイル選択機能（ReviewStyleSelector.tsx - review/explain切替）
+- ✅ CustomSelectパターン統一（ModelSelector、ReviewStyleSelector）
+- ✅ コード削減: 311行（42%削減）
+  - ModelSelector: 309 → 54行（82%削減）
+  - ReviewStyleSelector: 85 → 34行（60%削減）
+- ✅ モバイルUX最適化（サイドバーデフォルト閉、入力フォーム高さ調整）
+- ⏸️ 差分比較機能は将来開発に移行（MVP版では未実装）
+
+**Phase 9完了内容（PR #47）**:
 - ✅ Theme Typography統合（41コンポーネント対応）
 - ✅ モデル選択機能（TinySwallow / GPT-4o）
 - ✅ ネットワーク状態管理
 - ✅ ルート管理の一元化（`lib/constants.ts`）
 - ✅ ログアウト時の遷移先修正（/login → /new）
-
-**Phase 8完了内容（PR #46）**:
-- ✅ 全ページ実装完了（/login, /new, /history, /history/[id], /settings）
-- ✅ `/new`と`/history/[id]`で`CodeReviewClient`共通コンポーネントを使用
-- ✅ ユーザーアバターをGoogle画像に対応
-- ✅ メッセージUIを統一（白背景、灰色ボーダー）
-- ✅ SSRでの過去メッセージ表示とモックデータフォールバック
 
 **⚠️ 実装時の注意**:
 - `mockups/`ディレクトリのHTMLモックアップを厳密に参照
@@ -1086,7 +1089,7 @@ kill -9 <PID>
 - Styled Componentsは説明的なネーミング、sxは単一プロパティのみ
 - ページ遷移は必ず`ROUTES`定数を使用
 
-詳細は [GitHub Issue #22](https://github.com/kiccho-hub/code-review-demo/issues/22) を参照してください。
+詳細は [GitHub Issue #24](https://github.com/kiccho-hub/code-review-demo/issues/24) を参照してください。
 
 ---
 

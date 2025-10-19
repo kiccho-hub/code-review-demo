@@ -34,7 +34,18 @@ const ChatMessages = ({
     // AIメッセージの直前のユーザーメッセージを探す
     for (let i = index - 1; i >= 0; i--) {
       if (messages[i].role === 'user') {
-        return messages[i].content;
+        const userContent = messages[i].content;
+
+        // マークダウンのコードブロックを探す（```で囲まれた部分）
+        const codeBlockMatch = userContent.match(/```[\w]*\n([\s\S]*?)\n```/);
+        if (codeBlockMatch) {
+          console.log('[ChatMessages] Extracted code from markdown block');
+          return codeBlockMatch[1]; // コードブロック内のコードのみ
+        }
+
+        // コードブロックがない場合は全体を返す（入力フォームから直接送信された場合）
+        console.log('[ChatMessages] Using entire user message as code');
+        return userContent;
       }
     }
     return undefined;

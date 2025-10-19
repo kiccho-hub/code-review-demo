@@ -39,17 +39,36 @@ const ReviewResult = ({
     }
   };
 
+  // コードブロックの有無を判定する関数
+  const hasCodeBlock = (markdown: string): boolean => {
+    const hasBlock = /```[\w]*\n[\s\S]*?\n```/.test(markdown);
+    console.log(
+      '[ReviewResult] hasCodeBlock:',
+      hasBlock,
+      'markdown length:',
+      markdown.length
+    );
+    return hasBlock;
+  };
+
   // Markdownからコードブロックを抽出（改善されたコード）
   const extractImprovedCode = (markdown: string): string => {
     const codeBlockRegex = /```[\w]*\n([\s\S]*?)\n```/;
     const match = markdown.match(codeBlockRegex);
-    return match ? match[1] : '';
+    const code = match ? match[1] : '';
+    console.log(
+      '[ReviewResult] extractImprovedCode - extracted length:',
+      code.length
+    );
+    return code;
   };
 
   // Markdownから言語を抽出
   const extractLanguageFromMarkdown = (markdown: string): string => {
     const match = markdown.match(/```(\w+)/);
-    return match && match[1] ? match[1] : 'plaintext';
+    const lang = match && match[1] ? match[1] : 'plaintext';
+    console.log('[ReviewResult] extractLanguageFromMarkdown:', lang);
+    return lang;
   };
 
   // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
@@ -107,8 +126,8 @@ const ReviewResult = ({
           <span>{timestamp}</span>
         </MessageMeta>
 
-        {/* 差分比較ボタン（レビューモード時のみ） */}
-        {reviewStyle === 'review' && originalCode && (
+        {/* 差分比較ボタン（レビューモード時のみ、かつコードブロックがある場合のみ） */}
+        {reviewStyle === 'review' && originalCode && hasCodeBlock(content) && (
           <DiffButton
             onClick={() => setShowDiff(!showDiff)}
             size="small"
@@ -126,7 +145,7 @@ const ReviewResult = ({
         </MessageBubble>
 
         {/* 差分ビューア（ボタンクリック時のみ表示） */}
-        {showDiff && originalCode && (
+        {showDiff && originalCode && hasCodeBlock(content) && (
           <Box sx={{ mt: 2 }}>
             <DiffViewer
               originalCode={originalCode}

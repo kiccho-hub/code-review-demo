@@ -22,6 +22,27 @@ export const DiffViewer = ({
   // 言語バリデーション
   const validLanguage = language || 'plaintext';
 
+  // デバッグログ
+  console.log('[DiffViewer] Rendering with:', {
+    originalLength: originalCode?.length || 0,
+    modifiedLength: modifiedCode?.length || 0,
+    language: validLanguage,
+  });
+
+  // 両方のコードが空の場合はエラー表示
+  if (!originalCode && !modifiedCode) {
+    return (
+      <DiffViewerContainer>
+        <DiffViewerHeader>
+          <HeaderTitle variant="h6">コード比較</HeaderTitle>
+          <HeaderDescription variant="body2">
+            比較するコードがありません
+          </HeaderDescription>
+        </DiffViewerHeader>
+      </DiffViewerContainer>
+    );
+  }
+
   return (
     <DiffViewerContainer>
       <DiffViewerHeader>
@@ -53,7 +74,9 @@ export const DiffViewer = ({
           loading={<Box sx={{ p: 3, textAlign: 'center' }}>読み込み中...</Box>}
           onMount={(editor, monaco) => {
             // Monaco初期化成功
-            console.log('Monaco Diff Editor initialized successfully');
+            console.log(
+              '[DiffViewer] Monaco Diff Editor initialized successfully'
+            );
           }}
         />
       </EditorWrapper>

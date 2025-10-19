@@ -297,7 +297,7 @@ const NewChatButton = styled('button')(({ theme }) => ({
   color: 'white',
   border: 'none',
   borderRadius: theme.shape.borderRadius,
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'all 0.2s ease',
@@ -324,7 +324,7 @@ const HistoryHeaderRow = styled(Box)({
 });
 
 const HistoryTitle = styled('div')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontWeight: 600,
   color: theme.palette.grey[600],
   textTransform: 'uppercase',
@@ -333,7 +333,7 @@ const HistoryTitle = styled('div')(({ theme }) => ({
 }));
 
 const ViewAllLink = styled(Link)(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontWeight: 500,
   color: theme.palette.primary.main,
   textDecoration: 'none',
@@ -363,7 +363,7 @@ const HistoryList = styled('ul')({
 const EmptyMessage = styled('li')(({ theme }) => ({
   padding: theme.spacing(3, 2),
   textAlign: 'center',
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[500],
   minWidth: '244px', // サイドバー開閉時に潰れないように
 }));
@@ -390,7 +390,7 @@ const HistoryItemLink = styled(Link)(({ theme }) => ({
 }));
 
 const HistoryItemTitle = styled('div')(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 500,
   color: theme.palette.text.primary,
   overflow: 'hidden',
@@ -400,7 +400,7 @@ const HistoryItemTitle = styled('div')(({ theme }) => ({
 }));
 
 const HistoryItemDate = styled('div')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: theme.palette.text.secondary,
 }));
 
@@ -408,7 +408,7 @@ const HistoryItemDate = styled('div')(({ theme }) => ({
 
 const GuestMessage = styled('div')(({ theme }) => ({
   padding: theme.spacing(1.5, 1),
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: theme.palette.grey[600],
   textAlign: 'center',
   lineHeight: 1.4,
@@ -424,7 +424,7 @@ const LoginPrompt = styled(Box)(({ theme }) => ({
 }));
 
 const LoginPromptIcon = styled('div')(({ theme }) => ({
-  fontSize: '2rem',
+  ...theme.typography.h2, // theme.typographyを使用（36px）
   marginBottom: theme.spacing(0.5),
 }));
 
@@ -449,7 +449,7 @@ const FeatureItem = styled('li')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1),
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.secondary,
 
   '& svg': {
@@ -465,7 +465,7 @@ const LoginButton = styled(Link)(({ theme }) => ({
   color: 'white',
   border: 'none',
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'all 0.2s ease',
@@ -506,7 +506,7 @@ const SearchInput = styled('input')(({ theme }) => ({
   paddingRight: theme.spacing(1),
   border: `1px solid ${theme.palette.grey[300]}`,
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.primary,
   backgroundColor: 'white',
   transition: 'all 0.2s ease',
@@ -530,7 +530,7 @@ const FilterGroup = styled(Box)(({ theme }) => ({
 }));
 
 const FilterLabel = styled('label')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontWeight: 500,
   color: theme.palette.text.secondary,
   marginBottom: theme.spacing(0.5),
@@ -542,7 +542,7 @@ const FilterSelect = styled('select')(({ theme }) => ({
   padding: `0 ${theme.spacing(1)}`,
   border: `1px solid ${theme.palette.grey[300]}`,
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.primary,
   backgroundColor: 'white',
   cursor: 'pointer',

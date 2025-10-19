@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
+import { ROUTES } from '@/lib/constants';
 import { settingsTheme } from '@/lib/theme/settingsTheme';
 
 interface NavItem {
@@ -121,7 +122,7 @@ export const SettingsSidebar = () => {
           variant="outlined"
           color="primary"
           startIcon={<LogoutIcon />}
-          onClick={() => signOut({ callbackUrl: '/login' })}
+          onClick={() => signOut({ callbackUrl: ROUTES.LOGIN })}
         >
           ログアウト
         </Button>

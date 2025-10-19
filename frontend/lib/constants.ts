@@ -32,12 +32,21 @@ export const AVAILABLE_MODELS = [
  * Link, router.push, redirect等で使用
  */
 export const ROUTES = {
+  // Public routes
   HOME: '/',
   LOGIN: '/login',
+
+  // Main routes
   NEW: '/new',
   HISTORY: '/history',
   HISTORY_DETAIL: (id: string) => `/history/${id}`,
   SETTINGS: '/settings',
+
+  // Settings sections (hash navigation)
+  SETTINGS_PROFILE: '/settings#profile',
+  SETTINGS_API_KEYS: '/settings#api-keys',
+  SETTINGS_PREFERENCES: '/settings#preferences',
+  SETTINGS_SECURITY: '/settings#security',
 } as const;
 
 // ==================== APIエンドポイント定義 ====================

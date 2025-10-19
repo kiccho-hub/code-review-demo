@@ -4,7 +4,7 @@ import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
-import { MODEL_NAMES } from '@/lib/constants';
+import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
 /**
  * Googleアイコンコンポーネント
@@ -63,7 +63,7 @@ const LoginPage = () => {
    * Googleログインボタンのクリックハンドラー
    */
   const handleGoogleSignIn = () => {
-    signIn('google', { callbackUrl: '/new' });
+    signIn('google', { callbackUrl: ROUTES.NEW });
   };
 
   /**
@@ -72,7 +72,7 @@ const LoginPage = () => {
    */
   const handleGuestAccess = () => {
     sessionStorage.setItem('guestMode', 'true');
-    router.push('/new');
+    router.push(ROUTES.NEW);
   };
 
   return (

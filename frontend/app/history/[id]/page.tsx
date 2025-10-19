@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth';
 import { notFound, redirect } from 'next/navigation';
 import { Alert } from '@mui/material';
 import { authOptions } from '@/lib/auth';
+import { ROUTES } from '@/lib/constants';
 import { getSessionWithMessagesServer } from '@/lib/api/server';
 import { getUser } from '@/lib/api/users';
 import CodeReviewClient from '@/components/features/review/CodeReviewClient';
@@ -195,7 +196,7 @@ const HistoryDetailPage = async ({
 
   if (!session || !session.user) {
     // 未認証の場合は/loginにリダイレクト
-    redirect('/login');
+    redirect(ROUTES.LOGIN);
   }
 
   // URLパラメータからセッションIDを取得

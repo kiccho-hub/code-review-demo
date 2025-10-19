@@ -10,6 +10,7 @@ import { Box, styled } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { ROUTES } from '@/lib/constants';
 
 interface ApiKeyBannerProps {
   /** APIキー登録状態 */
@@ -28,7 +29,7 @@ export const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
    * 設定ページへ遷移
    */
   const handleNavigateToSettings = () => {
-    router.push('/settings');
+    router.push(ROUTES.SETTINGS);
   };
 
   return (

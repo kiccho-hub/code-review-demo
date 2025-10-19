@@ -1,5 +1,6 @@
 import type { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
+import { ROUTES } from '@/lib/constants';
 import { createUser, getUser } from '@/lib/api/users';
 
 export const authOptions: NextAuthOptions = {
@@ -136,7 +137,7 @@ export const authOptions: NextAuthOptions = {
     async redirect({ url, baseUrl }) {
       // ログイン後は /new ページにリダイレクト
       if (url.startsWith(baseUrl)) {
-        return `${baseUrl}/new`;
+        return `${baseUrl}${ROUTES.NEW}`;
       }
       // 外部URLの場合はベースURLを返す
       return baseUrl;
@@ -144,7 +145,7 @@ export const authOptions: NextAuthOptions = {
   },
 
   pages: {
-    signIn: '/login',
+    signIn: ROUTES.LOGIN,
     error: '/auth/error',
   },
 

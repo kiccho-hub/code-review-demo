@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useSnackbar, type VariantType } from 'notistack';
 import type React from 'react';
 import { useCallback } from 'react';
+import { ROUTES } from '@/lib/constants';
 
 /**
  * エラーハンドラーのオプション
@@ -97,7 +98,7 @@ export const useErrorHandler = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    router.push('/login');
+                    router.push(ROUTES.LOGIN);
                     closeSnackbar(key);
                   }}
                 >

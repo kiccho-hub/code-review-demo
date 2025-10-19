@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { ROUTES } from '@/lib/constants';
 import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
 import { ApiKeySection } from './ApiKeySection';
 import { PreferencesSection } from './PreferencesSection';
@@ -112,7 +113,7 @@ export const SettingsLayout = ({
                 variant="outlined"
                 color="primary"
                 startIcon={<LogoutIcon />}
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => signOut({ callbackUrl: ROUTES.LOGIN })}
               >
                 ログアウト
               </Button>

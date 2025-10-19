@@ -2,6 +2,7 @@
 
 import { styled } from '@mui/material';
 import Link from 'next/link';
+import { ROUTES } from '@/lib/constants';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 
 interface HistoryItemProps {
@@ -31,7 +32,7 @@ const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
 
   return (
     <HistoryItemContainer data-testid="history-item">
-      <HistoryItemLink href={`/history/${session.id}`}>
+      <HistoryItemLink href={ROUTES.HISTORY_DETAIL(session.id)}>
         <HistoryItemContent>
           <HistoryItemTitle>{session.title}</HistoryItemTitle>
           <HistoryItemDate>{formatDate(session.created_at)}</HistoryItemDate>

@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { ROUTES } from '@/lib/constants';
 
 // Client Componentを動的インポート（index.tsを経由せず直接パス指定）
 const SettingsPageClient = dynamic(
@@ -53,7 +54,7 @@ export default async function SettingsPage() {
 
   // 未認証の場合は/loginにリダイレクト
   if (!session || !session.user) {
-    redirect('/login');
+    redirect(ROUTES.LOGIN);
   }
 
   // ユーザーデータをSSRで取得

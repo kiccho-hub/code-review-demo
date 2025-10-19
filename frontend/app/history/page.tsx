@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { ROUTES } from '@/lib/constants';
 import HistoryPageClient from './HistoryPageClient';
 
 /**
@@ -14,7 +15,7 @@ const HistoryPage = async () => {
 
   // 認証チェック: 未認証の場合は/loginにリダイレクト
   if (!session?.user) {
-    redirect('/login');
+    redirect(ROUTES.LOGIN);
   }
 
   // TODO: Phase 12でDB永続化実装後、バックエンドAPIからフェッチに切り替え

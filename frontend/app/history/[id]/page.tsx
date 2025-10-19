@@ -22,7 +22,7 @@ const MOCK_SESSIONS = [
     updated_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
     messages: [
       {
-        id: 'msg-1',
+        id: 'msg-1-1',
         chat_session_id: '550e8400-e29b-41d4-a716-446655440001',
         role: 'user' as const,
         content: `const MyComponent = () => {
@@ -40,8 +40,8 @@ const MOCK_SESSIONS = [
         updated_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
       },
       {
-        id: 'msg-2',
-        chat_session_id: '550e8400-e29b-41d4-a716-446655440001',
+        id: 'msg-1-2',
+        chat_session_id: '1',
         role: 'assistant' as const,
         content: `# コードレビュー結果
 
@@ -52,42 +52,7 @@ const MOCK_SESSIONS = [
 ## 改善点
 
 ### 1. エラーハンドリングが不足
-fetchでエラーが発生した場合の処理がありません。
-
-**改善案**:
-\`\`\`javascript
-const [data, setData] = useState(null);
-const [error, setError] = useState(null);
-const [loading, setLoading] = useState(true);
-
-useEffect(() => {
-  fetch('/api/data')
-    .then(res => {
-      if (!res.ok) throw new Error('Fetch failed');
-      return res.json();
-    })
-    .then(data => {
-      setData(data);
-      setError(null);
-    })
-    .catch(err => setError(err.message))
-    .finally(() => setLoading(false));
-}, []);
-\`\`\`
-
-### 2. Optional Chainingは良いが、nullチェックも追加
-\`data?.name\`は良いですが、dataがnullの場合の表示も考慮しましょう。
-
-**改善案**:
-\`\`\`javascript
-return (
-  <div>
-    {loading && <p>Loading...</p>}
-    {error && <p>Error: {error}</p>}
-    {data && <p>{data.name}</p>}
-  </div>
-);
-\`\`\``,
+fetchでエラーが発生した場合の処理がありません。`,
         model_name: 'tinyswallow',
         tokens_used: 150,
         created_at: new Date(Date.now() - 1000 * 60 * 29).toISOString(),
@@ -104,59 +69,25 @@ return (
     updated_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
     messages: [
       {
-        id: 'msg-3',
+        id: 'msg-2-1',
         chat_session_id: '550e8400-e29b-41d4-a716-446655440002',
         role: 'user' as const,
         content: `interface User {
   name: string;
   age: number;
   email: string;
-}
-
-function getUser(id: string): User {
-  return { name: 'John', age: 30, email: 'john@example.com' };
 }`,
         created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
         updated_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
       },
       {
-        id: 'msg-4',
-        chat_session_id: '550e8400-e29b-41d4-a716-446655440002',
+        id: 'msg-2-2',
+        chat_session_id: '2',
         role: 'assistant' as const,
         content: `# TypeScript型定義レビュー
 
 ## 良い点
-- インターフェースで型定義されている
-- 関数の戻り値の型が明示されている
-
-## 改善提案
-
-### 1. 非同期処理を考慮
-APIから取得する場合は非同期にすべきです。
-
-\`\`\`typescript
-async function getUser(id: string): Promise<User> {
-  const response = await fetch(\`/api/users/\${id}\`);
-  return response.json();
-}
-\`\`\`
-
-### 2. エラーハンドリング型を追加
-\`\`\`typescript
-type Result<T> =
-  | { success: true; data: T }
-  | { success: false; error: string };
-
-async function getUser(id: string): Promise<Result<User>> {
-  try {
-    const response = await fetch(\`/api/users/\${id}\`);
-    const data = await response.json();
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-}
-\`\`\``,
+- インターフェースで型定義されている`,
         model_name: 'gpt-4o',
         tokens_used: 200,
         created_at: new Date(
@@ -164,6 +95,338 @@ async function getUser(id: string): Promise<Result<User>> {
         ).toISOString(),
         updated_at: new Date(
           Date.now() - 1000 * 60 * 60 * 2 + 5000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440003',
+    user_id: 'mock-user-id',
+    title: 'APIエンドポイントのリファクタリング',
+    language: 'python',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+    messages: [
+      {
+        id: 'msg-3-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440003',
+        role: 'user' as const,
+        content: `@app.get("/users/{id}")
+def get_user(id: int):
+    return db.query(User).filter(User.id == id).first()`,
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+        updated_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+      },
+      {
+        id: 'msg-3-2',
+        chat_session_id: '3',
+        role: 'assistant' as const,
+        content: `# FastAPI エンドポイントレビュー
+
+## 改善提案
+- 非同期処理を使用してパフォーマンス改善
+- エラーハンドリングの追加`,
+        model_name: 'tinyswallow',
+        tokens_used: 120,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 5 + 3000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 5 + 3000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440004',
+    user_id: 'mock-user-id',
+    title: 'Zodスキーマのバリデーション強化',
+    language: 'typescript',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+    messages: [
+      {
+        id: 'msg-4-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440004',
+        role: 'user' as const,
+        content: `const userSchema = z.object({
+  email: z.string(),
+  age: z.number()
+});`,
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+        updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+      },
+      {
+        id: 'msg-4-2',
+        chat_session_id: '4',
+        role: 'assistant' as const,
+        content: `# Zod スキーマレビュー
+
+## 改善提案
+- emailバリデーションの追加
+- ageの範囲チェック`,
+        model_name: 'gpt-4o',
+        tokens_used: 180,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 + 4000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 + 4000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440005',
+    user_id: 'mock-user-id',
+    title: 'Next.js App Routerのキャッシュ戦略',
+    language: 'typescript',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
+    messages: [
+      {
+        id: 'msg-5-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440005',
+        role: 'user' as const,
+        content: `export const revalidate = 3600;`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 2
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 2
+        ).toISOString(),
+      },
+      {
+        id: 'msg-5-2',
+        chat_session_id: '5',
+        role: 'assistant' as const,
+        content: `# Next.js キャッシュ戦略レビュー
+
+## 良い点
+- 適切なrevalidate設定`,
+        model_name: 'tinyswallow',
+        tokens_used: 90,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 2 + 2000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 2 + 2000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440006',
+    user_id: 'mock-user-id',
+    title: 'FastAPI依存性注入パターン改善',
+    language: 'python',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
+    messages: [
+      {
+        id: 'msg-6-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440006',
+        role: 'user' as const,
+        content: `def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 3
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 3
+        ).toISOString(),
+      },
+      {
+        id: 'msg-6-2',
+        chat_session_id: '6',
+        role: 'assistant' as const,
+        content: `# FastAPI 依存性注入レビュー
+
+## 良い点
+- 正しいジェネレーターパターン`,
+        model_name: 'gpt-4o',
+        tokens_used: 140,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 3 + 3000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 3 + 3000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440007',
+    user_id: 'mock-user-id',
+    title: 'SQLAlchemy N+1問題の解消',
+    language: 'python',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
+    messages: [
+      {
+        id: 'msg-7-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440007',
+        role: 'user' as const,
+        content: `users = session.query(User).all()
+for user in users:
+    print(user.posts)`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 5
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 5
+        ).toISOString(),
+      },
+      {
+        id: 'msg-7-2',
+        chat_session_id: '7',
+        role: 'assistant' as const,
+        content: `# SQLAlchemy N+1問題レビュー
+
+## 問題点
+- N+1クエリ問題が発生しています
+
+## 改善案
+- joinedloadを使用`,
+        model_name: 'tinyswallow',
+        tokens_used: 160,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 5 + 4000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 5 + 4000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440008',
+    user_id: 'mock-user-id',
+    title: 'Material-UI Themeカスタマイズ',
+    language: 'typescript',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
+    messages: [
+      {
+        id: 'msg-8-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440008',
+        role: 'user' as const,
+        content: `const theme = createTheme({
+  palette: {
+    primary: { main: '#1976d2' }
+  }
+});`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 7
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 7
+        ).toISOString(),
+      },
+      {
+        id: 'msg-8-2',
+        chat_session_id: '8',
+        role: 'assistant' as const,
+        content: `# Material-UI Themeレビュー
+
+## 良い点
+- 基本的なTheme設定`,
+        model_name: 'gpt-4o',
+        tokens_used: 100,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 7 + 2000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 7 + 2000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-446655440009',
+    user_id: 'mock-user-id',
+    title: 'JWTトークンのリフレッシュロジック',
+    language: 'typescript',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
+    messages: [
+      {
+        id: 'msg-9-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440009',
+        role: 'user' as const,
+        content: `const refreshToken = async (token: string) => {
+  return await fetch('/api/refresh', {
+    headers: { Authorization: token }
+  });
+};`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 10
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 10
+        ).toISOString(),
+      },
+      {
+        id: 'msg-9-2',
+        chat_session_id: '9',
+        role: 'assistant' as const,
+        content: `# JWTリフレッシュロジックレビュー
+
+## 改善提案
+- エラーハンドリング追加`,
+        model_name: 'tinyswallow',
+        tokens_used: 130,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 10 + 3000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 10 + 3000
+        ).toISOString(),
+      },
+    ],
+  },
+  {
+    id: '550e8400-e29b-41d4-a716-44665544000a',
+    user_id: 'mock-user-id',
+    title: 'Playwright E2Eテストの安定化',
+    language: 'typescript',
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
+    messages: [
+      {
+        id: 'msg-10-1',
+        chat_session_id: '550e8400-e29b-41d4-a716-44665544000a',
+        role: 'user' as const,
+        content: `test('login flow', async ({ page }) => {
+  await page.goto('/login');
+  await page.click('button');
+});`,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 14
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 14
+        ).toISOString(),
+      },
+      {
+        id: 'msg-10-2',
+        chat_session_id: '10',
+        role: 'assistant' as const,
+        content: `# Playwright テストレビュー
+
+## 改善提案
+- より具体的なセレクター使用`,
+        model_name: 'gpt-4o',
+        tokens_used: 110,
+        created_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 14 + 2000
+        ).toISOString(),
+        updated_at: new Date(
+          Date.now() - 1000 * 60 * 60 * 24 * 14 + 2000
         ).toISOString(),
       },
     ],

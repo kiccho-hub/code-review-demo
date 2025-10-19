@@ -4,6 +4,7 @@ import { Box, styled } from '@mui/material';
 import type { ModelName } from '@/lib/constants';
 import CodeInput from './CodeInput';
 import ModelSelector from './ModelSelector';
+import { ReviewStyleSelector } from './ReviewStyleSelector';
 
 // InputAreaのProps
 interface InputAreaProps {
@@ -14,6 +15,8 @@ interface InputAreaProps {
   isOnline: boolean;
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
+  reviewStyle: 'review' | 'explain';
+  onReviewStyleChange: (style: 'review' | 'explain') => void;
   onStopGenerating: () => void;
 }
 
@@ -26,6 +29,8 @@ const InputArea = ({
   isOnline,
   selectedModel,
   onModelChange,
+  reviewStyle,
+  onReviewStyleChange,
   onStopGenerating,
 }: InputAreaProps) => {
   return (
@@ -39,12 +44,11 @@ const InputArea = ({
           onStopGenerating={onStopGenerating}
         />
 
-        {/* モデル選択とヘルプテキスト（FlexBetween配置） */}
-        <InputFooterRow>
+        {/* モデル選択とレビュースタイル選択（横並び） */}
+        <SelectorsRow>
           {/* ゲスト時はModelSelectorを非表示 */}
           {isAuthenticated && (
-            <ModelSelectorWrapper>
-              <SettingLabel>モデル:</SettingLabel>
+            <SelectorWrapper>
               <ModelSelector
                 isAuthenticated={isAuthenticated}
                 hasApiKey={hasApiKey}
@@ -52,11 +56,17 @@ const InputArea = ({
                 selectedModel={selectedModel}
                 onModelChange={onModelChange}
               />
-            </ModelSelectorWrapper>
+            </SelectorWrapper>
           )}
 
-          <InputHelp>💡 コードと質問を入力して、継続的に対話できます</InputHelp>
-        </InputFooterRow>
+          {/* レビュースタイル選択 */}
+          <SelectorWrapper>
+            <ReviewStyleSelector
+              value={reviewStyle}
+              onChange={onReviewStyleChange}
+            />
+          </SelectorWrapper>
+        </SelectorsRow>
       </InputContainer>
     </InputAreaContainer>
   );
@@ -91,32 +101,19 @@ const InputContainer = styled(Box)({
   gap: '12px',
 });
 
-const InputFooterRow = styled(Box)(({ theme }) => ({
+const SelectorsRow = styled(Box)(({ theme }) => ({
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
+  flexDirection: 'row', // デスクトップもモバイルも常に横並び
+  alignItems: 'flex-start',
   gap: theme.spacing(2),
+}));
+
+const SelectorWrapper = styled(Box)(({ theme }) => ({
+  flex: 1,
+  minWidth: '200px',
 
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
+    minWidth: 'auto',
+    width: '100%',
   },
-}));
-
-const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(1),
-}));
-
-const SettingLabel = styled('span')(({ theme }) => ({
-  ...theme.typography.caption, // theme.typographyを使用（12px）
-  fontWeight: 500,
-  color: theme.palette.grey[700],
-  whiteSpace: 'nowrap',
-}));
-
-const InputHelp = styled('div')(({ theme }) => ({
-  ...theme.typography.caption, // theme.typographyを使用（12px）
-  color: theme.palette.grey[600],
 }));

@@ -9,7 +9,7 @@ const EmptyState = () => {
       <EmptyIcon>💬</EmptyIcon>
       <EmptyTitle>コードレビューを始めましょう</EmptyTitle>
       <EmptyDescription>
-        コードと質問を入力すると、AIがレビューやアドバイスを提供します。何度でも質問を続けて、理解を深めることができます。
+        モデルとレビュースタイルを選択して、コードを入力してください。
       </EmptyDescription>
     </EmptyStateContainer>
   );

@@ -19,8 +19,8 @@ interface ChatMessagesProps {
   messages: Message[];
   session: Session | null;
   isGenerating: boolean;
+  reviewStyle: 'review' | 'explain';
   onCopy: () => void;
-  onRegenerate: () => void;
 }
 
 // ChatMessagesコンポーネント
@@ -28,12 +28,12 @@ const ChatMessages = ({
   messages,
   session,
   isGenerating,
+  reviewStyle,
   onCopy,
-  onRegenerate,
 }: ChatMessagesProps) => {
   return (
     <>
-      {messages.map((message) =>
+      {messages.map((message, index) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatarRow>
@@ -56,8 +56,8 @@ const ChatMessages = ({
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp}
+            reviewStyle={reviewStyle}
             onCopy={onCopy}
-            onRegenerate={onRegenerate}
           />
         )
       )}

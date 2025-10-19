@@ -21,6 +21,7 @@ interface CustomSelectProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  label?: string; // ドロップダウン内部のラベル
 }
 
 export const CustomSelect = ({
@@ -28,6 +29,7 @@ export const CustomSelect = ({
   value,
   onChange,
   placeholder = '選択してください',
+  label,
 }: CustomSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -76,7 +78,8 @@ export const CustomSelect = ({
         isOpen={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
-        <DisplayValueText component="span">{displayValue}</DisplayValueText>
+        {label && <SelectLabel>{label}</SelectLabel>}
+        <DisplayValueText hasLabel={!!label}>{displayValue}</DisplayValueText>
         <ArrowIcon isOpen={isOpen} />
       </SelectTrigger>
 
@@ -151,7 +154,7 @@ const SelectDropdown = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen',
 })<{ isOpen?: boolean }>(({ theme, isOpen }) => ({
   position: 'absolute',
-  top: 'calc(100% + 4px)',
+  bottom: 'calc(100% + 4px)', // ドロップダウンを上に表示
   left: 0,
   right: 0,
   backgroundColor: 'white',
@@ -165,7 +168,7 @@ const SelectDropdown = styled(Box, {
   zIndex: 1000,
   opacity: isOpen ? 1 : 0,
   visibility: isOpen ? 'visible' : 'hidden',
-  transform: isOpen ? 'translateY(0)' : 'translateY(-8px)',
+  transform: isOpen ? 'translateY(0)' : 'translateY(8px)', // 上方向のアニメーション
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
 }));
 
@@ -203,7 +206,20 @@ const CheckIconStyled = styled(CheckIcon, {
   transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
 }));
 
-const DisplayValueText = styled(Typography)({
+const SelectLabel = styled('span')(({ theme }) => ({
+  fontSize: '12px',
+  fontWeight: 600,
+  color: theme.palette.grey[600],
+  marginRight: theme.spacing(1),
+  whiteSpace: 'nowrap',
+}));
+
+const DisplayValueText = styled('span', {
+  shouldForwardProp: (prop) => prop !== 'hasLabel',
+})<{ hasLabel?: boolean }>(({ hasLabel }) => ({
   flex: 1,
   textAlign: 'left',
-}) as typeof Typography;
+  ...(hasLabel && {
+    marginLeft: '4px',
+  }),
+}));

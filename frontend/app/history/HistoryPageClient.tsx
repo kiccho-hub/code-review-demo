@@ -9,6 +9,8 @@ import {
   DialogContentText,
   DialogTitle,
   styled,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useMemo, useState } from 'react';
@@ -34,7 +36,11 @@ const HistoryPageClient = ({
   session,
   initialSessions,
 }: HistoryPageClientProps) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  // モバイル判定（md未満をモバイルとする）
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [sessions, setSessions] =
     useState<ChatSessionResponse[]>(initialSessions);
 

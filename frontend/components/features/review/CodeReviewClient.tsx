@@ -19,7 +19,7 @@
  */
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useEffect, useState } from 'react';
 import {
@@ -46,55 +46,55 @@ interface CodeReviewClientProps {
   sessionId?: string;
 }
 
-// モック履歴データ（10件）
+// モック履歴データ（10件）- history/[id]/page.tsxと完全同期
 const mockHistorySessions = [
   {
-    id: '1',
+    id: '550e8400-e29b-41d4-a716-446655440001',
     title: 'React Hooksのエラーハンドリング改善',
     created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30分前
   },
   {
-    id: '2',
+    id: '550e8400-e29b-41d4-a716-446655440002',
     title: 'TypeScript型定義の最適化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2時間前
   },
   {
-    id: '3',
+    id: '550e8400-e29b-41d4-a716-446655440003',
     title: 'APIエンドポイントのリファクタリング',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5時間前
   },
   {
-    id: '4',
+    id: '550e8400-e29b-41d4-a716-446655440004',
     title: 'Zodスキーマのバリデーション強化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1日前
   },
   {
-    id: '5',
+    id: '550e8400-e29b-41d4-a716-446655440005',
     title: 'Next.js App Routerのキャッシュ戦略',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), // 2日前
   },
   {
-    id: '6',
+    id: '550e8400-e29b-41d4-a716-446655440006',
     title: 'FastAPI依存性注入パターン改善',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), // 3日前
   },
   {
-    id: '7',
+    id: '550e8400-e29b-41d4-a716-446655440007',
     title: 'SQLAlchemy N+1問題の解消',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), // 5日前
   },
   {
-    id: '8',
+    id: '550e8400-e29b-41d4-a716-446655440008',
     title: 'Material-UI Themeカスタマイズ',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), // 1週間前
   },
   {
-    id: '9',
+    id: '550e8400-e29b-41d4-a716-446655440009',
     title: 'JWTトークンのリフレッシュロジック',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), // 10日前
   },
   {
-    id: '10',
+    id: '550e8400-e29b-41d4-a716-44665544000a',
     title: 'Playwright E2Eテストの安定化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), // 2週間前
   },
@@ -107,11 +107,18 @@ const CodeReviewClient = ({
   initialMessages = [],
   sessionId,
 }: CodeReviewClientProps) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  // モバイル判定（md未満をモバイルとする）
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
+  );
+  const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
+    'review'
   );
 
   // ネットワーク状態を監視
@@ -149,6 +156,11 @@ const CodeReviewClient = ({
       return;
     }
     setSelectedModel(model);
+  };
+
+  // レビュースタイル変更処理
+  const handleReviewStyleChange = (style: 'review' | 'explain') => {
+    setReviewStyle(style);
   };
 
   // メッセージ送信処理（モック）
@@ -219,11 +231,6 @@ function calculateTotal(items) {
     console.log('コピー処理');
   };
 
-  // 再生成ボタン処理
-  const handleRegenerate = () => {
-    console.log('再生成処理');
-  };
-
   return (
     <PageContainer data-testid="new-page">
       {/* ヘッダー */}
@@ -261,8 +268,8 @@ function calculateTotal(items) {
                 messages={messages}
                 session={session}
                 isGenerating={isGenerating}
+                reviewStyle={reviewStyle}
                 onCopy={handleCopy}
-                onRegenerate={handleRegenerate}
               />
             )}
           </ChatArea>
@@ -276,6 +283,8 @@ function calculateTotal(items) {
             isOnline={isOnline}
             selectedModel={selectedModel}
             onModelChange={handleModelChange}
+            reviewStyle={reviewStyle}
+            onReviewStyleChange={handleReviewStyleChange}
             onStopGenerating={handleStopGenerating}
           />
         </MainContent>

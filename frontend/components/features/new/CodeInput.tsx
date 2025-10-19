@@ -40,9 +40,30 @@ const CodeInput = ({
     const textarea = textareaRef.current;
     if (!textarea) return;
 
+    // デスクトップ: 48px、モバイル: 40px
+    const minHeight = window.innerWidth < 600 ? 40 : 48;
+
+    // 空の場合はminHeightに設定
+    if (!value) {
+      textarea.style.height = `${minHeight}px`;
+      return;
+    }
+
+    // 内容がある場合は自動リサイズ
+    // 現在の高さを保持したまま、scrollHeightを測定するためにheight: autoを一時的に設定
+    const previousHeight = textarea.style.height;
     textarea.style.height = 'auto';
-    const newHeight = Math.min(textarea.scrollHeight, 200);
-    textarea.style.height = `${newHeight}px`;
+    const scrollHeight = textarea.scrollHeight;
+
+    // 新しい高さを計算（minHeight以上、200px以下）
+    const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
+
+    // 高さが変わらない場合は元に戻す（ちらつき防止）
+    if (parseInt(previousHeight) === newHeight) {
+      textarea.style.height = previousHeight;
+    } else {
+      textarea.style.height = `${newHeight}px`;
+    }
   }, [value]);
 
   // IME入力開始
@@ -204,8 +225,8 @@ const SendButton = styled('button', {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: '48px',
-  height: '48px',
+  width: '52px',
+  height: '52px',
   flexShrink: 0,
 
   '&:hover:not(:disabled)': {
@@ -227,7 +248,7 @@ const SendButton = styled('button', {
 
   // モバイル対応
   [theme.breakpoints.down('sm')]: {
-    width: '40px', // モバイルでボタンサイズを小さく
+    width: '40px',
     height: '40px',
     borderRadius: '12px',
 

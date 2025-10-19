@@ -9,8 +9,8 @@ interface ReviewResultProps {
   content: string;
   modelName: string;
   timestamp: string;
+  reviewStyle?: 'review' | 'explain';
   onCopy?: () => void;
-  onRegenerate?: () => void;
 }
 
 // ReviewResultコンポーネント
@@ -18,8 +18,8 @@ const ReviewResult = ({
   content,
   modelName,
   timestamp,
+  reviewStyle = 'review',
   onCopy,
-  onRegenerate,
 }: ReviewResultProps) => {
   // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
@@ -93,23 +93,6 @@ const ReviewResult = ({
         <MessageBubble>
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
-
-        {/* 再生成ボタン（右下に配置） */}
-        <ActionButtonRow>
-          <IconButton
-            onClick={onRegenerate}
-            size="small"
-            data-testid="regenerate-button"
-            sx={{
-              color: (theme) => theme.palette.grey[600],
-              '&:hover': {
-                backgroundColor: (theme) => theme.palette.grey[100],
-              },
-            }}
-          >
-            <RegenerateIcon />
-          </IconButton>
-        </ActionButtonRow>
       </MessageContent>
     </MessageContainer>
   );
@@ -129,13 +112,6 @@ const CopyIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor">
     <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
     <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
-  </svg>
-);
-
-// 再生成アイコン
-const RegenerateIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor">
-    <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
   </svg>
 );
 
@@ -331,12 +307,6 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
     width: '16px',
     height: '16px',
   },
-}));
-
-const ActionButtonRow = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  marginTop: theme.spacing(1),
 }));
 
 const MessageMeta = styled(Box)(({ theme }) => ({

@@ -7,3 +7,4 @@ export { default as InputArea } from './InputArea';
 export { default as ModelSelector } from './ModelSelector';
 export { OfflineBanner } from './OfflineBanner';
 export { default as ReviewResult } from './ReviewResult';
+export { ReviewStyleSelector } from './ReviewStyleSelector';

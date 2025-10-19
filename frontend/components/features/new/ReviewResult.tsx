@@ -73,10 +73,20 @@ const ReviewResult = ({
 
   return (
     <MessageContainer data-testid="review-result">
-      {/* AIアバター（Sparkles SVGアイコン） */}
-      <MessageAvatar>
-        <SparklesIcon />
-      </MessageAvatar>
+      {/* AIアバター + モデル名・時間の横並びヘッダー */}
+      <SystemAvatarRow>
+        {/* AIアバター（Sparkles SVGアイコン） */}
+        <MessageAvatar>
+          <SparklesIcon />
+        </MessageAvatar>
+
+        {/* モデル名・タイムスタンプ */}
+        <MessageMeta>
+          <span>{modelName}</span>
+          <span>•</span>
+          <span>{timestamp}</span>
+        </MessageMeta>
+      </SystemAvatarRow>
 
       {/* メッセージコンテンツ */}
       <MessageContent>
@@ -84,15 +94,8 @@ const ReviewResult = ({
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
 
-        {/* メタ情報（モデル名・タイムスタンプ・再生成ボタン） */}
-        <MessageHeader>
-          <MessageMeta>
-            <span>{modelName}</span>
-            <span>•</span>
-            <span>{timestamp}</span>
-          </MessageMeta>
-
-          {/* 再生成ボタン（右側に配置） */}
+        {/* 再生成ボタン（右下に配置） */}
+        <ActionButtonRow>
           <IconButton
             onClick={onRegenerate}
             size="small"
@@ -106,7 +109,7 @@ const ReviewResult = ({
           >
             <RegenerateIcon />
           </IconButton>
-        </MessageHeader>
+        </ActionButtonRow>
       </MessageContent>
     </MessageContainer>
   );
@@ -140,10 +143,10 @@ const RegenerateIcon = () => (
 
 const MessageContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
-  gap: theme.spacing(1.5),
+  flexDirection: 'column',
+  gap: theme.spacing(1),
   maxWidth: '75%',
   alignSelf: 'flex-start',
-  alignItems: 'flex-start', // アイコンとメッセージの上端を揃える
   animation: 'fadeIn 0.3s ease-in-out',
 
   '@keyframes fadeIn': {
@@ -157,12 +160,16 @@ const MessageContainer = styled(Box)(({ theme }) => ({
     },
   },
 
-  // モバイル: アイコン（上）+ メッセージ（下）の縦並び
+  // モバイル: 最大幅100%
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    gap: theme.spacing(1),
     maxWidth: '100%',
   },
+}));
+
+const SystemAvatarRow = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1.5),
 }));
 
 const MessageAvatar = styled(Box)(({ theme }) => ({
@@ -194,8 +201,7 @@ const MessageContent = styled(Box)({
 const MessageBubble = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
   borderRadius: '16px',
-  fontSize: '1rem',
-  lineHeight: 1.6,
+  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   backgroundColor: 'white',
   border: `1px solid ${theme.palette.grey[300]}`,
   color: theme.palette.text.primary,
@@ -221,8 +227,7 @@ const MessageBubble = styled(Box)(({ theme }) => ({
   '& h4': {
     marginTop: theme.spacing(2),
     marginBottom: theme.spacing(1),
-    fontSize: '1rem',
-    fontWeight: 600,
+    ...theme.typography.h6, // theme.typographyを使用（16px、fontWeight: 600）
     wordWrap: 'break-word',
   },
 
@@ -328,10 +333,9 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   },
 }));
 
-const MessageHeader = styled(Box)(({ theme }) => ({
+const ActionButtonRow = styled(Box)(({ theme }) => ({
   display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
+  justifyContent: 'flex-end',
   marginTop: theme.spacing(1),
 }));
 
@@ -339,8 +343,7 @@ const MessageMeta = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(0.5),
-  fontSize: '0.75rem',
-  color: theme.palette.grey[600],
+  ...theme.typography.caption, // theme.typographyを使用（12px）
 
   '& > span:first-of-type': {
     fontWeight: 600,

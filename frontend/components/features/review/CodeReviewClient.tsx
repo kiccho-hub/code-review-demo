@@ -268,6 +268,7 @@ function calculateTotal(items) {
                 messages={messages}
                 session={session}
                 isGenerating={isGenerating}
+                reviewStyle={reviewStyle}
                 onCopy={handleCopy}
               />
             )}

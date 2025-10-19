@@ -25,6 +25,13 @@ const ReviewResult = ({
   originalCode,
   onCopy,
 }: ReviewResultProps) => {
+  console.log('[ReviewResult] reviewStyle:', reviewStyle);
+  console.log('[ReviewResult] originalCode length:', originalCode?.length || 0);
+  console.log(
+    '[ReviewResult] originalCode preview:',
+    originalCode?.substring(0, 50)
+  );
+
   // 差分表示の状態管理
   const [showDiff, setShowDiff] = useState(false);
 

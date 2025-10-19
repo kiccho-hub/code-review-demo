@@ -19,6 +19,7 @@ interface ChatMessagesProps {
   messages: Message[];
   session: Session | null;
   isGenerating: boolean;
+  reviewStyle: 'review' | 'explain';
   onCopy: () => void;
 }
 
@@ -27,8 +28,11 @@ const ChatMessages = ({
   messages,
   session,
   isGenerating,
+  reviewStyle,
   onCopy,
 }: ChatMessagesProps) => {
+  console.log('[ChatMessages] reviewStyle:', reviewStyle);
+
   // 各AIメッセージに対応するユーザーコードを取得する関数
   const getOriginalCodeForMessage = (index: number): string | undefined => {
     // AIメッセージの直前のユーザーメッセージを探す
@@ -36,15 +40,12 @@ const ChatMessages = ({
       if (messages[i].role === 'user') {
         const userContent = messages[i].content;
 
-        // マークダウンのコードブロックを探す（```で囲まれた部分）
-        const codeBlockMatch = userContent.match(/```[\w]*\n([\s\S]*?)\n```/);
-        if (codeBlockMatch) {
-          console.log('[ChatMessages] Extracted code from markdown block');
-          return codeBlockMatch[1]; // コードブロック内のコードのみ
-        }
-
-        // コードブロックがない場合は全体を返す（入力フォームから直接送信された場合）
-        console.log('[ChatMessages] Using entire user message as code');
+        // ユーザー入力はプレーンテキスト（質問文 + コード）なので、そのまま返す
+        // マークダウンのコードブロック形式ではない
+        console.log(
+          '[ChatMessages] Using user input as-is:',
+          userContent.substring(0, 100)
+        );
         return userContent;
       }
     }
@@ -76,6 +77,7 @@ const ChatMessages = ({
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp}
+            reviewStyle={reviewStyle}
             originalCode={getOriginalCodeForMessage(index)}
             onCopy={onCopy}
           />

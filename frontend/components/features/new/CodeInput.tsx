@@ -40,22 +40,30 @@ const CodeInput = ({
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // 空の場合はminHeightに戻す
+    // デスクトップ: 48px、モバイル: 40px
+    const minHeight = window.innerWidth < 600 ? 40 : 48;
+
+    // 空の場合はminHeightに設定
     if (!value) {
-      textarea.style.height = 'auto';
+      textarea.style.height = `${minHeight}px`;
       return;
     }
 
     // 内容がある場合は自動リサイズ
+    // 現在の高さを保持したまま、scrollHeightを測定するためにheight: autoを一時的に設定
+    const previousHeight = textarea.style.height;
     textarea.style.height = 'auto';
     const scrollHeight = textarea.scrollHeight;
 
-    // デスクトップ: 48px以上、200px以下
-    // モバイル: 40px以上、200px以下
-    const minHeight = window.innerWidth < 600 ? 40 : 48;
+    // 新しい高さを計算（minHeight以上、200px以下）
     const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
 
-    textarea.style.height = `${newHeight}px`;
+    // 高さが変わらない場合は元に戻す（ちらつき防止）
+    if (parseInt(previousHeight) === newHeight) {
+      textarea.style.height = previousHeight;
+    } else {
+      textarea.style.height = `${newHeight}px`;
+    }
   }, [value]);
 
   // IME入力開始

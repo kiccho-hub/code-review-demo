@@ -14,7 +14,7 @@ interface ToastProps {
 /**
  * グローバルToast通知コンポーネント
  * Material-UI Snackbar + Alertを使用
- * 画面上部中央に5秒間表示
+ * Headerの下、右上に5秒間表示
  */
 const Toast = ({ open, message, severity, onClose }: ToastProps) => {
   return (
@@ -22,7 +22,11 @@ const Toast = ({ open, message, severity, onClose }: ToastProps) => {
       open={open}
       autoHideDuration={5000}
       onClose={onClose}
-      anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      sx={{
+        marginTop: '64px', // Headerの高さ分の上部余白
+        marginRight: '16px', // 右端から少し離す
+      }}
     >
       <Alert onClose={onClose} severity={severity} sx={{ width: '100%' }}>
         {message}

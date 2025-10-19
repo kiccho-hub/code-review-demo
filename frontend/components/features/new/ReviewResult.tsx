@@ -282,7 +282,11 @@ const MessageHeader = styled(Box)(({ theme }) => ({
 const MessageMeta = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(1),
+  gap: theme.spacing(0.5),
   fontSize: '0.75rem',
   color: theme.palette.grey[600],
+
+  '& > span:first-of-type': {
+    fontWeight: 600,
+  },
 }));

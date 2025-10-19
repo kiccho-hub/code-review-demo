@@ -52,13 +52,13 @@ const BannerHeader = styled(Box)(({ theme }) => ({
 // タイトル
 const BannerTitle = styled('span')(({ theme }) => ({
   fontWeight: 600,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.primary,
 }));
 
 // 説明文（モバイルで左端から開始）
 const BannerDescription = styled('span')(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.secondary,
   display: 'block',
 }));

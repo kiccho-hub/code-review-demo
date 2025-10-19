@@ -35,14 +35,14 @@ const EmptyIcon = styled('div')({
 });
 
 const EmptyTitle = styled('h2')(({ theme }) => ({
-  fontSize: '1.875rem',
+  ...theme.typography.h3, // theme.typographyを使用（30px）
   fontWeight: 700,
   color: theme.palette.text.primary,
   marginBottom: '8px',
 }));
 
 const EmptyDescription = styled('p')(({ theme }) => ({
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   color: theme.palette.text.secondary,
   lineHeight: 1.6,
   maxWidth: '500px',

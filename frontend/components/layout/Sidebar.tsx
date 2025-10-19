@@ -429,7 +429,7 @@ const LoginPromptIcon = styled('div')(({ theme }) => ({
 }));
 
 const LoginPromptTitle = styled('div')(({ theme }) => ({
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   fontWeight: 600,
   color: theme.palette.text.primary,
   textAlign: 'center',

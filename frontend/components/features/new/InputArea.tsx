@@ -110,13 +110,13 @@ const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
 }));
 
 const SettingLabel = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontWeight: 500,
   color: theme.palette.grey[700],
   whiteSpace: 'nowrap',
 }));
 
 const InputHelp = styled('div')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: theme.palette.grey[600],
 }));

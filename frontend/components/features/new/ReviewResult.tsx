@@ -181,7 +181,7 @@ const MessageAvatar = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: '1.125rem',
+  ...theme.typography.h5, // theme.typographyを使用（18px）
   boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)',
   flexShrink: 0,
 

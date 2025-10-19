@@ -60,22 +60,22 @@ const BannerContent = styled(Box)(({ theme }) => ({
 }));
 
 const BannerIcon = styled('span')(({ theme }) => ({
-  fontSize: '1.25rem',
+  ...theme.typography.h4, // theme.typographyを使用（20px）
 
   // モバイル対応（少し小さく）
   [theme.breakpoints.down('sm')]: {
-    fontSize: '1rem',
+    ...theme.typography.body1, // theme.typographyを使用（16px）
   },
 }));
 
 const BannerText = styled('span')(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.secondary,
   lineHeight: 1.5,
 
   // モバイル対応（さらに小さく、行間調整）
   [theme.breakpoints.down('sm')]: {
-    fontSize: '0.75rem',
+    ...theme.typography.caption, // theme.typographyを使用（12px）
     lineHeight: 1.4,
   },
 }));
@@ -86,7 +86,7 @@ const BannerButton = styled('a')(({ theme }) => ({
   color: 'white',
   border: 'none',
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'background-color 0.2s ease',
@@ -100,7 +100,7 @@ const BannerButton = styled('a')(({ theme }) => ({
 
   // モバイル対応（コンパクト化）
   [theme.breakpoints.down('sm')]: {
-    fontSize: '0.75rem',
+    ...theme.typography.caption, // theme.typographyを使用（12px）
     padding: theme.spacing(0.75, 1.5),
   },
 }));

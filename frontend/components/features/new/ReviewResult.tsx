@@ -181,7 +181,6 @@ const MessageBubble = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   border: `1px solid ${theme.palette.grey[300]}`,
   color: theme.palette.text.primary,
-  borderBottomLeftRadius: '8px',
   maxWidth: '100%', // 画面幅を超えない
 
   // テキストの折り返し

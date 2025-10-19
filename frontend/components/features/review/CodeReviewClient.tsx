@@ -120,6 +120,8 @@ const CodeReviewClient = ({
   const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
     'review'
   );
+  const [isModelDownloaded, setIsModelDownloaded] = useState(false);
+  const [isCheckingModel, setIsCheckingModel] = useState(true);
 
   // ネットワーク状態を監視
   const isOnline = useNetworkState();
@@ -132,6 +134,27 @@ const CodeReviewClient = ({
 
   // 認証状態の判定
   const isAuthenticated = !!session;
+
+  // TinySwallowモデルのダウンロード状態をチェック
+  useEffect(() => {
+    const checkModelStatus = async () => {
+      try {
+        const { getTinySwallowService } = await import(
+          '@/lib/services/tinyswallow'
+        );
+        const service = getTinySwallowService();
+        const isDownloaded = await service.isModelDownloaded();
+        setIsModelDownloaded(isDownloaded);
+      } catch (error) {
+        console.error('Error checking model status:', error);
+        setIsModelDownloaded(false);
+      } finally {
+        setIsCheckingModel(false);
+      }
+    };
+
+    checkModelStatus();
+  }, []);
 
   // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
   useEffect(() => {
@@ -163,7 +186,13 @@ const CodeReviewClient = ({
     setReviewStyle(style);
   };
 
-  // メッセージ送信処理（モック）
+  // TinySwallowダウンロード完了時の処理
+  const handleDownloadComplete = () => {
+    setIsModelDownloaded(true);
+    showToast('TinySwallowのダウンロードが完了しました！', 'success');
+  };
+
+  // メッセージ送信処理
   const handleSendMessage = async (content: string) => {
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -178,52 +207,74 @@ const CodeReviewClient = ({
     setMessages([...messages, userMessage]);
     setIsGenerating(true);
 
-    // モック: 1.5秒後にAIレスポンスを追加
-    setTimeout(() => {
-      const assistantMessage: Message = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content: `このコードは基本的な機能を正しく実装していますが、いくつかの改善点があります。
+    try {
+      // TinySwallow選択時はTinySwallowServiceを使用
+      if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
+        const { getTinySwallowService } = await import(
+          '@/lib/services/tinyswallow'
+        );
+        const service = getTinySwallowService();
 
-#### 🔍 主な改善点
+        // システムプロンプトの構築
+        const systemPrompt =
+          reviewStyle === 'review'
+            ? 'あなたは優秀なコードレビュアーです。コードの改善点を指摘し、具体的な修正案を提示してください。'
+            : 'あなたは優秀なプログラミング講師です。コードの仕組みを分かりやすく説明してください。';
 
-- **reduceメソッドの活用:** \`for\`ループの代わりに\`reduce\`を使用することで、より簡潔で関数型プログラミングらしいコードになります。
-- **エラーハンドリング:** 空の配列や不正なデータに対する処理を追加すべきです。
-- **型チェック:** TypeScriptを使用するか、ランタイムでの型検証を追加することをお勧めします。
+        const chatMessages = [
+          { role: 'system' as const, content: systemPrompt },
+          { role: 'user' as const, content },
+        ];
 
-#### ✨ 改善例
+        // ストリーミング生成
+        let fullResponse = '';
+        const assistantMessageId = `assistant-${Date.now()}`;
 
-\`\`\`javascript
-function calculateTotal(items) {
-  if (!Array.isArray(items) || items.length === 0) {
-    return 0;
-  }
+        // 仮のメッセージを追加（ストリーミング更新用）
+        const tempMessage: Message = {
+          id: assistantMessageId,
+          role: 'assistant',
+          content: '',
+          timestamp: new Date().toLocaleTimeString('ja-JP', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          modelName: selectedModel,
+        };
+        setMessages((prev) => [...prev, tempMessage]);
 
-  return items.reduce((total, item) => {
-    const price = Number(item?.price) || 0;
-    const quantity = Number(item?.quantity) || 0;
-    return total + (price * quantity);
-  }, 0);
-}
-\`\`\`
-
-この実装により、エラーハンドリングとパフォーマンスの両方が改善されます。`,
-        timestamp: new Date().toLocaleTimeString('ja-JP', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        modelName: selectedModel,
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
+        try {
+          for await (const chunk of service.generateStreaming(chatMessages)) {
+            fullResponse += chunk;
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id === assistantMessageId
+                  ? { ...msg, content: fullResponse }
+                  : msg
+              )
+            );
+          }
+        } finally {
+          // ストリーミング完了後、必ず生成中フラグをfalseにする
+          setIsGenerating(false);
+        }
+      } else {
+        // TODO: GPT-4o API統合を実装
+        showToast('GPT-4o機能は現在開発中です', 'info');
+        setIsGenerating(false);
+      }
+    } catch (error) {
+      console.error('Error generating review:', error);
+      showToast('レビュー生成中にエラーが発生しました', 'error');
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   // 生成停止処理
   const handleStopGenerating = () => {
     setIsGenerating(false);
     console.log('生成を停止しました');
+    // TODO: TinySwallowServiceの生成停止処理を実装
   };
 
   // コピーボタン処理
@@ -262,7 +313,14 @@ function calculateTotal(items) {
           {/* チャットエリア */}
           <ChatArea data-testid="chat-area">
             {messages.length === 0 ? (
-              <EmptyState />
+              <EmptyState
+                showDownloader={
+                  !isModelDownloaded &&
+                  !isCheckingModel &&
+                  selectedModel === MODEL_NAMES.TINYSWALLOW
+                }
+                onDownloadComplete={handleDownloadComplete}
+              />
             ) : (
               <ChatMessages
                 messages={messages}

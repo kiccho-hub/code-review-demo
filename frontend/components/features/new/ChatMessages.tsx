@@ -160,7 +160,6 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   color: theme.palette.text.primary,
   border: `1px solid ${theme.palette.grey[300]}`,
-  borderBottomRightRadius: '8px',
   maxWidth: '100%',
   width: '100%', // 親要素の幅に合わせる
 

@@ -51,11 +51,13 @@ const ReviewResult = ({
             >
               <CopyIcon />
             </CopyButton>
-            <pre>
-              <code className={className} {...props}>
-                {children}
-              </code>
-            </pre>
+            <CodeBlockScroll>
+              <pre style={{ margin: 0 }}>
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              </pre>
+            </CodeBlockScroll>
           </CodeBlockContainer>
         );
       }
@@ -186,6 +188,7 @@ const MessageAvatar = styled(Box)(({ theme }) => ({
 const MessageContent = styled(Box)({
   flex: 1,
   minWidth: 0, // モバイルでメッセージエリアを縮小可能に
+  maxWidth: '100%', // 画面幅を超えない
 });
 
 const MessageBubble = styled(Box)(({ theme }) => ({
@@ -197,10 +200,18 @@ const MessageBubble = styled(Box)(({ theme }) => ({
   border: `1px solid ${theme.palette.grey[300]}`,
   color: theme.palette.text.primary,
   borderBottomLeftRadius: '8px',
+  maxWidth: '100%', // 画面幅を超えない
+
+  // テキストの折り返し
+  wordWrap: 'break-word', // 長い単語を折り返す
+  wordBreak: 'break-word', // 単語の途中でも折り返す
+  overflowWrap: 'break-word', // 同上（別名）
 
   // Markdownスタイル
   '& p': {
     margin: theme.spacing(0, 0, 1.5),
+    wordWrap: 'break-word',
+    wordBreak: 'break-word',
 
     '&:last-child': {
       marginBottom: 0,
@@ -212,6 +223,7 @@ const MessageBubble = styled(Box)(({ theme }) => ({
     marginBottom: theme.spacing(1),
     fontSize: '1rem',
     fontWeight: 600,
+    wordWrap: 'break-word',
   },
 
   '& ul, & ol': {
@@ -221,6 +233,14 @@ const MessageBubble = styled(Box)(({ theme }) => ({
 
   '& li': {
     marginBottom: theme.spacing(1),
+    wordWrap: 'break-word',
+    wordBreak: 'break-word',
+  },
+
+  // リンクのスタイル
+  '& a': {
+    wordWrap: 'break-word',
+    wordBreak: 'break-all', // URLは途中で折り返してもOK
   },
 
   // インラインコードのスタイル（コードブロック以外）
@@ -230,6 +250,7 @@ const MessageBubble = styled(Box)(({ theme }) => ({
     borderRadius: '4px',
     fontFamily: 'monospace',
     fontSize: '0.9em',
+    wordWrap: 'break-word', // インラインコードも折り返す
   },
 }));
 
@@ -239,13 +260,36 @@ const CodeBlockContainer = styled(Box)(({ theme }) => ({
   backgroundColor: '#1E1E1E',
   borderRadius: '8px',
   margin: theme.spacing(1.5, 0),
-  overflow: 'hidden',
+  maxWidth: '100%', // 画面幅を超えない
+  overflow: 'hidden', // 子要素のスクロールを制御
+}));
 
+// コードブロックの横スクロールコンテナ
+const CodeBlockScroll = styled(Box)(({ theme }) => ({
+  overflowX: 'auto', // 横スクロール有効
+  overflowY: 'hidden',
+  padding: theme.spacing(3),
+  paddingTop: theme.spacing(5), // コピーボタンの分だけ上部に余白
+
+  // スクロールバーのスタイル
+  '&::-webkit-scrollbar': {
+    height: '8px',
+  },
+  '&::-webkit-scrollbar-track': {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  '&::-webkit-scrollbar-thumb': {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: '4px',
+    '&:hover': {
+      backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    },
+  },
+
+  // pre/codeのスタイル
   '& pre': {
     margin: 0,
-    padding: theme.spacing(3),
-    paddingTop: theme.spacing(5), // コピーボタンの分だけ上部に余白
-    overflow: 'auto',
+    whiteSpace: 'pre', // 改行を保持、折り返さない
     backgroundColor: 'transparent',
 
     '& code': {
@@ -255,6 +299,9 @@ const CodeBlockContainer = styled(Box)(({ theme }) => ({
       lineHeight: 1.6,
       backgroundColor: 'transparent',
       padding: 0,
+      whiteSpace: 'pre', // 改行を保持
+      wordWrap: 'normal', // 折り返さない
+      wordBreak: 'normal', // 折り返さない
     },
   },
 }));

@@ -195,18 +195,13 @@ const PageHeader = styled(Box)(({ theme }) => ({
 }));
 
 const PageTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.25rem',
-  fontWeight: 700,
+  ...theme.typography.h1, // theme.typographyを使用（48px）
   marginBottom: theme.spacing(3),
-  [theme.breakpoints.down('xs')]: {
-    fontSize: '1.875rem',
-  },
 })) as typeof Typography;
 
 const PageDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '1.125rem',
+  ...theme.typography.h5, // theme.typographyを使用（18px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const DangerZoneSection = styled(Box)(({ theme }) => ({
@@ -241,9 +236,8 @@ const DangerZoneTitle = styled(Typography)(({ theme }) => ({
 })) as typeof Typography;
 
 const DangerZoneDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const MobileLogoutSection = styled(Box)(({ theme }) => ({
@@ -264,6 +258,7 @@ const AlertWrapper = styled(Box)(({ theme }) => ({
   },
 }));
 
-const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({
+const StyledAlertTitle = styled(AlertTitle)({
+  // AlertTitle は既にthemeのtypographyを使用しているため、fontWeightのみ上書き
   fontWeight: 600,
-})) as typeof AlertTitle;
+}) as typeof AlertTitle;

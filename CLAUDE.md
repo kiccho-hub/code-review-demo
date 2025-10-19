@@ -8,12 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 8実装中（Phase 0-7完了）
-- ✅ 完了: Phase 0-7（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤）
-- 🟡 進行中: Phase 8（ページ実装 - /login, /new, /history, /history/[id] 完了、/settings 残り）
-- ⏳ 未着手: Phase 9-19（モデル選択、レビュー機能、テスト）
-- 📍 次: Phase 8-5（/settings ページ実装）
-- 📊 進捗率: 40% (8/20 Issues完了)
+**現在の開発状態**: Phase 10準備中（Phase 0-9完了）
+- ✅ 完了: Phase 0-9（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤、ページ実装、モデル選択・テーマ統合）
+- ⏳ 未着手: Phase 10-19（TinySwallow統合、レビュー機能、テスト）
+- 📍 次: Phase 10（TinySwallow統合）
+- 📊 進捗率: 50% (10/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -282,6 +281,56 @@ LLMは以下の観点でコードをレビュー:
 - 本番版: 1〜20,000文字
 
 **言語サポート**: Monaco Editorによる自動判定
+
+## ルート管理
+
+**重要**: 全てのページ遷移は`lib/constants.ts`の`ROUTES`定数を使用すること。
+
+```typescript
+// ✅ 正しい例
+import { ROUTES } from '@/lib/constants';
+
+// ページ遷移
+router.push(ROUTES.NEW);
+redirect(ROUTES.LOGIN);
+<Link href={ROUTES.SETTINGS}>設定</Link>
+
+// 動的ルート
+router.push(ROUTES.HISTORY_DETAIL(sessionId));
+
+// ログアウト時の遷移先
+signOut({ callbackUrl: ROUTES.NEW }); // ✅ ゲストとして継続利用可能
+
+// ❌ 悪い例（ハードコーディング禁止）
+router.push('/new');
+redirect('/login');
+```
+
+**利用可能なルート**:
+- `ROUTES.HOME`: `/` - ランディングページ
+- `ROUTES.LOGIN`: `/login` - ログインページ
+- `ROUTES.NEW`: `/new` - 新規レビューページ
+- `ROUTES.HISTORY`: `/history` - 履歴一覧
+- `ROUTES.HISTORY_DETAIL(id)`: `/history/${id}` - 履歴詳細
+- `ROUTES.SETTINGS`: `/settings` - 設定ページ
+- `ROUTES.SETTINGS_PROFILE`: `/settings#profile` - 設定（プロフィール）
+- `ROUTES.SETTINGS_API_KEYS`: `/settings#api-keys` - 設定（APIキー）
+- `ROUTES.SETTINGS_PREFERENCES`: `/settings#preferences` - 設定（環境設定）
+- `ROUTES.SETTINGS_SECURITY`: `/settings#security` - 設定（セキュリティ）
+
+**リダイレクトパターン**:
+```typescript
+// ログアウト時: /new へ（ゲストとして継続利用）
+signOut({ callbackUrl: ROUTES.NEW });
+
+// 認証ガード: 未認証ユーザーは /login へ
+if (!session) {
+  redirect(ROUTES.LOGIN);
+}
+
+// ログイン成功時: /new へ
+signIn('google', { callbackUrl: ROUTES.NEW });
+```
 
 ## セキュリティチェックリスト
 
@@ -863,6 +912,27 @@ pip install ruff
 
 ### 日常的な開発コマンド
 
+#### クイックリファレンス（最も使うコマンド）
+
+```bash
+# フロントエンド開発サーバー起動
+cd frontend && npm run dev
+
+# バックエンド開発サーバー起動
+cd backend && source venv/bin/activate && uvicorn app.main:app --reload
+
+# データベース起動
+docker-compose up -d
+
+# コードフォーマット
+cd frontend && npm run format    # フロントエンド
+cd backend && ruff format .      # バックエンド
+
+# テスト実行
+cd frontend && npm run test:e2e:smoke  # E2Eスモークテスト
+cd backend && pytest                    # バックエンドテスト
+```
+
 **フロントエンド（Next.js）**:
 ```bash
 cd frontend
@@ -991,30 +1061,30 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 8: ページ実装（Issue #21）**
+**Phase 9: モデル選択・テーマ統合（Issue #22）**
 
-**進捗状況**:
-- ✅ Phase 8-1: /login ページ実装完了
-- ✅ Phase 8-2: /new ページ実装完了
-- ✅ Phase 8-3: /history ページ実装完了
-- ✅ Phase 8-4: /history/[id] ページ実装完了（共通コンポーネント化、ユーザーアバター対応）
-- 🔜 Phase 8-5: /settings ページ実装（次のタスク）
+**完了内容**:
+- ✅ Theme Typography統合（41コンポーネント対応）
+- ✅ モデル選択機能（TinySwallow / GPT-4o）
+- ✅ ネットワーク状態管理
+- ✅ ルート管理の一元化（`lib/constants.ts`）
+- ✅ ログアウト時の遷移先修正（/login → /new）
 
-**Phase 8-4完了内容**:
-- `/new`と`/history/[id]`で`CodeReviewClient`共通コンポーネントを使用
-- ユーザーアバターをGoogle画像に対応
-- メッセージUIを統一（白背景、灰色ボーダー）
-- SSRでの過去メッセージ表示とモックデータフォールバック
-- `user_id`によるセキュリティ検証
+**Phase 8完了内容（PR #46）**:
+- ✅ 全ページ実装完了（/login, /new, /history, /history/[id], /settings）
+- ✅ `/new`と`/history/[id]`で`CodeReviewClient`共通コンポーネントを使用
+- ✅ ユーザーアバターをGoogle画像に対応
+- ✅ メッセージUIを統一（白背景、灰色ボーダー）
+- ✅ SSRでの過去メッセージ表示とモックデータフォールバック
 
 **⚠️ 実装時の注意**:
 - `mockups/`ディレクトリのHTMLモックアップを厳密に参照
-- Phase 7で実装済みのコンポーネント（Header、CodeEditor等）を再利用
 - 全てのProviderは`app/providers.tsx`に集約済み
 - Biomeフォーマット適用（アロー関数、シングルクォート、セミコロンあり）
 - Styled Componentsは説明的なネーミング、sxは単一プロパティのみ
+- ページ遷移は必ず`ROUTES`定数を使用
 
-詳細は [GitHub Issue #21](https://github.com/kiccho-hub/code-review-demo/issues/21) を参照してください。
+詳細は [GitHub Issue #22](https://github.com/kiccho-hub/code-review-demo/issues/22) を参照してください。
 
 ---
 

@@ -34,6 +34,7 @@ import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useProcessingPattern } from '@/hooks/useProcessingPattern';
+import { useToast } from '@/hooks/useToast';
 import { MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 // CodeReviewClientのProps
@@ -116,18 +117,25 @@ const CodeReviewClient = ({
   // ネットワーク状態を監視
   const isOnline = useNetworkState();
 
+  // Toast通知
+  const { showToast } = useToast();
+
   // 処理パターンを判定
   const processingPattern = useProcessingPattern(hasApiKey, selectedModel);
 
   // 認証状態の判定
   const isAuthenticated = !!session;
 
-  // オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え
+  // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
   useEffect(() => {
     if (!isOnline && selectedModel === MODEL_NAMES.GPT4O) {
       setSelectedModel(MODEL_NAMES.TINYSWALLOW);
+      showToast(
+        'オフラインのため、モデルをTinySwallowに切り替えました。',
+        'info'
+      );
     }
-  }, [isOnline, selectedModel]);
+  }, [isOnline, selectedModel, showToast]);
 
   // サイドバートグル
   const handleToggleSidebar = () => {

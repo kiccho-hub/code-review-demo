@@ -9,8 +9,10 @@ interface ReviewResultProps {
   content: string;
   modelName: string;
   timestamp: string;
+  reviewStyle?: 'review' | 'explain';
   onCopy?: () => void;
   onRegenerate?: () => void;
+  onGenerateImprovement?: () => void;
 }
 
 // ReviewResultコンポーネント
@@ -18,8 +20,10 @@ const ReviewResult = ({
   content,
   modelName,
   timestamp,
+  reviewStyle = 'review',
   onCopy,
   onRegenerate,
+  onGenerateImprovement,
 }: ReviewResultProps) => {
   // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
@@ -94,8 +98,26 @@ const ReviewResult = ({
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
 
-        {/* 再生成ボタン（右下に配置） */}
+        {/* アクションボタン（右下に配置） */}
         <ActionButtonRow>
+          {/* 改善案ボタン（レビューモード時のみ表示） */}
+          {reviewStyle === 'review' && (
+            <IconButton
+              onClick={onGenerateImprovement}
+              size="small"
+              data-testid="improvement-button"
+              sx={{
+                color: (theme) => theme.palette.grey[600],
+                '&:hover': {
+                  backgroundColor: (theme) => theme.palette.grey[100],
+                },
+              }}
+            >
+              <ImprovementIcon />
+            </IconButton>
+          )}
+
+          {/* 再生成ボタン */}
           <IconButton
             onClick={onRegenerate}
             size="small"
@@ -136,6 +158,13 @@ const CopyIcon = () => (
 const RegenerateIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor">
     <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
+  </svg>
+);
+
+// 改善案アイコン（電球アイコン）
+const ImprovementIcon = () => (
+  <svg viewBox="0 0 20 20" fill="currentColor">
+    <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
   </svg>
 );
 
@@ -336,6 +365,7 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
 const ActionButtonRow = styled(Box)(({ theme }) => ({
   display: 'flex',
   justifyContent: 'flex-end',
+  gap: theme.spacing(1),
   marginTop: theme.spacing(1),
 }));
 

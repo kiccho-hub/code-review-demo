@@ -11,7 +11,8 @@
 import Editor, { type Monaco } from '@monaco-editor/react';
 import { Box, styled, Typography } from '@mui/material';
 import type { editor } from 'monaco-editor';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
 
 interface CodeEditorProps {
   value: string;
@@ -19,6 +20,7 @@ interface CodeEditorProps {
   maxLength: number;
   language?: string;
   height?: string;
+  onLanguageChange?: (language: string) => void;
 }
 
 export const CodeEditor = ({
@@ -27,8 +29,17 @@ export const CodeEditor = ({
   maxLength,
   language = 'javascript',
   height = '400px',
+  onLanguageChange,
 }: CodeEditorProps) => {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+
+  // 言語自動判定（値が変更されたときに実行）
+  useEffect(() => {
+    if (value && onLanguageChange) {
+      const detectedLang = detectLanguage(value);
+      onLanguageChange(detectedLang);
+    }
+  }, [value, onLanguageChange]);
 
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,

@@ -1,6 +1,7 @@
 'use client';
 
 import { Snackbar, Alert, type AlertColor } from '@mui/material';
+import { LAYOUT_CONSTANTS } from '@/lib/constants';
 
 export type ToastSeverity = AlertColor;
 
@@ -14,7 +15,7 @@ interface ToastProps {
 /**
  * グローバルToast通知コンポーネント
  * Material-UI Snackbar + Alertを使用
- * Headerの下、右上に5秒間表示
+ * Headerの下、チャットゾーンの右端に合わせて表示
  */
 const Toast = ({ open, message, severity, onClose }: ToastProps) => {
   return (
@@ -24,8 +25,13 @@ const Toast = ({ open, message, severity, onClose }: ToastProps) => {
       onClose={onClose}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       sx={{
-        marginTop: '64px', // Headerの高さ分の上部余白
-        marginRight: '16px', // 右端から少し離す
+        marginTop: `${LAYOUT_CONSTANTS.HEADER_HEIGHT}px`,
+        // チャットゾーンの右端パディングに合わせる
+        marginRight: {
+          xs: `${LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs}px`,
+          sm: `${LAYOUT_CONSTANTS.CHAT_AREA_PADDING.sm}px`,
+          md: `${LAYOUT_CONSTANTS.CHAT_AREA_PADDING.md}px`,
+        },
       }}
     >
       <Alert onClose={onClose} severity={severity} sx={{ width: '100%' }}>

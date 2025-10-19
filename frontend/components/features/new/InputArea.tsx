@@ -41,16 +41,19 @@ const InputArea = ({
 
         {/* モデル選択とヘルプテキスト（FlexBetween配置） */}
         <InputFooterRow>
-          <ModelSelectorWrapper>
-            <SettingLabel>モデル:</SettingLabel>
-            <ModelSelector
-              isAuthenticated={isAuthenticated}
-              hasApiKey={hasApiKey}
-              isOnline={isOnline}
-              selectedModel={selectedModel}
-              onModelChange={onModelChange}
-            />
-          </ModelSelectorWrapper>
+          {/* ゲスト時はModelSelectorを非表示 */}
+          {isAuthenticated && (
+            <ModelSelectorWrapper>
+              <SettingLabel>モデル:</SettingLabel>
+              <ModelSelector
+                isAuthenticated={isAuthenticated}
+                hasApiKey={hasApiKey}
+                isOnline={isOnline}
+                selectedModel={selectedModel}
+                onModelChange={onModelChange}
+              />
+            </ModelSelectorWrapper>
+          )}
 
           <InputHelp>💡 コードと質問を入力して、継続的に対話できます</InputHelp>
         </InputFooterRow>

@@ -95,7 +95,7 @@ const SparklesIcon = () => (
 
 // Styled Components
 
-const UserMessage = styled(Box)({
+const UserMessage = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: '12px',
   maxWidth: '75%',
@@ -113,7 +113,14 @@ const UserMessage = styled(Box)({
       transform: 'translateY(0)',
     },
   },
-});
+
+  // モバイル: アイコンとメッセージを縦並び
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    gap: '8px',
+    maxWidth: '100%',
+  },
+}));
 
 const UserAvatar = styled(Box)({
   width: '36px',
@@ -138,6 +145,7 @@ const UserImage = styled('img')({
 
 const UserMessageContent = styled(Box)({
   flex: 1,
+  minWidth: 0, // モバイルでメッセージエリアを縮小可能に
 });
 
 const MessageHeader = styled(Box)({
@@ -181,12 +189,19 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   },
 }));
 
-const StreamingMessage = styled(Box)({
+const StreamingMessage = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: '12px',
   alignSelf: 'flex-start',
   maxWidth: '75%',
-});
+
+  // モバイル: アイコンとメッセージを縦並び
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    gap: '8px',
+    maxWidth: '100%',
+  },
+}));
 
 const StreamingAvatar = styled(Box)(({ theme }) => ({
   width: '36px',

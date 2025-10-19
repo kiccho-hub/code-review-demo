@@ -153,6 +153,13 @@ const MessageContainer = styled(Box)(({ theme }) => ({
       transform: 'translateY(0)',
     },
   },
+
+  // モバイル: アイコンとメッセージを縦並び
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    gap: theme.spacing(1),
+    maxWidth: '100%',
+  },
 }));
 
 const MessageAvatar = styled(Box)(({ theme }) => ({
@@ -177,6 +184,7 @@ const MessageAvatar = styled(Box)(({ theme }) => ({
 
 const MessageContent = styled(Box)({
   flex: 1,
+  minWidth: 0, // モバイルでメッセージエリアを縮小可能に
 });
 
 const MessageBubble = styled(Box)(({ theme }) => ({

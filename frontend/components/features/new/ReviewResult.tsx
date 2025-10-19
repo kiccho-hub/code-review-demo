@@ -1,7 +1,8 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, IconButton, styled } from '@mui/material';
 import ReactMarkdown from 'react-markdown';
+import { Components } from 'react-markdown';
 
 // レビュー結果のProps
 interface ReviewResultProps {
@@ -20,6 +21,40 @@ const ReviewResult = ({
   onCopy,
   onRegenerate,
 }: ReviewResultProps) => {
+  // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
+  const components: Components = {
+    code: ({ node, className, children, ...props }) => {
+      const isCodeBlock = className?.startsWith('language-');
+
+      if (isCodeBlock) {
+        return (
+          <CodeBlockContainer>
+            {/* コピーボタン（右上に配置） */}
+            <CopyButton
+              onClick={onCopy}
+              size="small"
+              aria-label="コードをコピー"
+            >
+              <CopyIcon />
+            </CopyButton>
+            <pre>
+              <code className={className} {...props}>
+                {children}
+              </code>
+            </pre>
+          </CodeBlockContainer>
+        );
+      }
+
+      // インラインコードの場合
+      return (
+        <code className={className} {...props}>
+          {children}
+        </code>
+      );
+    },
+  };
+
   return (
     <MessageContainer data-testid="review-result">
       {/* AIアバター（Sparkles SVGアイコン） */}
@@ -30,7 +65,7 @@ const ReviewResult = ({
       {/* メッセージコンテンツ */}
       <MessageContent>
         <MessageBubble>
-          <ReactMarkdown>{content}</ReactMarkdown>
+          <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
 
         {/* メタ情報（モデル名とタイムスタンプ） */}
@@ -40,12 +75,8 @@ const ReviewResult = ({
           <span>{timestamp}</span>
         </MessageMeta>
 
-        {/* アクションボタン */}
+        {/* アクションボタン（再生成のみ） */}
         <MessageActions>
-          <ActionButton onClick={onCopy} data-testid="copy-button">
-            <CopyIcon />
-            コピー
-          </ActionButton>
           <ActionButton onClick={onRegenerate} data-testid="regenerate-button">
             <RegenerateIcon />
             再生成
@@ -160,29 +191,61 @@ const MessageBubble = styled(Box)(({ theme }) => ({
     marginBottom: theme.spacing(1),
   },
 
-  '& pre': {
-    backgroundColor: '#1E1E1E',
-    color: '#D4D4D4',
-    padding: theme.spacing(1.5),
-    borderRadius: '8px',
-    overflow: 'auto',
-    margin: theme.spacing(1.5, 0),
-    fontFamily: 'monospace',
-    fontSize: '14px',
-    lineHeight: 1.6,
-  },
-
-  '& code': {
+  // インラインコードのスタイル（コードブロック以外）
+  '& code:not(pre code)': {
     backgroundColor: theme.palette.grey[100],
     padding: '2px 6px',
     borderRadius: '4px',
     fontFamily: 'monospace',
     fontSize: '0.9em',
   },
+}));
 
-  '& pre code': {
+// コードブロックのコンテナ（position: relativeでボタンのabsolute配置の基準）
+const CodeBlockContainer = styled(Box)(({ theme }) => ({
+  position: 'relative',
+  backgroundColor: '#1E1E1E',
+  borderRadius: '8px',
+  margin: theme.spacing(1.5, 0),
+  overflow: 'hidden',
+
+  '& pre': {
+    margin: 0,
+    padding: theme.spacing(3),
+    paddingTop: theme.spacing(5), // コピーボタンの分だけ上部に余白
+    overflow: 'auto',
     backgroundColor: 'transparent',
-    padding: 0,
+
+    '& code': {
+      color: '#D4D4D4',
+      fontFamily: 'monospace',
+      fontSize: '14px',
+      lineHeight: 1.6,
+      backgroundColor: 'transparent',
+      padding: 0,
+    },
+  },
+}));
+
+// コピーボタン（コードブロック右上に配置）
+const CopyButton = styled(IconButton)(({ theme }) => ({
+  position: 'absolute',
+  top: theme.spacing(1),
+  right: theme.spacing(1),
+  color: 'rgba(255, 255, 255, 0.6)',
+  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  padding: theme.spacing(0.75),
+  zIndex: 1,
+  transition: 'all 0.2s ease',
+
+  '&:hover': {
+    color: 'rgba(255, 255, 255, 1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+
+  '& svg': {
+    width: '16px',
+    height: '16px',
   },
 }));
 

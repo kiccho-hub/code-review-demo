@@ -218,7 +218,8 @@ const SectionContainer = styled(Box)(({ theme }) => ({
   boxShadow: '0 1px 3px 0 rgba(59, 130, 246, 0.1)',
   marginBottom: theme.spacing(6),
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
   },
 }));
 
@@ -229,6 +230,10 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
+    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const EmptyStateContainer = styled(Box)(({ theme }) => ({
@@ -238,6 +243,10 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
   border: `2px dashed ${theme.palette.grey[300]}`,
   borderRadius: theme.spacing(1.5),
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
@@ -254,6 +263,9 @@ const SectionDescription = styled(Typography)(({ theme }) => ({
 
 const SecurityAlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const EmptyStateIcon = styled(Box)(({ theme }) => ({
@@ -275,6 +287,9 @@ const EmptyStateDescription = styled(Typography)(({ theme }) => ({
 
 const RegisteredKeyWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const RegisteredKeyLabel = styled(Box)(({ theme }) => ({

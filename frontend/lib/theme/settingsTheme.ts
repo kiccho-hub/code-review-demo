@@ -209,7 +209,7 @@ export const settingsTheme = createTheme({
       fontWeight: 700,
       lineHeight: 1.25,
       '@media (max-width:600px)': {
-        fontSize: '1.75rem', // 28px（モバイル: 小さく）
+        fontSize: '2.25rem', // 36px（モバイル: デスクトップと同じでコントラスト強化）
       },
     },
     h2: {
@@ -217,7 +217,7 @@ export const settingsTheme = createTheme({
       fontWeight: 700,
       lineHeight: 1.25,
       '@media (max-width:600px)': {
-        fontSize: '1.5rem', // 24px（モバイル: 小さく）
+        fontSize: '1.875rem', // 30px（モバイル: デスクトップと同じでコントラスト強化）
       },
     },
     h3: {
@@ -225,32 +225,23 @@ export const settingsTheme = createTheme({
       fontWeight: 700,
       lineHeight: 1.25,
       '@media (max-width:600px)': {
-        fontSize: '1.25rem', // 20px（モバイル: 小さく）
+        fontSize: '1.625rem', // 26px（モバイル: やや大きくしてコントラスト強化）
       },
     },
     h4: {
       fontSize: '1.25rem', // 20px
       fontWeight: 600,
       lineHeight: 1.25,
-      '@media (max-width:600px)': {
-        fontSize: '1.125rem', // 18px（モバイル: 小さく）
-      },
     },
     h5: {
       fontSize: '1.125rem', // 18px
       fontWeight: 600,
       lineHeight: 1.5,
-      '@media (max-width:600px)': {
-        fontSize: '1rem', // 16px（モバイル: 小さく）
-      },
     },
     h6: {
       fontSize: '1rem', // 16px
       fontWeight: 600,
       lineHeight: 1.5,
-      '@media (max-width:600px)': {
-        fontSize: '0.9375rem', // 15px（モバイル: 小さく）
-      },
     },
     body1: {
       fontSize: '1rem', // 16px

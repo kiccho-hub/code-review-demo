@@ -36,6 +36,13 @@ const ChatMessages = ({
       {messages.map((message) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
+            <UserAvatar>
+              {session?.user?.image ? (
+                <UserImage src={session.user.image} alt="User avatar" />
+              ) : (
+                session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
+              )}
+            </UserAvatar>
             <UserMessageContent>
               <UserMessageBubble>
                 <pre>{message.content}</pre>
@@ -44,13 +51,6 @@ const ChatMessages = ({
                 <MessageTimestamp>{message.timestamp}</MessageTimestamp>
               </MessageHeader>
             </UserMessageContent>
-            <UserAvatar>
-              {session?.user?.image ? (
-                <UserImage src={session.user.image} alt="User avatar" />
-              ) : (
-                session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
-              )}
-            </UserAvatar>
           </UserMessage>
         ) : (
           <ReviewResult
@@ -100,9 +100,7 @@ const UserMessage = styled(Box)(({ theme }) => ({
   gap: '12px',
   maxWidth: '75%',
   alignSelf: 'flex-end',
-  flexDirection: 'row',
-  justifyContent: 'flex-end', // 右寄せ
-  alignItems: 'flex-start', // アイコンとメッセージの上端を揃える
+  flexDirection: 'row-reverse', // デスクトップ: メッセージ（左）+ アイコン（右）
   animation: 'fadeIn 0.3s ease-in-out',
 
   '@keyframes fadeIn': {
@@ -118,7 +116,7 @@ const UserMessage = styled(Box)(({ theme }) => ({
 
   // モバイル: アイコン（上）+ メッセージ（下）の縦並び
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column', // アイコン上、メッセージ下
+    flexDirection: 'column', // DOM順: UserAvatar（上）→ UserMessageContent（下）
     gap: '8px',
     maxWidth: '100%',
     alignItems: 'flex-end', // 右寄せを維持

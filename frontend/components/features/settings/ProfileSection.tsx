@@ -67,7 +67,8 @@ const SectionContainer = styled(Box)(({ theme }) => ({
   boxShadow: '0 1px 3px 0 rgba(59, 130, 246, 0.1)',
   marginBottom: theme.spacing(6),
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
   },
 }));
 
@@ -78,6 +79,10 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
+    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const ProfileImageSection = styled(Box)(({ theme }) => ({
@@ -107,6 +112,9 @@ const HelpText = styled(Typography)(({ theme }) => ({
   color: theme.palette.grey[500],
   marginTop: theme.spacing(2),
   lineHeight: 1.625,
+  [theme.breakpoints.down('sm')]: {
+    marginTop: theme.spacing(1), // モバイル: 16px → 8px
+  },
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
@@ -125,6 +133,9 @@ const FieldWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(3),
   '&:last-child': {
     marginBottom: 0,
+  },
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 24px → 16px
   },
 }));
 

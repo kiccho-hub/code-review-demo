@@ -178,7 +178,7 @@ const SettingsContent = styled(Box)(({ theme }) => ({
     marginTop: '64px', // モバイルでもHeaderの高さ分
   },
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(2),
+    padding: theme.spacing(1.5), // モバイル: 32px → 12px
   },
 }));
 
@@ -189,6 +189,9 @@ const SettingsContainer = styled(Box)(({ theme }) => ({
 
 const PageHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const PageTitle = styled(Typography)(({ theme }) => ({
@@ -214,7 +217,8 @@ const DangerZoneSection = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(6),
   border: `2px solid ${theme.palette.error[300]}`,
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
   },
 }));
 
@@ -225,6 +229,10 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
+    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const DangerZoneTitle = styled(Typography)(({ theme }) => ({
@@ -244,10 +252,16 @@ const MobileLogoutSection = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('md')]: {
     display: 'block', // モバイルで表示
   },
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
+  },
 }));
 
 const AlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({

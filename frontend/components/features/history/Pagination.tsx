@@ -127,7 +127,7 @@ const PaginationButton = styled('button', {
   backgroundColor: isActive ? theme.palette.primary.main : 'white',
   border: `1px solid ${isActive ? theme.palette.primary.main : theme.palette.grey[300]}`,
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 500,
   color: isActive ? 'white' : theme.palette.text.secondary,
   cursor: 'pointer',

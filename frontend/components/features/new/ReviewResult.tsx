@@ -21,17 +21,31 @@ const ReviewResult = ({
   onCopy,
   onRegenerate,
 }: ReviewResultProps) => {
+  // コードブロックのコピー処理
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      // onCopy はToast通知用（親コンポーネントで実装）
+      onCopy?.();
+    } catch (error) {
+      console.error('Failed to copy code:', error);
+    }
+  };
+
   // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
   const components: Components = {
     code: ({ node, className, children, ...props }) => {
       const isCodeBlock = className?.startsWith('language-');
 
       if (isCodeBlock) {
+        // コードブロック内のコード文字列を取得（末尾の改行を削除）
+        const codeString = String(children).replace(/\n$/, '');
+
         return (
           <CodeBlockContainer>
             {/* コピーボタン（右上に配置） */}
             <CopyButton
-              onClick={onCopy}
+              onClick={() => handleCopyCode(codeString)}
               size="small"
               aria-label="コードをコピー"
             >
@@ -68,20 +82,29 @@ const ReviewResult = ({
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
 
-        {/* メタ情報（モデル名とタイムスタンプ） */}
-        <MessageMeta>
-          <span>{modelName}</span>
-          <span>•</span>
-          <span>{timestamp}</span>
-        </MessageMeta>
+        {/* メタ情報（モデル名・タイムスタンプ・再生成ボタン） */}
+        <MessageHeader>
+          <MessageMeta>
+            <span>{modelName}</span>
+            <span>•</span>
+            <span>{timestamp}</span>
+          </MessageMeta>
 
-        {/* アクションボタン（再生成のみ） */}
-        <MessageActions>
-          <ActionButton onClick={onRegenerate} data-testid="regenerate-button">
+          {/* 再生成ボタン（右側に配置） */}
+          <IconButton
+            onClick={onRegenerate}
+            size="small"
+            data-testid="regenerate-button"
+            sx={{
+              color: (theme) => theme.palette.grey[600],
+              '&:hover': {
+                backgroundColor: (theme) => theme.palette.grey[100],
+              },
+            }}
+          >
             <RegenerateIcon />
-            再生成
-          </ActionButton>
-        </MessageActions>
+          </IconButton>
+        </MessageHeader>
       </MessageContent>
     </MessageContainer>
   );
@@ -249,41 +272,17 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   },
 }));
 
+const MessageHeader = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginTop: theme.spacing(1),
+}));
+
 const MessageMeta = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1),
-  marginTop: theme.spacing(1),
   fontSize: '0.75rem',
   color: theme.palette.grey[600],
-}));
-
-const MessageActions = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  gap: theme.spacing(0.5),
-  marginTop: theme.spacing(1),
-}));
-
-const ActionButton = styled('button')(({ theme }) => ({
-  padding: theme.spacing(0.5, 1),
-  backgroundColor: 'transparent',
-  border: 'none',
-  borderRadius: '4px',
-  cursor: 'pointer',
-  transition: 'all 0.2s ease',
-  color: theme.palette.grey[600],
-  fontSize: '0.75rem',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-
-  '&:hover': {
-    backgroundColor: theme.palette.grey[100],
-    color: theme.palette.grey[800],
-  },
-
-  '& svg': {
-    width: '14px',
-    height: '14px',
-  },
 }));

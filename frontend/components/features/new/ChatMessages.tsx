@@ -149,6 +149,7 @@ const UserImage = styled('img')({
 const UserMessageContent = styled(Box)({
   flex: 1,
   minWidth: 0, // モバイルでメッセージエリアを縮小可能に
+  maxWidth: '100%', // 画面幅を超えない
 });
 
 const MessageHeader = styled(Box)({
@@ -178,17 +179,25 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
   color: theme.palette.text.primary,
   border: `1px solid ${theme.palette.grey[300]}`, // System側と同じ灰色ボーダー
   borderBottomRightRadius: '8px',
+  maxWidth: '100%', // 画面幅を超えない
+
+  // テキストの折り返し
+  wordWrap: 'break-word',
+  wordBreak: 'break-word',
+  overflowWrap: 'break-word',
 
   '& pre': {
     backgroundColor: '#1E1E1E', // System側と同じダークテーマ
     color: '#D4D4D4', // System側と同じテキストカラー
     padding: theme.spacing(1.5),
     borderRadius: '8px',
-    overflow: 'auto',
+    overflowX: 'auto', // 横スクロール
     margin: theme.spacing(1.5, 0),
     fontFamily: 'monospace',
     fontSize: '14px',
     lineHeight: 1.6,
+    whiteSpace: 'pre-wrap', // コードも折り返す
+    wordWrap: 'break-word',
   },
 }));
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import type { ModelName } from '@/lib/constants';
 import CodeInput from './CodeInput';
 import ModelSelector from './ModelSelector';
 
@@ -9,7 +10,10 @@ interface InputAreaProps {
   onSend: (message: string) => void;
   isGenerating: boolean;
   isAuthenticated: boolean;
-  hasApiKey: boolean; // APIキー登録状態
+  hasApiKey: boolean;
+  isOnline: boolean;
+  selectedModel: ModelName;
+  onModelChange: (model: ModelName) => void;
   onStopGenerating: () => void;
 }
 
@@ -19,6 +23,9 @@ const InputArea = ({
   isGenerating,
   isAuthenticated,
   hasApiKey,
+  isOnline,
+  selectedModel,
+  onModelChange,
   onStopGenerating,
 }: InputAreaProps) => {
   return (
@@ -34,13 +41,19 @@ const InputArea = ({
 
         {/* モデル選択とヘルプテキスト（FlexBetween配置） */}
         <InputFooterRow>
-          <ModelSelectorWrapper>
-            <SettingLabel>モデル:</SettingLabel>
-            <ModelSelector
-              isAuthenticated={isAuthenticated}
-              hasApiKey={hasApiKey}
-            />
-          </ModelSelectorWrapper>
+          {/* ゲスト時はModelSelectorを非表示 */}
+          {isAuthenticated && (
+            <ModelSelectorWrapper>
+              <SettingLabel>モデル:</SettingLabel>
+              <ModelSelector
+                isAuthenticated={isAuthenticated}
+                hasApiKey={hasApiKey}
+                isOnline={isOnline}
+                selectedModel={selectedModel}
+                onModelChange={onModelChange}
+              />
+            </ModelSelectorWrapper>
+          )}
 
           <InputHelp>💡 コードと質問を入力して、継続的に対話できます</InputHelp>
         </InputFooterRow>
@@ -97,13 +110,13 @@ const ModelSelectorWrapper = styled(Box)(({ theme }) => ({
 }));
 
 const SettingLabel = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontWeight: 500,
   color: theme.palette.grey[700],
   whiteSpace: 'nowrap',
 }));
 
 const InputHelp = styled('div')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: theme.palette.grey[600],
 }));

@@ -95,7 +95,7 @@ const HistoryItemContent = styled('div')({
 });
 
 const HistoryItemTitle = styled('div')(({ theme }) => ({
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   fontWeight: 500,
   color: theme.palette.text.primary,
   marginBottom: theme.spacing(0.5),
@@ -105,7 +105,7 @@ const HistoryItemTitle = styled('div')(({ theme }) => ({
 }));
 
 const HistoryItemDate = styled('div')(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.secondary,
 }));
 

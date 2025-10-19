@@ -21,17 +21,21 @@
 
 import { Box, styled } from '@mui/material';
 import type { Session } from 'next-auth';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
   EmptyState,
   InputArea,
+  OfflineBanner,
   type Message,
 } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
-import { MODEL_NAMES } from '@/lib/constants';
+import { useNetworkState } from '@/hooks/useNetworkState';
+import { useProcessingPattern } from '@/hooks/useProcessingPattern';
+import { useToast } from '@/hooks/useToast';
+import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -106,13 +110,45 @@ const CodeReviewClient = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<ModelName>(
+    MODEL_NAMES.TINYSWALLOW
+  );
+
+  // ネットワーク状態を監視
+  const isOnline = useNetworkState();
+
+  // Toast通知
+  const { showToast } = useToast();
+
+  // 処理パターンを判定
+  const processingPattern = useProcessingPattern(hasApiKey, selectedModel);
 
   // 認証状態の判定
   const isAuthenticated = !!session;
 
+  // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
+  useEffect(() => {
+    if (!isOnline && selectedModel === MODEL_NAMES.GPT4O) {
+      setSelectedModel(MODEL_NAMES.TINYSWALLOW);
+      showToast(
+        'オフラインのため、モデルをTinySwallowに切り替えました。',
+        'info'
+      );
+    }
+  }, [isOnline, selectedModel, showToast]);
+
   // サイドバートグル
   const handleToggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
+  };
+
+  // モデル変更処理
+  const handleModelChange = (model: ModelName) => {
+    // オフライン時はGPT-4oを選択不可
+    if (!isOnline && model === MODEL_NAMES.GPT4O) {
+      return;
+    }
+    setSelectedModel(model);
   };
 
   // メッセージ送信処理（モック）
@@ -164,7 +200,7 @@ function calculateTotal(items) {
           hour: '2-digit',
           minute: '2-digit',
         }),
-        modelName: MODEL_NAMES.TINYSWALLOW,
+        modelName: selectedModel,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -210,8 +246,11 @@ function calculateTotal(items) {
 
         {/* メインコンテンツ */}
         <MainContent isSidebarOpen={isSidebarOpen}>
-          {/* バナー（認証済みかつAPIキー未登録時のみ表示） */}
-          {isAuthenticated && !hasApiKey && <ApiKeyBanner />}
+          {/* オフラインバナー（オフライン時のみ表示） */}
+          {!isOnline && <OfflineBanner />}
+
+          {/* APIキーバナー（認証済みかつAPIキー未登録かつオンライン時のみ表示） */}
+          {isAuthenticated && !hasApiKey && isOnline && <ApiKeyBanner />}
 
           {/* チャットエリア */}
           <ChatArea data-testid="chat-area">
@@ -234,6 +273,9 @@ function calculateTotal(items) {
             isGenerating={isGenerating}
             isAuthenticated={isAuthenticated}
             hasApiKey={hasApiKey}
+            isOnline={isOnline}
+            selectedModel={selectedModel}
+            onModelChange={handleModelChange}
             onStopGenerating={handleStopGenerating}
           />
         </MainContent>
@@ -279,8 +321,17 @@ const MainContent = styled(Box, {
 const ChatArea = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
-  padding: theme.spacing(2, 3, 3, 3), // 上部に16pxの余白を追加
+  padding: theme.spacing(2, 3, 3, 3), // デスクトップ: 24px
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2.5),
+
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(
+      2,
+      LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs / 8,
+      3,
+      LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs / 8
+    ), // モバイル: 8px（左右のみ）
+  },
 }));

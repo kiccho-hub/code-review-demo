@@ -219,15 +219,32 @@ sequenceDiagram
 
 ### 6. ログイン × オフライン × GPT-4o
 
+**動作**: 自動的にTinySwallowに切り替え + Toast通知表示（5秒間）
+
+**UX優先の設計**: エラー表示ではなく、ユーザーフレンドリーな自動切り替えを採用。切り替え時には「オフラインのため、モデルをTinySwallowに切り替えました。」というToast通知を画面上部中央に5秒間表示します。
+
+**データ保存**:
+- DB保存: ❌（オフラインのため不可）
+- ローカル保存: ✅ IndexedDB
+
 ```mermaid
 sequenceDiagram
     participant U as ユーザー
     participant F as Frontend
+    participant T as TinySwallow(WASM)
+    participant I as IndexedDB
 
     Note over F: オフラインモード検知
-    U->>F: GPT-4o選択試行
-    F-->>U: エラー表示
-    Note over U,F: "オフラインではGPT-4oは利用できません。\nTinySwallowをご利用ください。"
+    Note over F: GPT-4o選択状態を検出
+    F->>F: TinySwallowに自動切り替え
+    F-->>U: Toast通知表示（5秒間）
+    Note over U,F: "オフラインのため、モデルを<br/>TinySwallowに切り替えました。"
+    U->>F: コード入力
+    F->>F: 入力検証
+    F->>T: 推論実行
+    T-->>F: レビュー結果（ストリーミング）
+    F-->>U: 結果表示
+    F->>I: 履歴保存（ローカルのみ）
 ```
 
 ---

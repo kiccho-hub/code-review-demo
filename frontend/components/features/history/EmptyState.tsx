@@ -45,23 +45,21 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
 }));
 
 const EmptyStateIcon = styled('div')(({ theme }) => ({
-  fontSize: '80px',
+  fontSize: '80px', // 絵文字専用の大きなサイズ（themeに該当なし）
   marginBottom: theme.spacing(4),
   opacity: 0.5,
 }));
 
 const EmptyStateTitle = styled('h2')(({ theme }) => ({
-  fontSize: '1.5rem', // font-size-2xl
-  fontWeight: 700,
+  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
   color: theme.palette.text.primary,
   marginBottom: theme.spacing(2),
 }));
 
 const EmptyStateDescription = styled('p')(({ theme }) => ({
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   color: theme.palette.text.secondary,
   marginBottom: theme.spacing(6),
-  lineHeight: 1.6,
 }));
 
 const NewReviewButton = styled(Link)(({ theme }) => ({
@@ -73,7 +71,7 @@ const NewReviewButton = styled(Link)(({ theme }) => ({
   color: 'white',
   border: 'none',
   borderRadius: theme.shape.borderRadius,
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'background-color 0.2s ease',

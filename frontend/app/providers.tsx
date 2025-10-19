@@ -10,6 +10,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
 import { settingsTheme } from '@/lib/theme/settingsTheme';
+import { ToastProvider } from '@/contexts/ToastContext';
 
 /**
  * アプリケーション全体のProvidersコンポーネント
@@ -19,11 +20,13 @@ import { settingsTheme } from '@/lib/theme/settingsTheme';
  */
 export const Providers = ({ children }: { children: ReactNode }) => {
   return (
-    <SessionProvider>
-      <ThemeProvider theme={settingsTheme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
-    </SessionProvider>
+    <ToastProvider>
+      <SessionProvider>
+        <ThemeProvider theme={settingsTheme}>
+          <CssBaseline />
+          {children}
+        </ThemeProvider>
+      </SessionProvider>
+    </ToastProvider>
   );
 };

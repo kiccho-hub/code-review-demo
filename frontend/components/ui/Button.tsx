@@ -17,7 +17,7 @@ import { styled } from '@mui/material/styles';
 const StyledButton = styled(MuiButton)(({ theme }) => ({
   padding: theme.spacing(1.5, 3), // 12px 24px
   borderRadius: theme.spacing(1), // 8px
-  fontWeight: 500,
+  fontWeight: 500, // MUIテーマのtypography設定を継承するため、fontWeightのみ上書き
   textTransform: 'none', // 大文字変換無効
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
   [theme.breakpoints.down('sm')]: {

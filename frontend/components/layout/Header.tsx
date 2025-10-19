@@ -143,8 +143,8 @@ const SidebarToggleButton = styled('button')(({ theme }) => ({
   },
 }));
 
-const LogoLink = styled(Link)({
-  fontSize: '1.25rem',
+const LogoLink = styled(Link)(({ theme }) => ({
+  ...theme.typography.h4, // theme.typographyを使用（20px、fontWeight: 600）
   fontWeight: 700,
   color: '#60A5FA',
   textDecoration: 'none',
@@ -155,7 +155,7 @@ const LogoLink = styled(Link)({
   '&:hover': {
     opacity: 0.8,
   },
-});
+}));
 
 const HeaderRight = styled(Box)({
   display: 'flex',
@@ -177,7 +177,7 @@ const UserMenu = styled(Link)({
   },
 });
 
-const UserAvatar = styled(Box)({
+const UserAvatar = styled(Box)(({ theme }) => ({
   width: '32px',
   height: '32px',
   borderRadius: '9999px',
@@ -185,11 +185,11 @@ const UserAvatar = styled(Box)({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 600,
-  fontSize: '0.875rem',
   color: 'white',
   overflow: 'hidden',
-});
+}));
 
 const AvatarImage = styled('img')({
   width: '100%',
@@ -198,7 +198,7 @@ const AvatarImage = styled('img')({
 });
 
 const UserName = styled(Typography)(({ theme }) => ({
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   fontWeight: 500,
   color: '#F1F5F9',
 

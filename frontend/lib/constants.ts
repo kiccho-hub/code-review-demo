@@ -123,6 +123,22 @@ export const VALIDATION_MESSAGES = {
     'APIキーの形式が正しくありません（sk-で始まる必要があります）',
 } as const;
 
+// ==================== レイアウト定数 ====================
+
+/**
+ * レイアウト定数
+ * Header、Sidebar、コンテンツエリア、Toast等で共有する値
+ */
+export const LAYOUT_CONSTANTS = {
+  HEADER_HEIGHT: 64, // Headerの高さ（px）
+  SIDEBAR_WIDTH: 280, // Sidebarの幅（px）
+  CHAT_AREA_PADDING: {
+    xs: 8, // モバイル: 8px（左右パディング）
+    sm: 24, // タブレット: 24px（左右パディング）
+    md: 24, // デスクトップ: 24px（左右パディング）
+  },
+} as const;
+
 // ==================== UIテキスト定義 ====================
 
 /**

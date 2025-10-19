@@ -1,7 +1,8 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, IconButton, styled } from '@mui/material';
 import ReactMarkdown from 'react-markdown';
+import { Components } from 'react-markdown';
 
 // レビュー結果のProps
 interface ReviewResultProps {
@@ -20,37 +21,95 @@ const ReviewResult = ({
   onCopy,
   onRegenerate,
 }: ReviewResultProps) => {
+  // コードブロックのコピー処理
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      // onCopy はToast通知用（親コンポーネントで実装）
+      onCopy?.();
+    } catch (error) {
+      console.error('Failed to copy code:', error);
+    }
+  };
+
+  // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
+  const components: Components = {
+    code: ({ node, className, children, ...props }) => {
+      const isCodeBlock = className?.startsWith('language-');
+
+      if (isCodeBlock) {
+        // コードブロック内のコード文字列を取得（末尾の改行を削除）
+        const codeString = String(children).replace(/\n$/, '');
+
+        return (
+          <CodeBlockContainer>
+            {/* コピーボタン（右上に配置） */}
+            <CopyButton
+              onClick={() => handleCopyCode(codeString)}
+              size="small"
+              aria-label="コードをコピー"
+            >
+              <CopyIcon />
+            </CopyButton>
+            <CodeBlockScroll>
+              <pre style={{ margin: 0 }}>
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              </pre>
+            </CodeBlockScroll>
+          </CodeBlockContainer>
+        );
+      }
+
+      // インラインコードの場合
+      return (
+        <code className={className} {...props}>
+          {children}
+        </code>
+      );
+    },
+  };
+
   return (
     <MessageContainer data-testid="review-result">
-      {/* AIアバター（Sparkles SVGアイコン） */}
-      <MessageAvatar>
-        <SparklesIcon />
-      </MessageAvatar>
+      {/* AIアバター + モデル名・時間の横並びヘッダー */}
+      <SystemAvatarRow>
+        {/* AIアバター（Sparkles SVGアイコン） */}
+        <MessageAvatar>
+          <SparklesIcon />
+        </MessageAvatar>
 
-      {/* メッセージコンテンツ */}
-      <MessageContent>
-        <MessageBubble>
-          <ReactMarkdown>{content}</ReactMarkdown>
-        </MessageBubble>
-
-        {/* メタ情報（モデル名とタイムスタンプ） */}
+        {/* モデル名・タイムスタンプ */}
         <MessageMeta>
           <span>{modelName}</span>
           <span>•</span>
           <span>{timestamp}</span>
         </MessageMeta>
+      </SystemAvatarRow>
 
-        {/* アクションボタン */}
-        <MessageActions>
-          <ActionButton onClick={onCopy} data-testid="copy-button">
-            <CopyIcon />
-            コピー
-          </ActionButton>
-          <ActionButton onClick={onRegenerate} data-testid="regenerate-button">
+      {/* メッセージコンテンツ */}
+      <MessageContent>
+        <MessageBubble>
+          <ReactMarkdown components={components}>{content}</ReactMarkdown>
+        </MessageBubble>
+
+        {/* 再生成ボタン（右下に配置） */}
+        <ActionButtonRow>
+          <IconButton
+            onClick={onRegenerate}
+            size="small"
+            data-testid="regenerate-button"
+            sx={{
+              color: (theme) => theme.palette.grey[600],
+              '&:hover': {
+                backgroundColor: (theme) => theme.palette.grey[100],
+              },
+            }}
+          >
             <RegenerateIcon />
-            再生成
-          </ActionButton>
-        </MessageActions>
+          </IconButton>
+        </ActionButtonRow>
       </MessageContent>
     </MessageContainer>
   );
@@ -84,7 +143,8 @@ const RegenerateIcon = () => (
 
 const MessageContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
-  gap: theme.spacing(1.5),
+  flexDirection: 'column',
+  gap: theme.spacing(1),
   maxWidth: '75%',
   alignSelf: 'flex-start',
   animation: 'fadeIn 0.3s ease-in-out',
@@ -99,6 +159,17 @@ const MessageContainer = styled(Box)(({ theme }) => ({
       transform: 'translateY(0)',
     },
   },
+
+  // モバイル: 最大幅100%
+  [theme.breakpoints.down('sm')]: {
+    maxWidth: '100%',
+  },
+}));
+
+const SystemAvatarRow = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1.5),
 }));
 
 const MessageAvatar = styled(Box)(({ theme }) => ({
@@ -110,7 +181,7 @@ const MessageAvatar = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  fontSize: '1.125rem',
+  ...theme.typography.h5, // theme.typographyを使用（18px）
   boxShadow: '0 2px 8px rgba(59, 130, 246, 0.3)',
   flexShrink: 0,
 
@@ -123,21 +194,30 @@ const MessageAvatar = styled(Box)(({ theme }) => ({
 
 const MessageContent = styled(Box)({
   flex: 1,
+  minWidth: 0, // モバイルでメッセージエリアを縮小可能に
+  maxWidth: '100%', // 画面幅を超えない
 });
 
 const MessageBubble = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
   borderRadius: '16px',
-  fontSize: '1rem',
-  lineHeight: 1.6,
+  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   backgroundColor: 'white',
   border: `1px solid ${theme.palette.grey[300]}`,
   color: theme.palette.text.primary,
   borderBottomLeftRadius: '8px',
+  maxWidth: '100%', // 画面幅を超えない
+
+  // テキストの折り返し
+  wordWrap: 'break-word', // 長い単語を折り返す
+  wordBreak: 'break-word', // 単語の途中でも折り返す
+  overflowWrap: 'break-word', // 同上（別名）
 
   // Markdownスタイル
   '& p': {
     margin: theme.spacing(0, 0, 1.5),
+    wordWrap: 'break-word',
+    wordBreak: 'break-word',
 
     '&:last-child': {
       marginBottom: 0,
@@ -147,8 +227,8 @@ const MessageBubble = styled(Box)(({ theme }) => ({
   '& h4': {
     marginTop: theme.spacing(2),
     marginBottom: theme.spacing(1),
-    fontSize: '1rem',
-    fontWeight: 600,
+    ...theme.typography.h6, // theme.typographyを使用（16px、fontWeight: 600）
+    wordWrap: 'break-word',
   },
 
   '& ul, & ol': {
@@ -158,69 +238,114 @@ const MessageBubble = styled(Box)(({ theme }) => ({
 
   '& li': {
     marginBottom: theme.spacing(1),
+    wordWrap: 'break-word',
+    wordBreak: 'break-word',
   },
 
-  '& pre': {
-    backgroundColor: '#1E1E1E',
-    color: '#D4D4D4',
-    padding: theme.spacing(1.5),
-    borderRadius: '8px',
-    overflow: 'auto',
-    margin: theme.spacing(1.5, 0),
-    fontFamily: 'monospace',
-    fontSize: '14px',
-    lineHeight: 1.6,
+  // リンクのスタイル
+  '& a': {
+    wordWrap: 'break-word',
+    wordBreak: 'break-all', // URLは途中で折り返してもOK
   },
 
-  '& code': {
+  // インラインコードのスタイル（コードブロック以外）
+  '& code:not(pre code)': {
     backgroundColor: theme.palette.grey[100],
     padding: '2px 6px',
     borderRadius: '4px',
     fontFamily: 'monospace',
     fontSize: '0.9em',
+    wordWrap: 'break-word', // インラインコードも折り返す
+  },
+}));
+
+// コードブロックのコンテナ（position: relativeでボタンのabsolute配置の基準）
+const CodeBlockContainer = styled(Box)(({ theme }) => ({
+  position: 'relative',
+  backgroundColor: '#1E1E1E',
+  borderRadius: '8px',
+  margin: theme.spacing(1.5, 0),
+  maxWidth: '100%', // 画面幅を超えない
+  overflow: 'hidden', // 子要素のスクロールを制御
+}));
+
+// コードブロックの横スクロールコンテナ
+const CodeBlockScroll = styled(Box)(({ theme }) => ({
+  overflowX: 'auto', // 横スクロール有効
+  overflowY: 'hidden',
+  padding: theme.spacing(3),
+  paddingTop: theme.spacing(5), // コピーボタンの分だけ上部に余白
+
+  // スクロールバーのスタイル
+  '&::-webkit-scrollbar': {
+    height: '8px',
+  },
+  '&::-webkit-scrollbar-track': {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  '&::-webkit-scrollbar-thumb': {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: '4px',
+    '&:hover': {
+      backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    },
   },
 
-  '& pre code': {
+  // pre/codeのスタイル
+  '& pre': {
+    margin: 0,
+    whiteSpace: 'pre', // 改行を保持、折り返さない
     backgroundColor: 'transparent',
-    padding: 0,
+
+    '& code': {
+      color: '#D4D4D4',
+      fontFamily: 'monospace',
+      fontSize: '14px',
+      lineHeight: 1.6,
+      backgroundColor: 'transparent',
+      padding: 0,
+      whiteSpace: 'pre', // 改行を保持
+      wordWrap: 'normal', // 折り返さない
+      wordBreak: 'normal', // 折り返さない
+    },
   },
+}));
+
+// コピーボタン（コードブロック右上に配置）
+const CopyButton = styled(IconButton)(({ theme }) => ({
+  position: 'absolute',
+  top: theme.spacing(1),
+  right: theme.spacing(1),
+  color: 'rgba(255, 255, 255, 0.6)',
+  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  padding: theme.spacing(0.75),
+  zIndex: 1,
+  transition: 'all 0.2s ease',
+
+  '&:hover': {
+    color: 'rgba(255, 255, 255, 1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+
+  '& svg': {
+    width: '16px',
+    height: '16px',
+  },
+}));
+
+const ActionButtonRow = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  marginTop: theme.spacing(1),
 }));
 
 const MessageMeta = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(1),
-  fontSize: '0.75rem',
-  color: theme.palette.grey[600],
-}));
-
-const MessageActions = styled(Box)(({ theme }) => ({
-  display: 'flex',
   gap: theme.spacing(0.5),
-  marginTop: theme.spacing(1),
-}));
+  ...theme.typography.caption, // theme.typographyを使用（12px）
 
-const ActionButton = styled('button')(({ theme }) => ({
-  padding: theme.spacing(0.5, 1),
-  backgroundColor: 'transparent',
-  border: 'none',
-  borderRadius: '4px',
-  cursor: 'pointer',
-  transition: 'all 0.2s ease',
-  color: theme.palette.grey[600],
-  fontSize: '0.75rem',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(0.5),
-
-  '&:hover': {
-    backgroundColor: theme.palette.grey[100],
-    color: theme.palette.grey[800],
-  },
-
-  '& svg': {
-    width: '14px',
-    height: '14px',
+  '& > span:first-of-type': {
+    fontWeight: 600,
   },
 }));

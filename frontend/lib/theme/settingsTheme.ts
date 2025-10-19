@@ -205,17 +205,17 @@ export const settingsTheme = createTheme({
     // Font Sizes (Type Scale 1.250)
     fontSize: 16,
     h1: {
-      fontSize: '2.25rem', // 36px
+      fontSize: '3rem', // 48px（コントラスト強化のためさらに拡大）
       fontWeight: 700,
       lineHeight: 1.25,
     },
     h2: {
-      fontSize: '1.875rem', // 30px
+      fontSize: '2.25rem', // 36px（コントラスト強化のためさらに拡大）
       fontWeight: 700,
       lineHeight: 1.25,
     },
     h3: {
-      fontSize: '1.5rem', // 24px
+      fontSize: '1.875rem', // 30px（デスクトップ・モバイル共通、コントラスト強化）
       fontWeight: 700,
       lineHeight: 1.25,
     },
@@ -237,14 +237,23 @@ export const settingsTheme = createTheme({
     body1: {
       fontSize: '1rem', // 16px
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '0.875rem', // 14px（モバイル: 小さく）
+      },
     },
     body2: {
       fontSize: '0.875rem', // 14px
       lineHeight: 1.625,
+      '@media (max-width:600px)': {
+        fontSize: '0.8125rem', // 13px（モバイル: 小さく）
+      },
     },
     caption: {
       fontSize: '0.75rem', // 12px
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '0.6875rem', // 11px（モバイル: 小さく）
+      },
     },
   },
   spacing: 8, // 8pxベース
@@ -279,6 +288,16 @@ export const settingsTheme = createTheme({
     '0 1px 3px 0 rgba(59, 130, 246, 0.1)', // 24
   ],
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        html: {
+          fontSize: 16,
+          '@media (max-width:600px)': {
+            fontSize: 14, // モバイル: 14px（全体が87.5%に縮小）
+          },
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {

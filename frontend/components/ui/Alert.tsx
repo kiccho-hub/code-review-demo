@@ -13,10 +13,9 @@ import { styled } from '@mui/material/styles';
 const StyledAlert = styled(MuiAlert)(({ theme }) => ({
   borderRadius: theme.spacing(1.5), // 12px
   padding: theme.spacing(2), // 16px
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px）
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(1.5), // 12px（モバイル）
-    fontSize: '0.875rem', // 14px
   },
 }));
 

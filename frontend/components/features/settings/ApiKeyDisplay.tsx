@@ -63,7 +63,7 @@ const KeyDisplayContainer = styled(Box)(({ theme }) => ({
 const KeyText = styled(Typography)(({ theme }) => ({
   flex: 1,
   fontFamily: theme.typography.fontFamilyMono,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[700],
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -104,7 +104,6 @@ const StyledIcon = styled(Box)({
 });
 
 const LastUpdatedText = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[500],
-  lineHeight: 1.625,
 })) as typeof Typography;

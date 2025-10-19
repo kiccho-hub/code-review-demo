@@ -112,7 +112,7 @@ export const SettingsLayout = ({
                 variant="outlined"
                 color="primary"
                 startIcon={<LogoutIcon />}
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => signOut({ callbackUrl: '/new' })}
               >
                 ログアウト
               </Button>
@@ -178,7 +178,7 @@ const SettingsContent = styled(Box)(({ theme }) => ({
     marginTop: '64px', // モバイルでもHeaderの高さ分
   },
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(2),
+    padding: theme.spacing(1.5), // モバイル: 32px → 12px
   },
 }));
 
@@ -189,21 +189,19 @@ const SettingsContainer = styled(Box)(({ theme }) => ({
 
 const PageHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const PageTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.25rem',
-  fontWeight: 700,
+  ...theme.typography.h1, // theme.typographyを使用（48px）
   marginBottom: theme.spacing(3),
-  [theme.breakpoints.down('xs')]: {
-    fontSize: '1.875rem',
-  },
 })) as typeof Typography;
 
 const PageDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '1.125rem',
+  ...theme.typography.h5, // theme.typographyを使用（18px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const DangerZoneSection = styled(Box)(({ theme }) => ({
@@ -214,7 +212,8 @@ const DangerZoneSection = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(6),
   border: `2px solid ${theme.palette.error[300]}`,
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
   },
 }));
 
@@ -225,6 +224,10 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
+    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const DangerZoneTitle = styled(Typography)(({ theme }) => ({
@@ -233,9 +236,8 @@ const DangerZoneTitle = styled(Typography)(({ theme }) => ({
 })) as typeof Typography;
 
 const DangerZoneDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const MobileLogoutSection = styled(Box)(({ theme }) => ({
@@ -244,12 +246,19 @@ const MobileLogoutSection = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('md')]: {
     display: 'block', // モバイルで表示
   },
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
+  },
 }));
 
 const AlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
-const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({
+const StyledAlertTitle = styled(AlertTitle)({
+  // AlertTitle は既にthemeのtypographyを使用しているため、fontWeightのみ上書き
   fontWeight: 600,
-})) as typeof AlertTitle;
+}) as typeof AlertTitle;

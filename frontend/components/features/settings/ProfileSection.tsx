@@ -67,7 +67,8 @@ const SectionContainer = styled(Box)(({ theme }) => ({
   boxShadow: '0 1px 3px 0 rgba(59, 130, 246, 0.1)',
   marginBottom: theme.spacing(6),
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
+    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
   },
 }));
 
@@ -78,6 +79,10 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(5),
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
+    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+  },
 }));
 
 const ProfileImageSection = styled(Box)(({ theme }) => ({
@@ -96,35 +101,37 @@ const ProfileAvatar = styled(Avatar)(({ theme }) => ({
   width: 56,
   height: 56,
   borderRadius: 8,
-  fontSize: '48px',
-  fontWeight: 700,
+  ...theme.typography.h1, // theme.typographyを使用（48px、fontWeight: 700）
   background: 'linear-gradient(135deg, #3B82F6, #8B5CF6)',
   boxShadow: '0 10px 15px -3px rgba(59, 130, 246, 0.1)',
 }));
 
 const HelpText = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[500],
   marginTop: theme.spacing(2),
-  lineHeight: 1.625,
+  [theme.breakpoints.down('sm')]: {
+    marginTop: theme.spacing(1), // モバイル: 16px → 8px
+  },
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '1.5rem',
-  fontWeight: 700,
+  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
   marginBottom: theme.spacing(2),
 })) as typeof Typography;
 
 const SectionDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const FieldWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(3),
   '&:last-child': {
     marginBottom: 0,
+  },
+  [theme.breakpoints.down('sm')]: {
+    marginBottom: theme.spacing(2), // モバイル: 24px → 16px
   },
 }));
 

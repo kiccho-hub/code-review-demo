@@ -94,7 +94,7 @@ const CodeInput = ({
           onKeyDown={handleKeyDown}
           onCompositionStart={handleCompositionStart}
           onCompositionEnd={handleCompositionEnd}
-          placeholder="コードと質問を入力... (Shift+Enterで改行、Enterで送信)"
+          placeholder="コードと質問を入力..."
           rows={1}
           disabled={isGenerating}
         />
@@ -140,7 +140,7 @@ const InputContainer = styled(Box)({
 const CharCounter = styled('span', {
   shouldForwardProp: (prop) => prop !== 'isOverLimit',
 })<{ isOverLimit: boolean }>(({ theme, isOverLimit }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: isOverLimit ? theme.palette.error.main : theme.palette.grey[600],
   fontWeight: isOverLimit ? 600 : 400,
   textAlign: 'right',
@@ -161,9 +161,8 @@ const InputField = styled('textarea')(({ theme }) => ({
   padding: theme.spacing(1.5, 2),
   border: `2px solid ${theme.palette.grey[400]}`,
   borderRadius: '24px',
-  fontSize: '1rem',
+  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   fontFamily: theme.typography.fontFamily,
-  lineHeight: 1.5,
   resize: 'none',
   overflow: 'hidden', // スクロールバーを表示しない
   transition: 'border-color 0.2s ease',
@@ -184,7 +183,6 @@ const InputField = styled('textarea')(({ theme }) => ({
 
   // モバイル対応
   [theme.breakpoints.down('sm')]: {
-    fontSize: '14px', // モバイルでフォントサイズを小さく
     minHeight: '40px',
     padding: theme.spacing(1, 1.5),
     borderRadius: '20px',

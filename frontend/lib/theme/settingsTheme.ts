@@ -208,43 +208,70 @@ export const settingsTheme = createTheme({
       fontSize: '2.25rem', // 36px
       fontWeight: 700,
       lineHeight: 1.25,
+      '@media (max-width:600px)': {
+        fontSize: '1.75rem', // 28px（モバイル: 小さく）
+      },
     },
     h2: {
       fontSize: '1.875rem', // 30px
       fontWeight: 700,
       lineHeight: 1.25,
+      '@media (max-width:600px)': {
+        fontSize: '1.5rem', // 24px（モバイル: 小さく）
+      },
     },
     h3: {
       fontSize: '1.5rem', // 24px
       fontWeight: 700,
       lineHeight: 1.25,
+      '@media (max-width:600px)': {
+        fontSize: '1.25rem', // 20px（モバイル: 小さく）
+      },
     },
     h4: {
       fontSize: '1.25rem', // 20px
       fontWeight: 600,
       lineHeight: 1.25,
+      '@media (max-width:600px)': {
+        fontSize: '1.125rem', // 18px（モバイル: 小さく）
+      },
     },
     h5: {
       fontSize: '1.125rem', // 18px
       fontWeight: 600,
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '1rem', // 16px（モバイル: 小さく）
+      },
     },
     h6: {
       fontSize: '1rem', // 16px
       fontWeight: 600,
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '0.9375rem', // 15px（モバイル: 小さく）
+      },
     },
     body1: {
       fontSize: '1rem', // 16px
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '0.875rem', // 14px（モバイル: 小さく）
+      },
     },
     body2: {
       fontSize: '0.875rem', // 14px
       lineHeight: 1.625,
+      '@media (max-width:600px)': {
+        fontSize: '0.8125rem', // 13px（モバイル: 小さく）
+      },
     },
     caption: {
       fontSize: '0.75rem', // 12px
       lineHeight: 1.5,
+      '@media (max-width:600px)': {
+        fontSize: '0.6875rem', // 11px（モバイル: 小さく）
+      },
     },
   },
   spacing: 8, // 8pxベース
@@ -279,6 +306,16 @@ export const settingsTheme = createTheme({
     '0 1px 3px 0 rgba(59, 130, 246, 0.1)', // 24
   ],
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        html: {
+          fontSize: 16,
+          '@media (max-width:600px)': {
+            fontSize: 14, // モバイル: 14px（全体が87.5%に縮小）
+          },
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
         root: {

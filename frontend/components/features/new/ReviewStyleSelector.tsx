@@ -5,6 +5,7 @@
  * コードレビューモードとコード解説モードを切り替える
  */
 
+import { useMediaQuery, useTheme } from '@mui/material';
 import { CustomSelect } from '@/components/features/shared';
 
 interface ReviewStyleSelectorProps {
@@ -18,9 +19,17 @@ export const ReviewStyleSelector = ({
   onChange,
   disabled = false,
 }: ReviewStyleSelectorProps) => {
+  // モバイル判定（sm未満をモバイルとする）
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // オプション（モバイルではラベルを短縮）
   const options = [
-    { value: 'review', label: 'コードレビューモード' },
-    { value: 'explain', label: 'コード解説モード' },
+    {
+      value: 'review',
+      label: isMobile ? 'コードレビュー' : 'コードレビューモード',
+    },
+    { value: 'explain', label: isMobile ? 'コード解説' : 'コード解説モード' },
   ];
 
   return (

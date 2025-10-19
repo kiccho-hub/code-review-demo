@@ -19,7 +19,7 @@
  */
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useEffect, useState } from 'react';
 import {
@@ -107,7 +107,11 @@ const CodeReviewClient = ({
   initialMessages = [],
   sessionId,
 }: CodeReviewClientProps) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  // モバイル判定（md未満をモバイルとする）
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedModel, setSelectedModel] = useState<ModelName>(

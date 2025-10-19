@@ -14,7 +14,7 @@ import type { Message } from '@/components/features/new';
 // ============================================================
 const MOCK_SESSIONS = [
   {
-    id: '1',
+    id: '550e8400-e29b-41d4-a716-446655440001',
     user_id: 'mock-user-id',
     title: 'React Hooksのエラーハンドリング改善',
     language: 'javascript',
@@ -23,7 +23,7 @@ const MOCK_SESSIONS = [
     messages: [
       {
         id: 'msg-1-1',
-        chat_session_id: '1',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440001',
         role: 'user' as const,
         content: `const MyComponent = () => {
   const [data, setData] = useState(null);
@@ -61,7 +61,7 @@ fetchでエラーが発生した場合の処理がありません。`,
     ],
   },
   {
-    id: '2',
+    id: '550e8400-e29b-41d4-a716-446655440002',
     user_id: 'mock-user-id',
     title: 'TypeScript型定義の最適化',
     language: 'typescript',
@@ -70,7 +70,7 @@ fetchでエラーが発生した場合の処理がありません。`,
     messages: [
       {
         id: 'msg-2-1',
-        chat_session_id: '2',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440002',
         role: 'user' as const,
         content: `interface User {
   name: string;
@@ -100,7 +100,7 @@ fetchでエラーが発生した場合の処理がありません。`,
     ],
   },
   {
-    id: '3',
+    id: '550e8400-e29b-41d4-a716-446655440003',
     user_id: 'mock-user-id',
     title: 'APIエンドポイントのリファクタリング',
     language: 'python',
@@ -109,7 +109,7 @@ fetchでエラーが発生した場合の処理がありません。`,
     messages: [
       {
         id: 'msg-3-1',
-        chat_session_id: '3',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440003',
         role: 'user' as const,
         content: `@app.get("/users/{id}")
 def get_user(id: int):
@@ -138,7 +138,7 @@ def get_user(id: int):
     ],
   },
   {
-    id: '4',
+    id: '550e8400-e29b-41d4-a716-446655440004',
     user_id: 'mock-user-id',
     title: 'Zodスキーマのバリデーション強化',
     language: 'typescript',
@@ -147,7 +147,7 @@ def get_user(id: int):
     messages: [
       {
         id: 'msg-4-1',
-        chat_session_id: '4',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440004',
         role: 'user' as const,
         content: `const userSchema = z.object({
   email: z.string(),
@@ -177,7 +177,7 @@ def get_user(id: int):
     ],
   },
   {
-    id: '5',
+    id: '550e8400-e29b-41d4-a716-446655440005',
     user_id: 'mock-user-id',
     title: 'Next.js App Routerのキャッシュ戦略',
     language: 'typescript',
@@ -186,7 +186,7 @@ def get_user(id: int):
     messages: [
       {
         id: 'msg-5-1',
-        chat_session_id: '5',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440005',
         role: 'user' as const,
         content: `export const revalidate = 3600;`,
         created_at: new Date(
@@ -216,7 +216,7 @@ def get_user(id: int):
     ],
   },
   {
-    id: '6',
+    id: '550e8400-e29b-41d4-a716-446655440006',
     user_id: 'mock-user-id',
     title: 'FastAPI依存性注入パターン改善',
     language: 'python',
@@ -225,7 +225,7 @@ def get_user(id: int):
     messages: [
       {
         id: 'msg-6-1',
-        chat_session_id: '6',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440006',
         role: 'user' as const,
         content: `def get_db():
     db = SessionLocal()
@@ -260,7 +260,7 @@ def get_user(id: int):
     ],
   },
   {
-    id: '7',
+    id: '550e8400-e29b-41d4-a716-446655440007',
     user_id: 'mock-user-id',
     title: 'SQLAlchemy N+1問題の解消',
     language: 'python',
@@ -269,7 +269,7 @@ def get_user(id: int):
     messages: [
       {
         id: 'msg-7-1',
-        chat_session_id: '7',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440007',
         role: 'user' as const,
         content: `users = session.query(User).all()
 for user in users:
@@ -304,7 +304,7 @@ for user in users:
     ],
   },
   {
-    id: '8',
+    id: '550e8400-e29b-41d4-a716-446655440008',
     user_id: 'mock-user-id',
     title: 'Material-UI Themeカスタマイズ',
     language: 'typescript',
@@ -313,7 +313,7 @@ for user in users:
     messages: [
       {
         id: 'msg-8-1',
-        chat_session_id: '8',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440008',
         role: 'user' as const,
         content: `const theme = createTheme({
   palette: {
@@ -347,7 +347,7 @@ for user in users:
     ],
   },
   {
-    id: '9',
+    id: '550e8400-e29b-41d4-a716-446655440009',
     user_id: 'mock-user-id',
     title: 'JWTトークンのリフレッシュロジック',
     language: 'typescript',
@@ -356,7 +356,7 @@ for user in users:
     messages: [
       {
         id: 'msg-9-1',
-        chat_session_id: '9',
+        chat_session_id: '550e8400-e29b-41d4-a716-446655440009',
         role: 'user' as const,
         content: `const refreshToken = async (token: string) => {
   return await fetch('/api/refresh', {
@@ -390,7 +390,7 @@ for user in users:
     ],
   },
   {
-    id: '10',
+    id: '550e8400-e29b-41d4-a716-44665544000a',
     user_id: 'mock-user-id',
     title: 'Playwright E2Eテストの安定化',
     language: 'typescript',
@@ -399,7 +399,7 @@ for user in users:
     messages: [
       {
         id: 'msg-10-1',
-        chat_session_id: '10',
+        chat_session_id: '550e8400-e29b-41d4-a716-44665544000a',
         role: 'user' as const,
         content: `test('login flow', async ({ page }) => {
   await page.goto('/login');

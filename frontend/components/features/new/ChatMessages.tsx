@@ -31,27 +31,6 @@ const ChatMessages = ({
   reviewStyle,
   onCopy,
 }: ChatMessagesProps) => {
-  console.log('[ChatMessages] reviewStyle:', reviewStyle);
-
-  // 各AIメッセージに対応するユーザーコードを取得する関数
-  const getOriginalCodeForMessage = (index: number): string | undefined => {
-    // AIメッセージの直前のユーザーメッセージを探す
-    for (let i = index - 1; i >= 0; i--) {
-      if (messages[i].role === 'user') {
-        const userContent = messages[i].content;
-
-        // ユーザー入力はプレーンテキスト（質問文 + コード）なので、そのまま返す
-        // マークダウンのコードブロック形式ではない
-        console.log(
-          '[ChatMessages] Using user input as-is:',
-          userContent.substring(0, 100)
-        );
-        return userContent;
-      }
-    }
-    return undefined;
-  };
-
   return (
     <>
       {messages.map((message, index) =>
@@ -78,7 +57,6 @@ const ChatMessages = ({
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp}
             reviewStyle={reviewStyle}
-            originalCode={getOriginalCodeForMessage(index)}
             onCopy={onCopy}
           />
         )

@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { Box, IconButton, styled } from '@mui/material';
 import ReactMarkdown from 'react-markdown';
 import { Components } from 'react-markdown';
-import { DiffViewer } from './DiffViewer';
 
 // レビュー結果のProps
 interface ReviewResultProps {
@@ -12,7 +10,6 @@ interface ReviewResultProps {
   modelName: string;
   timestamp: string;
   reviewStyle?: 'review' | 'explain';
-  originalCode?: string;
   onCopy?: () => void;
 }
 
@@ -22,19 +19,8 @@ const ReviewResult = ({
   modelName,
   timestamp,
   reviewStyle = 'review',
-  originalCode,
   onCopy,
 }: ReviewResultProps) => {
-  console.log('[ReviewResult] reviewStyle:', reviewStyle);
-  console.log('[ReviewResult] originalCode length:', originalCode?.length || 0);
-  console.log(
-    '[ReviewResult] originalCode preview:',
-    originalCode?.substring(0, 50)
-  );
-
-  // 差分表示の状態管理
-  const [showDiff, setShowDiff] = useState(false);
-
   // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
     try {
@@ -44,38 +30,6 @@ const ReviewResult = ({
     } catch (error) {
       console.error('Failed to copy code:', error);
     }
-  };
-
-  // コードブロックの有無を判定する関数
-  const hasCodeBlock = (markdown: string): boolean => {
-    const hasBlock = /```[\w]*\n[\s\S]*?\n```/.test(markdown);
-    console.log(
-      '[ReviewResult] hasCodeBlock:',
-      hasBlock,
-      'markdown length:',
-      markdown.length
-    );
-    return hasBlock;
-  };
-
-  // Markdownからコードブロックを抽出（改善されたコード）
-  const extractImprovedCode = (markdown: string): string => {
-    const codeBlockRegex = /```[\w]*\n([\s\S]*?)\n```/;
-    const match = markdown.match(codeBlockRegex);
-    const code = match ? match[1] : '';
-    console.log(
-      '[ReviewResult] extractImprovedCode - extracted length:',
-      code.length
-    );
-    return code;
-  };
-
-  // Markdownから言語を抽出
-  const extractLanguageFromMarkdown = (markdown: string): string => {
-    const match = markdown.match(/```(\w+)/);
-    const lang = match && match[1] ? match[1] : 'plaintext';
-    console.log('[ReviewResult] extractLanguageFromMarkdown:', lang);
-    return lang;
   };
 
   // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
@@ -132,17 +86,6 @@ const ReviewResult = ({
           <span>•</span>
           <span>{timestamp}</span>
         </MessageMeta>
-
-        {/* 差分比較ボタン（レビューモード時のみ、かつコードブロックがある場合のみ） */}
-        {reviewStyle === 'review' && originalCode && hasCodeBlock(content) && (
-          <DiffButton
-            onClick={() => setShowDiff(!showDiff)}
-            size="small"
-            data-testid="diff-button"
-          >
-            {showDiff ? 'コード比較を閉じる' : 'コード比較を表示'}
-          </DiffButton>
-        )}
       </SystemAvatarRow>
 
       {/* メッセージコンテンツ */}
@@ -150,17 +93,6 @@ const ReviewResult = ({
         <MessageBubble>
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
-
-        {/* 差分ビューア（ボタンクリック時のみ表示） */}
-        {showDiff && originalCode && hasCodeBlock(content) && (
-          <Box sx={{ mt: 2 }}>
-            <DiffViewer
-              originalCode={originalCode}
-              modifiedCode={extractImprovedCode(content)}
-              language={extractLanguageFromMarkdown(content)}
-            />
-          </Box>
-        )}
       </MessageContent>
     </MessageContainer>
   );
@@ -374,19 +306,6 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   '& svg': {
     width: '16px',
     height: '16px',
-  },
-}));
-
-const DiffButton = styled(IconButton)(({ theme }) => ({
-  marginLeft: 'auto',
-  color: theme.palette.grey[600],
-  padding: theme.spacing(0.5, 1),
-  fontSize: '12px',
-  fontWeight: 500,
-
-  '&:hover': {
-    backgroundColor: theme.palette.grey[100],
-    color: theme.palette.primary.main,
   },
 }));
 

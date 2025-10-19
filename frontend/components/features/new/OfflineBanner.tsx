@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, AlertTitle, Box } from '@mui/material';
+import { Box, styled } from '@mui/material';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 
 /**
@@ -10,25 +10,50 @@ import WifiOffIcon from '@mui/icons-material/WifiOff';
  * - GPT-4oが利用不可
  * - 履歴保存が利用不可
  * - TinySwallowのみ利用可能
+ *
+ * モバイルでは説明文を左端（アイコンの真下）から開始
  */
 export const OfflineBanner = () => {
   return (
-    <Alert
-      severity="warning"
-      icon={<WifiOffIcon />}
-      sx={{
-        mb: 2,
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'warning.main',
-      }}
-    >
-      <AlertTitle sx={{ fontWeight: 600, margin: 0 }}>
-        オフラインモード
-      </AlertTitle>
-      <Box component="span" sx={{ fontSize: '0.875rem', display: 'block', mt: 0.5 }}>
+    <BannerContainer>
+      <BannerHeader>
+        <WifiOffIcon color="warning" sx={{ fontSize: '1.25rem' }} />
+        <BannerTitle>オフラインモード</BannerTitle>
+      </BannerHeader>
+      <BannerDescription>
         現在オフラインです。GPT-4oと履歴保存は利用できません。TinySwallowのみ使用可能です。
-      </Box>
-    </Alert>
+      </BannerDescription>
+    </BannerContainer>
   );
 };
+
+// バナー全体のコンテナ
+const BannerContainer = styled(Box)(({ theme }) => ({
+  backgroundColor: theme.palette.warning.light,
+  border: `1px solid ${theme.palette.warning.main}`,
+  borderRadius: theme.shape.borderRadius * 2,
+  padding: theme.spacing(2),
+  marginBottom: theme.spacing(2),
+}));
+
+// ヘッダー部分（アイコン + タイトル）
+const BannerHeader = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1),
+  marginBottom: theme.spacing(0.5),
+}));
+
+// タイトル
+const BannerTitle = styled('span')(({ theme }) => ({
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  color: theme.palette.text.primary,
+}));
+
+// 説明文（モバイルで左端から開始）
+const BannerDescription = styled('span')(({ theme }) => ({
+  fontSize: '0.875rem',
+  color: theme.palette.text.secondary,
+  display: 'block',
+}));

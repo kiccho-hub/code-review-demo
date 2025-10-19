@@ -64,7 +64,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **ModelSelector** - TinySwallow/GPT-4o選択、状態制御
 4. **CustomSelect** - Material-UI風ドロップダウン、チェックマーク付き
 5. **CodeEditor** - Monaco Editor統合、文字数カウント
-6. **ReviewResult** - Sparkles SVGアバター、Markdown表示、SSE対応
+6. **ReviewResult** - Sparkles SVGアバター、Markdown表示、差分比較ボタン（レビューモード時のみ）
 7. **Banner** - info/warning/error の3種類
 
 実装コード例は`mockups/README.md`の「共通UIコンポーネント」セクションを参照してください。
@@ -169,6 +169,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 ゲスト（未認証）:
   ✅ TinySwallowのみ（UI非表示）
+  ✅ 差分比較機能（レビューモードのみ）
   ❌ GPT-4o（認証必須）
   ❌ 履歴保存・閲覧
 
@@ -176,11 +177,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   ✅ モデル選択（TinySwallow / GPT-4o）
   ✅ 履歴管理（全機能）
   ✅ SSEストリーミング表示
-  ✅ 差分表示・適用機能
+  ✅ 差分比較機能（レビューモードのみ）
 
 ログイン + オフライン:
   ✅ TinySwallowのみ
   ✅ キャッシュ済み履歴（読み取り専用）
+  ✅ 差分比較機能（レビューモードのみ）
   ❌ GPT-4o（API接続必要）
   ❌ 履歴新規保存（DB接続必要）
 ```
@@ -754,7 +756,7 @@ frontend/components/features/
 │   ├── EmptyState.tsx
 │   ├── InputArea.tsx
 │   ├── ModelSelector.tsx
-│   ├── ReviewResult.tsx    # AIレスポンス表示（Markdown、アクションボタン）
+│   ├── ReviewResult.tsx    # AIレスポンス表示（Markdown、差分比較ボタン）
 │   └── index.ts
 ├── review/           # 共有レビューコンポーネント
 │   ├── CodeReviewClient.tsx  # /newと/history/[id]で共有

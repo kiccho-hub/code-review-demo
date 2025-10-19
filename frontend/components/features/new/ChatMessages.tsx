@@ -101,6 +101,7 @@ const UserMessage = styled(Box)(({ theme }) => ({
   maxWidth: '75%',
   alignSelf: 'flex-end',
   flexDirection: 'row-reverse',
+  alignItems: 'flex-start', // アイコンとメッセージの上端を揃える
   animation: 'fadeIn 0.3s ease-in-out',
 
   '@keyframes fadeIn': {
@@ -114,11 +115,12 @@ const UserMessage = styled(Box)(({ theme }) => ({
     },
   },
 
-  // モバイル: アイコンとメッセージを縦並び
+  // モバイル: アイコン（上）+ メッセージ（下）の縦並び
   [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
+    flexDirection: 'column-reverse', // row-reverseから縦並びにするにはcolumn-reverseが必要
     gap: '8px',
     maxWidth: '100%',
+    alignItems: 'flex-end', // 右寄せを維持
   },
 }));
 
@@ -194,8 +196,9 @@ const StreamingMessage = styled(Box)(({ theme }) => ({
   gap: '12px',
   alignSelf: 'flex-start',
   maxWidth: '75%',
+  alignItems: 'flex-start', // アイコンとメッセージの上端を揃える
 
-  // モバイル: アイコンとメッセージを縦並び
+  // モバイル: アイコン（上）+ メッセージ（下）の縦並び
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
     gap: '8px',

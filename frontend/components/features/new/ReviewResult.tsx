@@ -141,6 +141,7 @@ const MessageContainer = styled(Box)(({ theme }) => ({
   gap: theme.spacing(1.5),
   maxWidth: '75%',
   alignSelf: 'flex-start',
+  alignItems: 'flex-start', // アイコンとメッセージの上端を揃える
   animation: 'fadeIn 0.3s ease-in-out',
 
   '@keyframes fadeIn': {
@@ -154,7 +155,7 @@ const MessageContainer = styled(Box)(({ theme }) => ({
     },
   },
 
-  // モバイル: アイコンとメッセージを縦並び
+  // モバイル: アイコン（上）+ メッセージ（下）の縦並び
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
     gap: theme.spacing(1),

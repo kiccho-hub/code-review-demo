@@ -49,9 +49,9 @@
 | Phase 4 | [#17](https://github.com/kiccho-hub/code-review-demo/issues/17) | APIキー管理（簡易版） | 10/17 (木) | 1.5h | ✅ Closed | 2025-10-17 | [#41](https://github.com/kiccho-hub/code-review-demo/pull/41) |
 | Phase 5 | [#18](https://github.com/kiccho-hub/code-review-demo/issues/18) | バックエンドAPI基盤 | 10/17-18 | 2.5h | ✅ Closed | 2025-10-17 | [#43](https://github.com/kiccho-hub/code-review-demo/pull/43) |
 | Phase 6 | [#19](https://github.com/kiccho-hub/code-review-demo/issues/19) | セキュリティ基盤 | 10/18-19 | 1.5h | ✅ Closed | 2025-10-17 | [#44](https://github.com/kiccho-hub/code-review-demo/pull/44) |
-| Phase 7 | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | フロントエンド基盤 | 10/19-20 | 3.5h | ✅ Closed | 2025-10-17 | - |
-| Phase 8 | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | ページ実装 | 10/20 (日) | 2.0h | ✅ Closed | 2025-10-18 | - |
-| Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 10/21 (月) | 1.5h | ✅ Closed | 2025-10-19 | - |
+| Phase 7 | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | フロントエンド基盤 | 10/19-20 | 3.5h | ✅ Closed | 2025-10-17 | [#45](https://github.com/kiccho-hub/code-review-demo/pull/45) |
+| Phase 8 | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | ページ実装 | 10/20 (日) | 2.0h | ✅ Closed | 2025-10-18 | [#46](https://github.com/kiccho-hub/code-review-demo/pull/46) |
+| Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 10/21 (月) | 1.5h | ✅ Closed | 2025-10-19 | [#47](https://github.com/kiccho-hub/code-review-demo/pull/47) |
 | Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 10/21-22 | 2.5h | 🔵 Open | - | - |
 | Phase 11 | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | TinySwallow統合 | 10/22-23 | 2.5h | 🔵 Open | - | - |
 | Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | 🔵 Open | - | - |
@@ -62,7 +62,7 @@
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
-| **合計** | **20 Issues** | - | - | **31.5h** | **10 Closed / 10 Open** | - | **7 PRs** |
+| **合計** | **20 Issues** | - | - | **31.5h** | **10 Closed / 10 Open** | - | **10 PRs** |
 
 ### PR マージ後の同期手順
 

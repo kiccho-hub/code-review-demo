@@ -112,7 +112,7 @@ export const SettingsLayout = ({
                 variant="outlined"
                 color="primary"
                 startIcon={<LogoutIcon />}
-                onClick={() => signOut({ callbackUrl: '/new' })}
+                onClick={() => signOut({ callbackUrl: '/login' })}
               >
                 ログアウト
               </Button>

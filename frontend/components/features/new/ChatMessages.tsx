@@ -126,7 +126,7 @@ const UserAvatarRow = styled(Box)({
   justifyContent: 'flex-end', // 右寄せ
 });
 
-const UserAvatar = styled(Box)({
+const UserAvatar = styled(Box)(({ theme }) => ({
   width: '36px',
   height: '36px',
   borderRadius: '50%',
@@ -134,12 +134,12 @@ const UserAvatar = styled(Box)({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   fontWeight: 600,
-  fontSize: '0.875rem',
   color: 'white',
   flexShrink: 0,
   overflow: 'hidden', // 画像がはみ出さないように
-});
+}));
 
 const UserImage = styled('img')({
   width: '100%',
@@ -147,21 +147,16 @@ const UserImage = styled('img')({
   objectFit: 'cover',
 });
 
-
 const MessageTimestamp = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   color: theme.palette.grey[500],
   whiteSpace: 'nowrap',
-  [theme.breakpoints.down('sm')]: {
-    fontSize: '0.625rem',
-  },
 }));
 
 const UserMessageBubble = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 2.5),
   borderRadius: '16px',
-  fontSize: '1rem',
-  lineHeight: 1.6,
+  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   backgroundColor: 'white',
   color: theme.palette.text.primary,
   border: `1px solid ${theme.palette.grey[300]}`,
@@ -182,8 +177,7 @@ const UserMessageBubble = styled(Box)(({ theme }) => ({
     overflowX: 'auto',
     margin: theme.spacing(1.5, 0),
     fontFamily: 'monospace',
-    fontSize: '14px',
-    lineHeight: 1.6,
+    ...theme.typography.body2, // theme.typographyを使用（14px）
     whiteSpace: 'pre-wrap',
     wordWrap: 'break-word',
   },
@@ -267,6 +261,6 @@ const StreamingDot = styled('div')(({ theme }) => ({
 }));
 
 const StreamingText = styled('span')(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.secondary,
 }));

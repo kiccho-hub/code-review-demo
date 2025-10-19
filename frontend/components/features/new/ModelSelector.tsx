@@ -202,7 +202,7 @@ const SelectTrigger = styled('button')(({ theme }) => ({
   padding: theme.spacing(1, 5, 1, 2),
   border: `1px solid ${theme.palette.grey[400]}`,
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.text.primary,
   backgroundColor: 'white',
   cursor: 'pointer',
@@ -274,7 +274,7 @@ const SelectOption = styled('div', {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    fontSize: '0.875rem',
+    ...theme.typography.body2, // theme.typographyを使用（14px）
     color: theme.palette.text.primary,
     opacity: isDisabled ? 0.5 : 1,
 

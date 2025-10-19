@@ -143,7 +143,7 @@ const ErrorStack = styled('pre')(({ theme }) => ({
   borderRadius: theme.shape.borderRadius,
   overflow: 'auto',
   maxHeight: 300,
-  fontSize: '0.75rem',
+  ...theme.typography.caption, // theme.typographyを使用（12px）
   fontFamily: 'monospace',
   margin: 0,
 }));

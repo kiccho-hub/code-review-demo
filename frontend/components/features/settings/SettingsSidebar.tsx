@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
+import { settingsTheme } from '@/lib/theme/settingsTheme';
 
 interface NavItem {
   id: string;
@@ -103,7 +104,7 @@ export const SettingsSidebar = () => {
                 <StyledListItemText
                   primary={item.label}
                   primaryTypographyProps={{
-                    ...theme.typography.body1, // theme.typographyを使用（16px）
+                    ...settingsTheme.typography.body1, // theme.typographyを使用（16px）
                     fontWeight: 500,
                   }}
                 />

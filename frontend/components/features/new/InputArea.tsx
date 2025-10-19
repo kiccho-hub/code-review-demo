@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import type { ModelName } from '@/lib/constants';
 import CodeInput from './CodeInput';
 import ModelSelector from './ModelSelector';
 
@@ -9,7 +10,10 @@ interface InputAreaProps {
   onSend: (message: string) => void;
   isGenerating: boolean;
   isAuthenticated: boolean;
-  hasApiKey: boolean; // APIキー登録状態
+  hasApiKey: boolean;
+  isOnline: boolean;
+  selectedModel: ModelName;
+  onModelChange: (model: ModelName) => void;
   onStopGenerating: () => void;
 }
 
@@ -19,6 +23,9 @@ const InputArea = ({
   isGenerating,
   isAuthenticated,
   hasApiKey,
+  isOnline,
+  selectedModel,
+  onModelChange,
   onStopGenerating,
 }: InputAreaProps) => {
   return (
@@ -39,6 +46,9 @@ const InputArea = ({
             <ModelSelector
               isAuthenticated={isAuthenticated}
               hasApiKey={hasApiKey}
+              isOnline={isOnline}
+              selectedModel={selectedModel}
+              onModelChange={onModelChange}
             />
           </ModelSelectorWrapper>
 

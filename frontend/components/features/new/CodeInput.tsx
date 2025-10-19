@@ -234,8 +234,8 @@ const SendButton = styled('button', {
 
   // モバイル対応
   [theme.breakpoints.down('sm')]: {
-    width: '44px',
-    height: '44px',
+    width: '40px',
+    height: '40px',
     borderRadius: '12px',
 
     '& svg': {

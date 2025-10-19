@@ -231,11 +231,6 @@ function calculateTotal(items) {
     console.log('コピー処理');
   };
 
-  // 再生成ボタン処理
-  const handleRegenerate = () => {
-    console.log('再生成処理');
-  };
-
   return (
     <PageContainer data-testid="new-page">
       {/* ヘッダー */}
@@ -274,7 +269,6 @@ function calculateTotal(items) {
                 session={session}
                 isGenerating={isGenerating}
                 onCopy={handleCopy}
-                onRegenerate={handleRegenerate}
               />
             )}
           </ChatArea>

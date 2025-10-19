@@ -20,7 +20,6 @@ interface ChatMessagesProps {
   session: Session | null;
   isGenerating: boolean;
   onCopy: () => void;
-  onRegenerate: () => void;
 }
 
 // ChatMessagesコンポーネント
@@ -29,11 +28,21 @@ const ChatMessages = ({
   session,
   isGenerating,
   onCopy,
-  onRegenerate,
 }: ChatMessagesProps) => {
+  // 各AIメッセージに対応するユーザーコードを取得する関数
+  const getOriginalCodeForMessage = (index: number): string | undefined => {
+    // AIメッセージの直前のユーザーメッセージを探す
+    for (let i = index - 1; i >= 0; i--) {
+      if (messages[i].role === 'user') {
+        return messages[i].content;
+      }
+    }
+    return undefined;
+  };
+
   return (
     <>
-      {messages.map((message) =>
+      {messages.map((message, index) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatarRow>
@@ -56,8 +65,8 @@ const ChatMessages = ({
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp}
+            originalCode={getOriginalCodeForMessage(index)}
             onCopy={onCopy}
-            onRegenerate={onRegenerate}
           />
         )
       )}

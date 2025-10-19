@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { Box, IconButton, styled } from '@mui/material';
 import ReactMarkdown from 'react-markdown';
 import { Components } from 'react-markdown';
+import { DiffViewer } from './DiffViewer';
 
 // レビュー結果のProps
 interface ReviewResultProps {
@@ -10,9 +12,8 @@ interface ReviewResultProps {
   modelName: string;
   timestamp: string;
   reviewStyle?: 'review' | 'explain';
+  originalCode?: string;
   onCopy?: () => void;
-  onRegenerate?: () => void;
-  onGenerateImprovement?: () => void;
 }
 
 // ReviewResultコンポーネント
@@ -21,10 +22,12 @@ const ReviewResult = ({
   modelName,
   timestamp,
   reviewStyle = 'review',
+  originalCode,
   onCopy,
-  onRegenerate,
-  onGenerateImprovement,
 }: ReviewResultProps) => {
+  // 差分表示の状態管理
+  const [showDiff, setShowDiff] = useState(false);
+
   // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
     try {
@@ -34,6 +37,13 @@ const ReviewResult = ({
     } catch (error) {
       console.error('Failed to copy code:', error);
     }
+  };
+
+  // Markdownからコードブロックを抽出（改善されたコード）
+  const extractImprovedCode = (markdown: string): string => {
+    const codeBlockRegex = /```[\w]*\n([\s\S]*?)\n```/;
+    const match = markdown.match(codeBlockRegex);
+    return match ? match[1] : '';
   };
 
   // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
@@ -90,6 +100,18 @@ const ReviewResult = ({
           <span>•</span>
           <span>{timestamp}</span>
         </MessageMeta>
+
+        {/* 差分比較ボタン（レビューモード時のみ） */}
+        {reviewStyle === 'review' && originalCode && (
+          <DiffButton
+            onClick={() => setShowDiff(!showDiff)}
+            size="small"
+            aria-label="差分比較"
+            data-testid="diff-button"
+          >
+            <CompareIcon />
+          </DiffButton>
+        )}
       </SystemAvatarRow>
 
       {/* メッセージコンテンツ */}
@@ -98,40 +120,16 @@ const ReviewResult = ({
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </MessageBubble>
 
-        {/* アクションボタン（右下に配置） */}
-        <ActionButtonRow>
-          {/* 改善案ボタン（レビューモード時のみ表示） */}
-          {reviewStyle === 'review' && (
-            <IconButton
-              onClick={onGenerateImprovement}
-              size="small"
-              data-testid="improvement-button"
-              sx={{
-                color: (theme) => theme.palette.grey[600],
-                '&:hover': {
-                  backgroundColor: (theme) => theme.palette.grey[100],
-                },
-              }}
-            >
-              <ImprovementIcon />
-            </IconButton>
-          )}
-
-          {/* 再生成ボタン */}
-          <IconButton
-            onClick={onRegenerate}
-            size="small"
-            data-testid="regenerate-button"
-            sx={{
-              color: (theme) => theme.palette.grey[600],
-              '&:hover': {
-                backgroundColor: (theme) => theme.palette.grey[100],
-              },
-            }}
-          >
-            <RegenerateIcon />
-          </IconButton>
-        </ActionButtonRow>
+        {/* 差分ビューア（ボタンクリック時のみ表示） */}
+        {showDiff && originalCode && (
+          <Box sx={{ mt: 2 }}>
+            <DiffViewer
+              originalCode={originalCode}
+              modifiedCode={extractImprovedCode(content)}
+              language="javascript"
+            />
+          </Box>
+        )}
       </MessageContent>
     </MessageContainer>
   );
@@ -154,17 +152,10 @@ const CopyIcon = () => (
   </svg>
 );
 
-// 再生成アイコン
-const RegenerateIcon = () => (
+// 差分比較アイコン
+const CompareIcon = () => (
   <svg viewBox="0 0 20 20" fill="currentColor">
-    <path d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" />
-  </svg>
-);
-
-// 改善案アイコン（電球アイコン）
-const ImprovementIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor">
-    <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z" />
+    <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z" />
   </svg>
 );
 
@@ -362,11 +353,20 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   },
 }));
 
-const ActionButtonRow = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(1),
+const DiffButton = styled(IconButton)(({ theme }) => ({
+  marginLeft: 'auto',
+  color: theme.palette.grey[600],
+  padding: theme.spacing(0.5),
+
+  '&:hover': {
+    backgroundColor: theme.palette.grey[100],
+    color: theme.palette.primary.main,
+  },
+
+  '& svg': {
+    width: '18px',
+    height: '18px',
+  },
 }));
 
 const MessageMeta = styled(Box)(({ theme }) => ({

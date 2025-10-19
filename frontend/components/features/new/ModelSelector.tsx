@@ -43,7 +43,6 @@ const ModelSelector = ({
 
   return (
     <CustomSelect
-      label="モデル"
       value={selectedModel}
       options={options}
       onChange={(newValue) => onModelChange(newValue as ModelName)}

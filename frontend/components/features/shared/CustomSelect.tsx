@@ -154,7 +154,7 @@ const SelectDropdown = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen',
 })<{ isOpen?: boolean }>(({ theme, isOpen }) => ({
   position: 'absolute',
-  top: 'calc(100% + 4px)',
+  bottom: 'calc(100% + 4px)', // ドロップダウンを上に表示
   left: 0,
   right: 0,
   backgroundColor: 'white',
@@ -168,7 +168,7 @@ const SelectDropdown = styled(Box, {
   zIndex: 1000,
   opacity: isOpen ? 1 : 0,
   visibility: isOpen ? 'visible' : 'hidden',
-  transform: isOpen ? 'translateY(0)' : 'translateY(-8px)',
+  transform: isOpen ? 'translateY(0)' : 'translateY(8px)', // 上方向のアニメーション
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
 }));
 

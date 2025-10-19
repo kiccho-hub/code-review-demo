@@ -103,13 +103,9 @@ const InputContainer = styled(Box)({
 
 const SelectorsRow = styled(Box)(({ theme }) => ({
   display: 'flex',
+  flexDirection: 'row', // デスクトップもモバイルも常に横並び
   alignItems: 'flex-start',
   gap: theme.spacing(2),
-
-  [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    gap: theme.spacing(2),
-  },
 }));
 
 const SelectorWrapper = styled(Box)(({ theme }) => ({

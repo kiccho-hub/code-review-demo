@@ -25,7 +25,6 @@ export const ReviewStyleSelector = ({
 
   return (
     <CustomSelect
-      label="レビュースタイル"
       value={value}
       options={options}
       onChange={(newValue) => onChange(newValue as 'review' | 'explain')}

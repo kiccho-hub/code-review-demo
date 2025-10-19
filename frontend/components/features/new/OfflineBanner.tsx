@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
+import { Box, styled, alpha } from '@mui/material';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 
 /**
@@ -29,11 +29,16 @@ export const OfflineBanner = () => {
 
 // バナー全体のコンテナ
 const BannerContainer = styled(Box)(({ theme }) => ({
-  backgroundColor: theme.palette.warning.light,
+  backgroundColor: alpha(theme.palette.warning.light, 0.9),
   border: `1px solid ${theme.palette.warning.main}`,
   borderRadius: theme.shape.borderRadius * 2,
-  padding: theme.spacing(2),
+  padding: theme.spacing(2), // Desktop: 16px
   marginBottom: theme.spacing(2),
+
+  // モバイル: 8px パディング
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(1),
+  },
 }));
 
 // ヘッダー部分（アイコン + タイトル）

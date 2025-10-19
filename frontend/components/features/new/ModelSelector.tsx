@@ -24,21 +24,29 @@ const modelOptions: ModelOption[] = [
 interface ModelSelectorProps {
   isAuthenticated: boolean;
   hasApiKey?: boolean;
+  isOnline?: boolean;
+  selectedModel: ModelName;
+  onModelChange: (model: ModelName) => void;
 }
 
 // ModelSelectorコンポーネント
 const ModelSelector = ({
   isAuthenticated,
   hasApiKey = false,
+  isOnline = true,
+  selectedModel: selectedModelValue,
+  onModelChange,
 }: ModelSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<ModelOption>(
-    modelOptions[0]
-  );
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // GPT-4oの利用可否判定
-  const canSelectGPT4o = isAuthenticated && hasApiKey;
+  // 選択中のモデルオプションを取得
+  const selectedModel =
+    modelOptions.find((option) => option.value === selectedModelValue) ||
+    modelOptions[0];
+
+  // GPT-4oの利用可否判定（オフライン時は利用不可）
+  const canSelectGPT4o = isAuthenticated && hasApiKey && isOnline;
 
   // 外側クリックで閉じる処理
   useEffect(() => {
@@ -75,7 +83,7 @@ const ModelSelector = ({
     // GPT-4oが無効な場合は選択不可
     if (option.value === MODEL_NAMES.GPT4O && !canSelectGPT4o) return;
 
-    setSelectedModel(option);
+    onModelChange(option.value);
     setIsOpen(false);
   };
 

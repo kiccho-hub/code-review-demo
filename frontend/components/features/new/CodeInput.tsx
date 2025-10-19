@@ -40,6 +40,13 @@ const CodeInput = ({
     const textarea = textareaRef.current;
     if (!textarea) return;
 
+    // 空の場合はminHeightに戻す（デスクトップ: 48px、モバイル: 40px）
+    if (!value) {
+      textarea.style.height = 'auto';
+      return;
+    }
+
+    // 内容がある場合は自動リサイズ
     textarea.style.height = 'auto';
     const newHeight = Math.min(textarea.scrollHeight, 200);
     textarea.style.height = `${newHeight}px`;
@@ -204,8 +211,8 @@ const SendButton = styled('button', {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: '48px',
-  height: '48px',
+  width: '52px',
+  height: '52px',
   flexShrink: 0,
 
   '&:hover:not(:disabled)': {
@@ -227,8 +234,8 @@ const SendButton = styled('button', {
 
   // モバイル対応
   [theme.breakpoints.down('sm')]: {
-    width: '40px', // モバイルでボタンサイズを小さく
-    height: '40px',
+    width: '44px',
+    height: '44px',
     borderRadius: '12px',
 
     '& svg': {

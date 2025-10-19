@@ -19,19 +19,12 @@
  */
 'use client';
 
-import {
-  Box,
-  Typography,
-  styled,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useEffect, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
-  DiffViewer,
   EmptyState,
   InputArea,
   OfflineBanner,
@@ -285,29 +278,6 @@ function calculateTotal(items) {
               />
             )}
           </ChatArea>
-
-          {/* ========== DiffViewer テスト表示（確認後削除） ========== */}
-          <Box sx={{ padding: 3, backgroundColor: '#f5f5f5' }}>
-            <Typography variant="h6" sx={{ marginBottom: 2 }}>
-              DiffViewer 動作確認
-            </Typography>
-
-            <DiffViewer
-              originalCode={`function calculateTotal(items) {
-  let total = 0;
-  for (let i = 0; i < items.length; i++) {
-    total += items[i].price;
-  }
-  return total;
-}`}
-              modifiedCode={`function calculateTotal(items) {
-  // リファクタリング: reduceを使用
-  return items.reduce((sum, item) => sum + item.price, 0);
-}`}
-              language="javascript"
-            />
-          </Box>
-          {/* ========== テスト表示ここまで ========== */}
 
           {/* 入力エリア（常に表示） */}
           <InputArea

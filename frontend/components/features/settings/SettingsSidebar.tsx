@@ -122,7 +122,7 @@ export const SettingsSidebar = () => {
           variant="outlined"
           color="primary"
           startIcon={<LogoutIcon />}
-          onClick={() => signOut({ callbackUrl: ROUTES.LOGIN })}
+          onClick={() => signOut({ callbackUrl: ROUTES.NEW })}
         >
           ログアウト
         </Button>

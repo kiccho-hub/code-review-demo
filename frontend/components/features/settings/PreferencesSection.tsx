@@ -126,10 +126,9 @@ const SectionHeader = styled(Box)(({ theme }) => ({
 }));
 
 const HelpText = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[500],
   marginTop: theme.spacing(2),
-  lineHeight: 1.625,
   [theme.breakpoints.down('sm')]: {
     marginTop: theme.spacing(1), // モバイル: 16px → 8px
   },
@@ -149,15 +148,13 @@ const ButtonGroup = styled(Box)(({ theme }) => ({
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '1.5rem',
-  fontWeight: 700,
+  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
   marginBottom: theme.spacing(2),
 })) as typeof Typography;
 
 const SectionDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const FieldWrapper = styled(Box)(({ theme }) => ({

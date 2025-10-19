@@ -250,15 +250,13 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '1.5rem',
-  fontWeight: 700,
+  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
   marginBottom: theme.spacing(2),
 })) as typeof Typography;
 
 const SectionDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const SecurityAlertWrapper = styled(Box)(({ theme }) => ({
@@ -269,20 +267,19 @@ const SecurityAlertWrapper = styled(Box)(({ theme }) => ({
 }));
 
 const EmptyStateIcon = styled(Box)(({ theme }) => ({
-  fontSize: '48px',
+  ...theme.typography.h1, // theme.typographyを使用（48px）
   marginBottom: theme.spacing(3),
   opacity: 0.5,
 }));
 
 const EmptyStateTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
+  ...theme.typography.h6, // theme.typographyを使用（16px、fontWeight: 600）
   marginBottom: theme.spacing(1),
 })) as typeof Typography;
 
 const EmptyStateDescription = styled(Typography)(({ theme }) => ({
-  fontSize: '0.875rem',
+  ...theme.typography.body2, // theme.typographyを使用（14px）
   color: theme.palette.grey[600],
-  lineHeight: 1.625,
 })) as typeof Typography;
 
 const RegisteredKeyWrapper = styled(Box)(({ theme }) => ({
@@ -313,8 +310,8 @@ const StyledChip = styled(Chip)(({ theme, color }) => {
   };
 
   return {
+    ...theme.typography.caption, // theme.typographyを使用（12px）
     fontWeight: 500,
-    fontSize: '0.75rem',
     ...(color && colorMap[color as keyof typeof colorMap]),
   };
 });

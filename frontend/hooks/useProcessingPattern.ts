@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { MODEL_NAMES, type ModelName } from '@/lib/constants';
 import { useNetworkState } from './useNetworkState';
 
 /**
@@ -38,12 +39,12 @@ export interface ProcessingPatternResult {
  * Pattern 6: ログイン × オフライン × GPT-4o（利用不可）
  *
  * @param {boolean} hasApiKey - APIキーが登録されているか
- * @param {'tinyswallow' | 'gpt-4o'} selectedModel - 選択中のモデル
+ * @param {ModelName} selectedModel - 選択中のモデル
  * @returns {ProcessingPatternResult} 処理パターンと利用可能機能
  */
 export const useProcessingPattern = (
   hasApiKey: boolean,
-  selectedModel: 'tinyswallow' | 'gpt-4o'
+  selectedModel: ModelName
 ): ProcessingPatternResult => {
   const { data: session, status } = useSession();
   const isOnline = useNetworkState();
@@ -76,7 +77,7 @@ export const useProcessingPattern = (
     }
 
     // Pattern 3: ログイン × オンライン × TinySwallow
-    if (isAuthenticated && isOnline && selectedModel === 'tinyswallow') {
+    if (isAuthenticated && isOnline && selectedModel === MODEL_NAMES.TINYSWALLOW) {
       return {
         pattern: 3,
         canUseTinySwallow: true,
@@ -90,7 +91,7 @@ export const useProcessingPattern = (
     if (
       isAuthenticated &&
       isOnline &&
-      selectedModel === 'gpt-4o' &&
+      selectedModel === MODEL_NAMES.GPT4O &&
       hasApiKey
     ) {
       return {

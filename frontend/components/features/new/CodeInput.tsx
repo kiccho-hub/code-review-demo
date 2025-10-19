@@ -94,7 +94,7 @@ const CodeInput = ({
           onKeyDown={handleKeyDown}
           onCompositionStart={handleCompositionStart}
           onCompositionEnd={handleCompositionEnd}
-          placeholder="コードと質問を入力... (Shift+Enterで改行、Enterで送信)"
+          placeholder="コードと質問を入力..."
           rows={1}
           disabled={isGenerating}
         />

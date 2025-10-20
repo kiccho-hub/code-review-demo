@@ -14,7 +14,7 @@ interface ProfileSectionProps {
 }
 
 const ProfileSection = ({ user }: ProfileSectionProps) => {
-  const getInitials = (name?: string | null): string => {
+  const _getInitials = (name?: string | null): string => {
     if (!name) return '?';
     const parts = name.split(' ');
     if (parts.length >= 2) {
@@ -87,7 +87,7 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   },
 }));
 
-const ProfileImageSection = styled(Box)(({ theme }) => ({
+const _ProfileImageSection = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'flex-start',
   gap: theme.spacing(3),
@@ -99,7 +99,7 @@ const ProfileImageSection = styled(Box)(({ theme }) => ({
   },
 }));
 
-const ProfileAvatar = styled(Avatar)(({ theme }) => ({
+const _ProfileAvatar = styled(Avatar)(({ theme }) => ({
   width: 56,
   height: 56,
   borderRadius: 8,

@@ -27,8 +27,8 @@ import {
   ChatMessages,
   EmptyState,
   InputArea,
-  OfflineBanner,
   type Message,
+  OfflineBanner,
 } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
@@ -130,7 +130,7 @@ const CodeReviewClient = ({
   const { showToast } = useToast();
 
   // 処理パターンを判定
-  const processingPattern = useProcessingPattern(hasApiKey, selectedModel);
+  const _processingPattern = useProcessingPattern(hasApiKey, selectedModel);
 
   // 認証状態の判定
   const isAuthenticated = !!session;

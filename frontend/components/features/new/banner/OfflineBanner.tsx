@@ -1,7 +1,7 @@
 'use client';
 
-import { Box, styled, alpha } from '@mui/material';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
+import { alpha, Box, styled } from '@mui/material';
 
 /**
  * オフライン状態を通知するバナーコンポーネント

@@ -16,7 +16,7 @@
 
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
-import { SnackbarProvider, type SnackbarProviderProps } from 'notistack';
+import { SnackbarProvider } from 'notistack';
 import React from 'react';
 
 /**

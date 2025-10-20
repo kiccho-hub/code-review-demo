@@ -133,20 +133,17 @@ const Sidebar = ({
         )}
 
         {/* 履歴セクションを非表示にする場合はスキップ */}
-        {!hideHistory && (
-          <>
-            {isAuthenticated ? (
-              // ログインユーザー: 履歴表示
-              <HistoryHeaderRow>
-                <HistoryTitle>履歴</HistoryTitle>
-                <ViewAllLink href={ROUTES.HISTORY}>すべて見る →</ViewAllLink>
-              </HistoryHeaderRow>
-            ) : (
-              // ゲストユーザー: メッセージ表示
-              <GuestMessage>ログインすると履歴を保存できます</GuestMessage>
-            )}
-          </>
-        )}
+        {!hideHistory &&
+          (isAuthenticated ? (
+            // ログインユーザー: 履歴表示
+            <HistoryHeaderRow>
+              <HistoryTitle>履歴</HistoryTitle>
+              <ViewAllLink href={ROUTES.HISTORY}>すべて見る →</ViewAllLink>
+            </HistoryHeaderRow>
+          ) : (
+            // ゲストユーザー: メッセージ表示
+            <GuestMessage>ログインすると履歴を保存できます</GuestMessage>
+          ))}
       </SidebarHeader>
 
       {/* サイドバーコンテンツ */}

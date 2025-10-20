@@ -2,8 +2,8 @@
 
 import { styled } from '@mui/material';
 import Link from 'next/link';
-import { ROUTES } from '@/lib/constants';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
+import { ROUTES } from '@/lib/constants';
 
 interface HistoryItemProps {
   session: ChatSessionResponse;

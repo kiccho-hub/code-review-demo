@@ -20,7 +20,7 @@ import {
   styled,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { deleteApiKey, getApiKeyStatus } from '@/lib/api/apiKeys';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
 import ApiKeyForm from './ApiKeyForm';

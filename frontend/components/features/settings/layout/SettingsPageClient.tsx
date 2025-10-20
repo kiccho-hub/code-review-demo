@@ -6,7 +6,6 @@
  */
 
 import dynamic from 'next/dynamic';
-import { ComponentType } from 'react';
 
 // SettingsLayoutを動的インポート（SSR有効・Client Component境界を明確化）
 const SettingsLayout = dynamic<SettingsLayoutProps>(

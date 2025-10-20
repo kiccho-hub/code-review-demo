@@ -81,7 +81,7 @@ test.describe('History Detail Page - Authentication Guard @smoke', () => {
     await page.waitForLoadState('networkidle');
 
     // Should show 404 or "Review not found" message
-    const notFound = page.locator(
+    const _notFound = page.locator(
       'text=/404|Not Found|見つかりません|レビューが見つかりません/i'
     );
 
@@ -131,15 +131,15 @@ test.describe('History Detail - UI and Layout @smoke', () => {
      * - Sidebar（履歴一覧）
      */
     // Check for main UI components from /new page
-    const codeEditor = page.locator(
+    const _codeEditor = page.locator(
       '[data-testid="code-editor"], .monaco-editor, textarea[name="code"]'
     );
 
-    const reviewResult = page.locator(
+    const _reviewResult = page.locator(
       '[data-testid="review-result"], .review-result'
     );
 
-    const sidebar = page.locator('[data-testid="sidebar"], .sidebar');
+    const _sidebar = page.locator('[data-testid="sidebar"], .sidebar');
 
     // UI components should match /new page structure
     // Note: Visibility depends on authentication and data availability
@@ -203,13 +203,13 @@ test.describe('History Detail - UI and Layout @smoke', () => {
       await expect(metadata).toBeVisible();
 
       // Check for metadata fields
-      const hasDate =
+      const _hasDate =
         (await page.locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/').count()) > 0;
-      const hasLanguage =
+      const _hasLanguage =
         (await page
           .locator('text=/JavaScript|Python|TypeScript|Java/i')
           .count()) > 0;
-      const hasModel =
+      const _hasModel =
         (await page.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
       // Metadata should be present
@@ -288,7 +288,7 @@ test.describe('History Detail - Code Display @smoke', () => {
 
       // Monaco editor should have syntax highlighting
       const syntaxElements = page.locator('.mtk1, .mtk6, .mtk22');
-      const hasHighlighting = (await syntaxElements.count()) > 0;
+      const _hasHighlighting = (await syntaxElements.count()) > 0;
 
       // Syntax highlighting should be present
       // expect(hasHighlighting).toBe(true); // Uncomment when implemented
@@ -346,7 +346,7 @@ test.describe('History Detail - Review Result Display @smoke', () => {
       // Review result should contain content
       const resultText = await reviewResult.textContent();
       expect(resultText).toBeTruthy();
-      expect(resultText!.length).toBeGreaterThan(10);
+      expect(resultText?.length).toBeGreaterThan(10);
     }
   });
 
@@ -395,7 +395,7 @@ test.describe('History Detail - Review Result Display @smoke', () => {
         (await reviewResult.locator('strong, em, b, i').count()) > 0;
 
       // At least some Markdown formatting should be present
-      const hasMarkdownFormatting =
+      const _hasMarkdownFormatting =
         hasHeadings || hasLists || hasCodeBlocks || hasEmphasis;
 
       // Note: Actual Markdown content depends on review data
@@ -418,7 +418,7 @@ test.describe('History Detail - Review Result Display @smoke', () => {
 
       // Code block should have syntax highlighting classes
       const className = await firstCodeBlock.getAttribute('class');
-      const hasHighlightClass =
+      const _hasHighlightClass =
         className?.includes('language-') || className?.includes('hljs');
 
       // Syntax highlighting should be applied
@@ -499,7 +499,7 @@ test.describe('History Detail - Actions @smoke', () => {
       await expect(deleteButton).toBeVisible();
 
       // Button should have warning/danger styling
-      const buttonColor = await deleteButton.evaluate((el) => {
+      const _buttonColor = await deleteButton.evaluate((el) => {
         return window.getComputedStyle(el).color;
       });
 
@@ -703,7 +703,7 @@ test.describe('History Detail - Navigation @smoke', () => {
 
     if ((await previousButton.count()) > 0) {
       // Previous button should be disabled at first review
-      const isDisabled = await previousButton.isDisabled();
+      const _isDisabled = await previousButton.isDisabled();
 
       // Note: Boundary detection depends on implementation
     }
@@ -823,7 +823,7 @@ test.describe('Responsive Design - History Detail @smoke', () => {
     const mainContent = page.locator('[data-testid="main-content"], main');
 
     if ((await mainContent.count()) > 0) {
-      const flexDirection = await mainContent.evaluate((el) => {
+      const _flexDirection = await mainContent.evaluate((el) => {
         return window.getComputedStyle(el).flexDirection;
       });
 

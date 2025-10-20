@@ -1,12 +1,11 @@
-import { getServerSession } from 'next-auth';
 import { notFound, redirect } from 'next/navigation';
-import { Alert } from '@mui/material';
-import { authOptions } from '@/lib/auth';
-import { ROUTES } from '@/lib/constants';
+import { getServerSession } from 'next-auth';
+import type { Message } from '@/components/features/new';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import { getSessionWithMessagesServer } from '@/lib/api/server';
 import { getUser } from '@/lib/api/users';
-import CodeReviewClient from '@/components/features/review/CodeReviewClient';
-import type { Message } from '@/components/features/new';
+import { authOptions } from '@/lib/auth';
+import { ROUTES } from '@/lib/constants';
 
 // ============================================================
 // モックデータ（UIデバッグ用）
@@ -466,7 +465,7 @@ const HistoryDetailPage = async ({
   const { id: sessionId } = await params;
 
   let reviewSession: any;
-  let useMockData = false;
+  let _useMockData = false;
 
   // ============================================================
   // フォールバック戦略: 実際のAPI → モックデータ
@@ -492,7 +491,7 @@ const HistoryDetailPage = async ({
       '[MOCK MODE] API call failed, using mock data for UI verification',
       error
     );
-    useMockData = true;
+    _useMockData = true;
 
     const mockSession = MOCK_SESSIONS.find((s) => s.id === sessionId);
 

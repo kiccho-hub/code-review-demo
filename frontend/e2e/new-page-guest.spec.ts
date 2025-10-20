@@ -380,7 +380,7 @@ test.describe('/new Page - Guest State Storage and Persistence @smoke', () => {
     });
 
     // ゲストセッション用のキーが存在することを確認
-    const hasGuestSession = sessionStorageKeys.some(
+    const _hasGuestSession = sessionStorageKeys.some(
       (key) => key.includes('guest') || key.includes('session')
     );
 

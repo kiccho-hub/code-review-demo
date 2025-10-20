@@ -59,7 +59,7 @@ const CodeInput = ({
     const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
 
     // 高さが変わらない場合は元に戻す（ちらつき防止）
-    if (parseInt(previousHeight) === newHeight) {
+    if (parseInt(previousHeight, 10) === newHeight) {
       textarea.style.height = previousHeight;
     } else {
       textarea.style.height = `${newHeight}px`;

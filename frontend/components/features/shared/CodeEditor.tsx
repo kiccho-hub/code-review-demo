@@ -43,7 +43,7 @@ const CodeEditor = ({
 
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,
-    monaco: Monaco
+    _monaco: Monaco
   ) => {
     editorRef.current = editor;
 

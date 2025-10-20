@@ -9,8 +9,8 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
-import { settingsTheme } from '@/lib/theme/settingsTheme';
 import { ToastProvider } from '@/contexts/ToastContext';
+import { settingsTheme } from '@/lib/theme/settingsTheme';
 
 /**
  * アプリケーション全体のProvidersコンポーネント

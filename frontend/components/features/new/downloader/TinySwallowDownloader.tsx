@@ -6,13 +6,13 @@ import {
   Card,
   CardContent,
   LinearProgress,
-  Typography,
   styled,
+  Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import {
-  type ProgressReport,
   getTinySwallowService,
+  type ProgressReport,
 } from '@/lib/services/tinyswallow';
 
 interface TinySwallowDownloaderProps {

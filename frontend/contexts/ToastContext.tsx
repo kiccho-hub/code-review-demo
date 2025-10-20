@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useState, type ReactNode } from 'react';
+import { createContext, type ReactNode, useState } from 'react';
 import Toast, { type ToastSeverity } from '@/components/ui/Toast';
 
 interface ToastContextValue {

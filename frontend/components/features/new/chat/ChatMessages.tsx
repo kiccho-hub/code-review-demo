@@ -33,7 +33,7 @@ const ChatMessages = ({
 }: ChatMessagesProps) => {
   return (
     <>
-      {messages.map((message, index) =>
+      {messages.map((message, _index) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatarRow>

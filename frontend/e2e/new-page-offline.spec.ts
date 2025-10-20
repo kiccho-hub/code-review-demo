@@ -122,7 +122,7 @@ test.describe('New Page - Offline State (Guest User) @smoke', () => {
     );
 
     // Info message may be combined with offline banner
-    const hasInfoMessage = (await infoMessage.count()) > 0;
+    const _hasInfoMessage = (await infoMessage.count()) > 0;
 
     // Info message is expected when offline feature is implemented
     // expect(hasInfoMessage).toBe(true); // Uncomment when implemented
@@ -252,7 +252,7 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
         await page.waitForTimeout(2000);
 
         // Check IndexedDB for saved review
-        const indexedDBData = await page.evaluate(async () => {
+        const _indexedDBData = await page.evaluate(async () => {
           return new Promise((resolve, reject) => {
             const request = indexedDB.open('code-review-app', 1);
 
@@ -312,7 +312,7 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
         const historyItems = historyList.locator(
           '.history-item, [role="listitem"]'
         );
-        const itemCount = await historyItems.count();
+        const _itemCount = await historyItems.count();
 
         // Cached history may exist from previous online sessions
         // Items are read-only in offline mode
@@ -344,7 +344,7 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
         await page.waitForTimeout(2000);
 
         // Check for sync pending indicator
-        const syncPending = page.locator(
+        const _syncPending = page.locator(
           '[data-testid="sync-pending"], text=/同期待ち|Pending sync/i'
         );
 
@@ -377,7 +377,7 @@ test.describe('Network Status Detection @smoke', () => {
     let offlineBanner = page.locator(
       '[data-testid="offline-banner"], text=/オフライン|Offline/i'
     );
-    const initialBannerCount = await offlineBanner.count();
+    const _initialBannerCount = await offlineBanner.count();
 
     // Go offline
     await context.setOffline(true);
@@ -502,7 +502,7 @@ test.describe('Offline UX and Messaging @smoke', () => {
 
     if ((await offlineBanner.count()) > 0) {
       // Check background color is warning-like (yellow/orange tones)
-      const backgroundColor = await offlineBanner.evaluate((el) => {
+      const _backgroundColor = await offlineBanner.evaluate((el) => {
         return window.getComputedStyle(el).backgroundColor;
       });
 
@@ -556,7 +556,7 @@ test.describe('Offline UX and Messaging @smoke', () => {
         await page.waitForTimeout(500);
 
         // Check for tooltip explaining offline limitation
-        const tooltip = page.locator(
+        const _tooltip = page.locator(
           '[role="tooltip"], text=/オンライン.*必要|Requires.*online/i'
         );
 
@@ -579,7 +579,7 @@ test.describe('Offline UX and Messaging @smoke', () => {
     await page.waitForLoadState('networkidle');
 
     // Check for retry button on failed load
-    const retryButton = page.locator(
+    const _retryButton = page.locator(
       '[data-testid="retry-button"], button:has-text("再試行"), button:has-text("Retry")'
     );
 
@@ -637,7 +637,7 @@ test.describe('Offline Performance @smoke', () => {
 
     await context.setOffline(true);
 
-    const startTime = Date.now();
+    const _startTime = Date.now();
 
     // Perform IndexedDB read operation (e.g., load cached history)
     const indexedDBReadTime = await page.evaluate(async () => {
@@ -720,7 +720,7 @@ test.describe('Offline Recovery @smoke', () => {
     await page.waitForTimeout(3000); // Wait for auto-sync
 
     // Check if sync completed (sync pending indicator should disappear)
-    const syncPending = page.locator(
+    const _syncPending = page.locator(
       '[data-testid="sync-pending"], text=/同期待ち|Pending sync/i'
     );
 
@@ -768,7 +768,7 @@ test.describe('Offline Recovery @smoke', () => {
     await context.setOffline(false);
 
     // Check for sync progress indicator
-    const syncProgress = page.locator(
+    const _syncProgress = page.locator(
       '[data-testid="sync-progress"], [role="progressbar"], text=/同期中|Syncing/i'
     );
 
@@ -815,7 +815,7 @@ test.describe('Offline Recovery @smoke', () => {
     await page.waitForLoadState('networkidle');
 
     // Check IndexedDB still contains the data
-    const indexedDBData = await page.evaluate(async () => {
+    const _indexedDBData = await page.evaluate(async () => {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open('code-review-app', 1);
 

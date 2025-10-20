@@ -24,8 +24,6 @@ export interface ChatMessage {
 export interface GenerateOptions {
   temperature?: number;
   top_p?: number;
-  repetition_penalty?: number;
-  frequency_penalty?: number;
 }
 
 /**
@@ -163,8 +161,6 @@ export class TinySwallowService {
         })),
         temperature: options.temperature ?? 0.7,
         top_p: options.top_p ?? 0.95,
-        repetition_penalty: options.repetition_penalty ?? 1.2,
-        frequency_penalty: options.frequency_penalty ?? 0.5,
         logit_bias: { '14444': -100 }, // TinySwallow-ChatUIと同じ設定
       });
 

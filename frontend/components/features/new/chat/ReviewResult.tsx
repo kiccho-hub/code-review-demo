@@ -1,8 +1,7 @@
 'use client';
 
 import { Box, IconButton, styled } from '@mui/material';
-import ReactMarkdown from 'react-markdown';
-import { Components } from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 
 // レビュー結果のProps
 interface ReviewResultProps {

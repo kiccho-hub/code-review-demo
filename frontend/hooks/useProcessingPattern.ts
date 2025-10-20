@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { useMemo } from 'react';
 import { MODEL_NAMES, type ModelName } from '@/lib/constants';
 import { useNetworkState } from './useNetworkState';
 

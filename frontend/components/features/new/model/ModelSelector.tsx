@@ -7,8 +7,8 @@
  */
 
 import { useMediaQuery, useTheme } from '@mui/material';
-import { AVAILABLE_MODELS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import { CustomSelect, type SelectOption } from '@/components/features/shared';
+import { MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 interface ModelSelectorProps {
   isAuthenticated: boolean;

@@ -2,8 +2,8 @@
 
 import { Box, styled } from '@mui/material';
 import type { ModelName } from '@/lib/constants';
-import { CodeInput } from './';
 import { ModelSelector, ReviewStyleSelector } from '../model';
+import { CodeInput } from './';
 
 // InputAreaのProps
 interface InputAreaProps {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Snackbar, Alert, type AlertColor } from '@mui/material';
+import { Alert, type AlertColor, Snackbar } from '@mui/material';
 import { LAYOUT_CONSTANTS } from '@/lib/constants';
 
 export type ToastSeverity = AlertColor;

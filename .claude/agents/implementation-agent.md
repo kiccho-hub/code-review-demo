@@ -500,18 +500,115 @@ Infrastructure configuration (if needed)
 - Backend: `uvicorn main:app --reload` for local startup
 - Perform basic functional verification
 
-### 6. Next Steps
+### 6. Server Verification and Runtime Testing (MANDATORY)
 
-After implementation completion, proceed with this flow:
+**After implementation, you MUST verify that the application runs without crashes or console errors:**
+
+#### Step 1: Check Server Status
+
+```bash
+# Check if servers are running
+lsof -ti :3000  # Frontend (Next.js)
+lsof -ti :8000  # Backend (FastAPI)
+lsof -ti :5432  # Database (PostgreSQL)
+```
+
+#### Step 2: Start Missing Servers
+
+**Frontend**:
+```bash
+# If port 3000 is not active
+cd /Users/yuki-mac/claude-code/code-review-demo/frontend
+npm run dev  # Start in background
+```
+
+**Backend**:
+```bash
+# If port 8000 is not active
+cd /Users/yuki-mac/claude-code/code-review-demo/backend
+source venv/bin/activate
+uvicorn app.main:app --reload  # Start in background
+```
+
+**Database**:
+```bash
+# If port 5432 is not active
+docker-compose up -d postgres
+```
+
+**IMPORTANT**: Track which servers YOU started so you can kill them later (except DB).
+
+#### Step 3: Playwright MCP Verification
+
+Use Playwright MCP tools to verify the implemented page/feature:
+
+```typescript
+// Navigate to the implemented page
+mcp__playwright__browser_navigate({ url: "http://localhost:3000/[your-page]" })
+
+// Take snapshot to check for crashes
+mcp__playwright__browser_snapshot()
+
+// Check console for errors
+mcp__playwright__browser_console_messages({ onlyErrors: true })
+
+// Test key interactions
+mcp__playwright__browser_click({ element: "[button-description]", ref: "[exact-ref]" })
+mcp__playwright__browser_type({ element: "[input-description]", ref: "[exact-ref]", text: "test" })
+```
+
+#### Step 4: Fix Any Crashes or Errors
+
+**If crashes or console errors are found**:
+1. Analyze the error messages
+2. Fix the implementation code
+3. Re-run Playwright verification
+4. Repeat until no crashes/errors exist
+
+#### Step 5: Server Cleanup
+
+**Kill ONLY servers that YOU started** (do NOT kill DB):
+
+```bash
+# Kill frontend if you started it
+lsof -ti :3000 | xargs kill -9
+
+# Kill backend if you started it
+lsof -ti :8000 | xargs kill -9
+
+# DO NOT kill database (port 5432)
+```
+
+### 7. Automated Quality Assurance Cycle
+
+After server verification and Playwright testing pass, proceed with this flow:
 
 ```
 Implementation Complete
   ↓
-spec-compliance-validator agent for specification compliance check
+Server Verification (Step 6)
+  - Check servers running
+  - Start if needed
+  - Track started servers
+  ↓
+Playwright Runtime Testing
+  - Navigate to page
+  - Check for crashes
+  - Check console errors
+  - Test key interactions
+  ↓
+Fix crashes/errors if found
+  (repeat until clean)
+  ↓
+Kill servers started by agent (except DB)
+  ↓
+spec-compliance-validator agent
+  - Specification compliance check
   ↓
 Check Passed
   ↓
-test-guardian agent for test execution
+test-guardian agent
+  - Test execution
   ↓
 All Tests Pass
   ↓

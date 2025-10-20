@@ -1,16 +1,33 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import TinySwallowDownloader from './TinySwallowDownloader';
+
+interface EmptyStateProps {
+  showDownloader?: boolean;
+  onDownloadComplete?: () => void;
+}
 
 // 空状態表示コンポーネント
-const EmptyState = () => {
+const EmptyState = ({
+  showDownloader = false,
+  onDownloadComplete,
+}: EmptyStateProps) => {
   return (
     <EmptyStateContainer>
-      <EmptyIcon>💬</EmptyIcon>
-      <EmptyTitle>コードレビューを始めましょう</EmptyTitle>
-      <EmptyDescription>
-        モデルとレビュースタイルを選択して、コードを入力してください。
-      </EmptyDescription>
+      {showDownloader ? (
+        <TinySwallowDownloader
+          onDownloadComplete={onDownloadComplete || (() => {})}
+        />
+      ) : (
+        <>
+          <EmptyIcon>💬</EmptyIcon>
+          <EmptyTitle>コードレビューを始めましょう</EmptyTitle>
+          <EmptyDescription>
+            モデルとレビュースタイルを選択して、コードを入力してください。
+          </EmptyDescription>
+        </>
+      )}
     </EmptyStateContainer>
   );
 };

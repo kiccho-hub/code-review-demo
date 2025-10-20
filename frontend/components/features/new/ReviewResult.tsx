@@ -91,7 +91,16 @@ const ReviewResult = ({
       {/* メッセージコンテンツ */}
       <MessageContent>
         <MessageBubble>
-          <ReactMarkdown components={components}>{content}</ReactMarkdown>
+          {content === '' ? (
+            <ThinkingContainer>
+              <ThinkingDot delay={0} />
+              <ThinkingDot delay={0.2} />
+              <ThinkingDot delay={0.4} />
+              <ThinkingText>回答を検討中</ThinkingText>
+            </ThinkingContainer>
+          ) : (
+            <ReactMarkdown components={components}>{content}</ReactMarkdown>
+          )}
         </MessageBubble>
       </MessageContent>
     </MessageContainer>
@@ -317,4 +326,42 @@ const MessageMeta = styled(Box)(({ theme }) => ({
   '& > span:first-of-type': {
     fontWeight: 600,
   },
+}));
+
+// 「回答を検討中」コンテナ
+const ThinkingContainer = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '8px 0',
+});
+
+// アニメーションするドット
+const ThinkingDot = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'delay',
+})<{ delay: number }>(({ theme, delay }) => ({
+  width: '8px',
+  height: '8px',
+  borderRadius: '50%',
+  backgroundColor: theme.palette.primary.main,
+  animation: 'pulse 1.4s ease-in-out infinite',
+  animationDelay: `${delay}s`,
+
+  '@keyframes pulse': {
+    '0%, 80%, 100%': {
+      opacity: 0.3,
+      transform: 'scale(0.8)',
+    },
+    '40%': {
+      opacity: 1,
+      transform: 'scale(1)',
+    },
+  },
+}));
+
+// 「回答を検討中」テキスト
+const ThinkingText = styled(Box)(({ theme }) => ({
+  ...theme.typography.body2,
+  color: theme.palette.text.secondary,
+  marginLeft: theme.spacing(0.5),
 }));

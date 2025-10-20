@@ -274,6 +274,279 @@ apps/backend/
 
 ## 🎨 フロントエンド開発
 
+### 重要な実装原則（必読）
+
+このプロジェクトのフロントエンド実装では、以下の原則を厳守してください：
+
+#### 1. SSRとServer Componentsを最大限活用
+
+**原則**: できる限りServer Componentsを使用し、必要な場合のみClient Componentsを使用する
+
+```typescript
+// ✅ 良い例: Server Componentでデータ取得
+// app/new/page.tsx
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import NewPageClient from './NewPageClient';
+
+export default async function NewPage() {
+  const session = await getServerSession(authOptions);
+  const user = session ? await getUser(session.user.id) : null;
+
+  return (
+    <NewPageClient
+      session={session}
+      hasApiKey={!!user?.openai_api_key_encrypted}
+    />
+  );
+}
+
+// ✅ 良い例: Client ComponentはインタラクションのみINFO
+// app/new/NewPageClient.tsx
+'use client';
+
+import { useState } from 'react';
+
+export default function NewPageClient({ session, hasApiKey }) {
+  const [messages, setMessages] = useState([]);
+  // クライアントサイドのインタラクション処理のみ
+  return (...)
+}
+```
+
+**Server/Client Component分離パターン**:
+- Server Component: データ取得、認証チェック、初期値設定
+- Client Component: ユーザーインタラクション、状態管理、イベントハンドリング
+
+#### 2. Styled Componentsを最大活用、SXは1プロパティまで
+
+**原則**: スタイリングはStyled Componentsを使用し、SXプロパティは単一プロパティの場合のみ許可
+
+```typescript
+// ✅ 良い例: Styled Componentsを使用
+const MessageCard = styled(Card)(({ theme }) => ({
+  maxWidth: '80%',
+  backgroundColor: theme.palette.background.paper,
+  borderRadius: '16px',
+  padding: theme.spacing(2),
+  wordBreak: 'break-word',
+}));
+
+// ✅ 許可: SXは1プロパティのみ
+<Box sx={{ mt: 2 }}>...</Box>
+
+// ❌ 悪い例: SXで複数プロパティ
+<Box sx={{ mt: 2, p: 3, borderRadius: '8px' }}>...</Box>
+// ↓ これをStyled Componentに変更:
+const StyledBox = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(2),
+  padding: theme.spacing(3),
+  borderRadius: '8px',
+}));
+```
+
+**理由**:
+- Styled Componentsは型安全性が高い
+- パフォーマンスが向上（CSS-in-JSの最適化）
+- コンポーネントの再利用性が向上
+- テーマ一貫性の維持が容易
+
+#### 3. Styled Componentsの命名規則とコメント
+
+**原則**: 説明的な名前を使用し、機能的な特記事項がある場合のみコメントを記載
+
+```typescript
+// ✅ 良い例: 説明的な名前、コメント不要
+const HeaderBox = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  padding: theme.spacing(2),
+}));
+
+const KeyIcon = styled('span')({
+  fontSize: '24px',
+  marginRight: '8px',
+});
+
+const LoadingBox = styled(Box)({
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: '200px',
+}));
+
+// ✅ 良い例: 機能的な特記事項があるためコメント付き
+const StickyHeader = styled(Box)({
+  position: 'sticky',  // ページスクロール時も固定表示
+  top: 0,
+  zIndex: 1000,  // 他要素より前面に表示
+  backgroundColor: 'white',
+});
+
+const IndependentScrollArea = styled(Box)({
+  overflowY: 'auto',  // 独立したスクロール領域
+  maxHeight: '500px',
+});
+
+// ❌ 悪い例: 自明な内容のコメント
+const Container = styled(Box)({
+  padding: '16px',  // パディング16px
+  margin: '8px',    // マージン8px
+});
+```
+
+**コメントが必要なケース**:
+- sticky position、z-index制御
+- 独立スクロール領域
+- 特殊なレイアウト制御
+- パフォーマンス最適化のための特殊実装
+
+#### 4. コンポーネントファイルの構成順序
+
+**原則**: 以下の順序でコードを配置する
+
+```typescript
+// 1. import文
+import { useState } from 'react';
+import { styled, Box } from '@mui/material';
+
+// 2. アイコンコンポーネント（SVG等）
+const GoogleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18">
+    {/* SVG content */}
+  </svg>
+);
+
+// 3. メインコンポーネント（export default）
+const LoginPage = () => {
+  const [email, setEmail] = useState('');
+
+  return (
+    <Container>
+      <GoogleIcon />
+      <StyledButton>ログイン</StyledButton>
+    </Container>
+  );
+};
+
+export default LoginPage;
+
+// 4. Styled Components（メインコンポーネントの後）
+const Container = styled(Box)({
+  padding: '24px',
+});
+
+const StyledButton = styled('button')({
+  backgroundColor: '#3B82F6',
+  color: 'white',
+  padding: '12px 24px',
+});
+```
+
+#### 5. Provider集約ルール
+
+**原則**: 全てのProviderは`app/providers.tsx`に集約し、アプリ全体に適用する
+
+```typescript
+// ✅ 正しい: app/providers.tsx
+'use client';
+
+import { SessionProvider } from 'next-auth/react';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { theme } from '@/styles/theme';
+
+export const Providers = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SessionProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        {children}
+      </ThemeProvider>
+    </SessionProvider>
+  );
+};
+
+// app/layout.tsx
+import { Providers } from './providers';
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="ja">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}
+```
+
+#### 6. 関数定義はアロー関数を使用
+
+**原則**: 全ての関数定義はアロー関数を使用する
+
+```typescript
+// ✅ 正しい
+const handleSubmit = async (data: FormData) => {
+  // 処理
+};
+
+const calculateTotal = (items: Item[]): number => {
+  return items.reduce((sum, item) => sum + item.price, 0);
+};
+
+// ❌ 間違い
+function handleSubmit(data: FormData) {
+  // 処理
+}
+
+function calculateTotal(items: Item[]): number {
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+#### 7. try-finallyパターンでクリーンアップを保証
+
+**原則**: 非同期処理やリソース管理では必ずtry-finallyを使用してクリーンアップを保証する
+
+```typescript
+// ✅ 良い例: ストリーミング処理のクリーンアップ
+const handleSendMessage = async (content: string) => {
+  setIsGenerating(true);
+
+  try {
+    for await (const chunk of service.generateStreaming(messages)) {
+      fullResponse += chunk;
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: fullResponse }
+            : msg
+        )
+      );
+    }
+  } finally {
+    // ストリーミング完了後、必ず生成中フラグをfalseにする
+    setIsGenerating(false);
+  }
+};
+
+// ✅ 良い例: API呼び出しのクリーンアップ
+const fetchData = async () => {
+  setLoading(true);
+
+  try {
+    const data = await api.fetch();
+    setData(data);
+  } catch (error) {
+    setError(error);
+  } finally {
+    // エラーの有無に関わらず、必ずローディングフラグをfalseにする
+    setLoading(false);
+  }
+};
+```
+
 ### Next.js 15実装
 
 ```javascript
@@ -295,11 +568,22 @@ export default function RootPage() {
 }
 
 // app/new/page.tsx - 新規レビューページ（Server Component）
-export default async function NewReviewPage() {
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import NewPageClient from './NewPageClient';
+
+export default async function NewPage() {
+  // Server Componentでデータ取得
+  const session = await getServerSession(authOptions);
+  const user = session ? await getUser(session.user.id) : null;
+
   return (
     <main>
       <Suspense fallback={<div>読み込み中...</div>}>
-        <CodeReviewClient />
+        <NewPageClient
+          session={session}
+          hasApiKey={!!user?.openai_api_key_encrypted}
+        />
       </Suspense>
     </main>
   );
@@ -307,13 +591,12 @@ export default async function NewReviewPage() {
 ```
 
 ```typescript
-// components/features/CodeReviewClient.tsx
+// components/features/new/NewPageClient.tsx
 'use client';
 
-export default function CodeReviewClient() {
+const NewPageClient = ({ session, hasApiKey }) => {
   const [code, setCode] = useState('');
-  const { user } = useAuth();
-  const maxLength = user ? 20000 : 1000;
+  const maxLength = session ? 20000 : 1000;
 
   const handleReview = async () => {
     if (!code || code.length > maxLength) {
@@ -328,12 +611,30 @@ export default function CodeReviewClient() {
   };
 
   return (
-    <div>
+    <Container>
       <CodeEditor value={code} onChange={setCode} maxLength={maxLength} />
-      <button onClick={handleReview}>レビュー実行</button>
-    </div>
+      <ReviewButton onClick={handleReview}>レビュー実行</ReviewButton>
+    </Container>
   );
-}
+};
+
+export default NewPageClient;
+
+// Styled Components
+const Container = styled('div')({
+  padding: '24px',
+  maxWidth: '1200px',
+  margin: '0 auto',
+});
+
+const ReviewButton = styled('button')({
+  backgroundColor: '#3B82F6',
+  color: 'white',
+  padding: '12px 24px',
+  borderRadius: '8px',
+  border: 'none',
+  cursor: 'pointer',
+});
 ```
 
 ### Material-UI v7 + Emotion

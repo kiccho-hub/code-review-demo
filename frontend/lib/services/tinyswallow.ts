@@ -1,0 +1,216 @@
+import * as webllm from '@mlc-ai/web-llm';
+
+// ダウンロード状態の型定義
+export type DownloadStatus =
+  | 'idle' // 未ダウンロード
+  | 'downloading' // ダウンロード中
+  | 'completed' // ダウンロード完了
+  | 'error'; // エラー
+
+// プログレスレポートの型定義
+export interface ProgressReport {
+  progress: number; // 0-1の進捗率
+  text: string; // 進捗メッセージ
+  timeElapsed: number; // 経過時間（ミリ秒）
+}
+
+// チャットメッセージの型定義
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+// レビュー生成オプション
+export interface GenerateOptions {
+  temperature?: number;
+  top_p?: number;
+  repetition_penalty?: number;
+  frequency_penalty?: number;
+}
+
+/**
+ * TinySwallow-1.5BモデルをWebLLM経由でブラウザ内実行するサービス
+ */
+export class TinySwallowService {
+  private engine: webllm.MLCEngine | null = null;
+  private downloadStatus: DownloadStatus = 'idle';
+  private downloadProgress: number = 0;
+  private progressCallback?: (report: ProgressReport) => void;
+  private abortController: AbortController | null = null;
+
+  // モデル設定（TinySwallow-ChatUIと同じ設定）
+  private readonly appConfig: webllm.AppConfig = {
+    model_list: [
+      {
+        model:
+          'https://huggingface.co/SakanaAI/TinySwallow-1.5B-Instruct-q4f32_1-MLC',
+        model_id: 'TinySwallow-1.5B',
+        model_lib:
+          webllm.modelLibURLPrefix +
+          webllm.modelVersion +
+          '/Qwen2-1.5B-Instruct-q4f32_1-ctx4k_cs1k-webgpu.wasm',
+      },
+    ],
+  };
+
+  /**
+   * モデルがダウンロード済みかチェック
+   */
+  async isModelDownloaded(): Promise<boolean> {
+    try {
+      // IndexedDBに保存されているか確認
+      // WebLLMはIndexedDBに自動保存するため、エンジン初期化で確認
+      return this.downloadStatus === 'completed' || this.engine !== null;
+    } catch (error) {
+      console.error('Error checking model download status:', error);
+      return false;
+    }
+  }
+
+  /**
+   * ダウンロード状態を取得
+   */
+  getDownloadStatus(): DownloadStatus {
+    return this.downloadStatus;
+  }
+
+  /**
+   * ダウンロード進捗を取得（0-100）
+   */
+  getDownloadProgress(): number {
+    return this.downloadProgress * 100;
+  }
+
+  /**
+   * モデルをダウンロードしてエンジンを初期化
+   */
+  async downloadModel(
+    onProgress: (report: ProgressReport) => void
+  ): Promise<void> {
+    if (this.downloadStatus === 'downloading') {
+      throw new Error('モデルのダウンロードが既に進行中です');
+    }
+
+    if (this.downloadStatus === 'completed' && this.engine !== null) {
+      throw new Error('モデルは既にダウンロード済みです');
+    }
+
+    try {
+      this.downloadStatus = 'downloading';
+      this.downloadProgress = 0;
+      this.progressCallback = onProgress;
+      this.abortController = new AbortController();
+
+      // WebLLMエンジンを初期化（ダウンロードも自動実行）
+      this.engine = await webllm.CreateMLCEngine('TinySwallow-1.5B', {
+        appConfig: this.appConfig,
+        initProgressCallback: (report) => {
+          this.downloadProgress = report.progress;
+          if (this.progressCallback) {
+            this.progressCallback({
+              progress: report.progress,
+              text: report.text,
+              timeElapsed: report.timeElapsed,
+            });
+          }
+        },
+      });
+
+      this.downloadStatus = 'completed';
+      this.downloadProgress = 1.0;
+      console.log('TinySwallow model downloaded successfully!');
+    } catch (error) {
+      this.downloadStatus = 'error';
+      this.engine = null;
+      console.error('Error downloading TinySwallow model:', error);
+      throw error;
+    } finally {
+      this.abortController = null;
+    }
+  }
+
+  /**
+   * ダウンロードをキャンセル
+   */
+  cancelDownload(): void {
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+    this.downloadStatus = 'idle';
+    this.downloadProgress = 0;
+  }
+
+  /**
+   * コードレビューをストリーミング生成
+   */
+  async *generateStreaming(
+    messages: ChatMessage[],
+    options: GenerateOptions = {}
+  ): AsyncGenerator<string, void, unknown> {
+    if (!this.engine) {
+      throw new Error(
+        'エンジンが初期化されていません。先にモデルをダウンロードしてください。'
+      );
+    }
+
+    try {
+      const completion = await this.engine.chat.completions.create({
+        stream: true,
+        messages: messages.map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        })),
+        temperature: options.temperature ?? 0.7,
+        top_p: options.top_p ?? 0.95,
+        repetition_penalty: options.repetition_penalty ?? 1.2,
+        frequency_penalty: options.frequency_penalty ?? 0.5,
+        logit_bias: { '14444': -100 }, // TinySwallow-ChatUIと同じ設定
+      });
+
+      for await (const chunk of completion) {
+        const content = chunk.choices[0]?.delta.content;
+        if (content) {
+          yield content;
+        }
+      }
+    } catch (error) {
+      console.error('Error generating review:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * エンジンをリセット
+   */
+  resetEngine(): void {
+    this.engine = null;
+    this.downloadStatus = 'idle';
+    this.downloadProgress = 0;
+  }
+
+  /**
+   * メモリクリーンアップ
+   */
+  async cleanup(): Promise<void> {
+    if (this.engine) {
+      // WebLLMエンジンのクリーンアップ（必要に応じて）
+      this.engine = null;
+    }
+    this.downloadStatus = 'idle';
+    this.downloadProgress = 0;
+  }
+}
+
+// シングルトンインスタンス
+let tinySwallowService: TinySwallowService | null = null;
+
+/**
+ * TinySwallowServiceのシングルトンインスタンスを取得
+ */
+export const getTinySwallowService = (): TinySwallowService => {
+  if (!tinySwallowService) {
+    tinySwallowService = new TinySwallowService();
+  }
+  return tinySwallowService;
+};

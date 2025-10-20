@@ -215,60 +215,284 @@ ruff format       # フォーマット
 
 ---
 
-## 📁 モノレポディレクトリ構成
+## 📁 プロジェクトディレクトリ構成（詳細版）
+
+### プロジェクトルート構成
 
 ```
 code-review-demo/
-├── apps/
-│   ├── frontend/        # Next.js 15
-│   └── backend/         # FastAPI
-├── packages/            # 共有コード
-├── infrastructure/      # Terraform/Docker
-├── docs/               # ドキュメント
-├── docker-compose.yml
-└── pnpm-workspace.yaml
+├── frontend/            # Next.js 15 フロントエンド
+├── backend/             # FastAPI バックエンド
+├── docs/                # 仕様書・ドキュメント
+├── mockups/             # HTMLモックアップ
+├── .claude/             # Claude Code設定
+│   └── agents/          # 開発エージェント設定
+├── docker-compose.yml   # ローカル開発環境（PostgreSQL）
+├── TASKS.md             # タスク管理
+├── CLAUDE.md            # プロジェクト指示書
+└── README.md            # プロジェクト概要
 ```
 
-### フロントエンド構成
+### フロントエンド詳細構成（frontend/）
 
 ```
-apps/frontend/
-├── app/              # App Router
-│   ├── (auth)/      # 認証グループ
-│   │   └── login/   # ログインページ
-│   ├── new/         # 新規レビューページ
-│   │   └── page.tsx # メインのコードレビュー実行画面
-│   ├── history/     # 履歴ページグループ
-│   │   ├── page.tsx         # 履歴一覧（20件ずつページネーション）
-│   │   └── [id]/            # 履歴詳細（/newと同じUIを使用）
-│   │       └── page.tsx
-│   ├── settings/    # 設定ページグループ
-│   │   └── page.tsx         # 設定トップ（APIキー、プロフィール）
-│   ├── api/         # API Routes
-│   └── page.tsx     # ルートページ（/newへリダイレクト）
-├── components/
-│   ├── ui/          # 基本UI
-│   └── features/    # 機能別コンポーネント
-│       └── settings/        # 設定関連コンポーネント
-│           ├── ApiKeySection.tsx      # APIキー設定セクション
-│           └── ProfileSection.tsx     # プロフィール設定セクション
-├── lib/             # ユーティリティ
-└── styles/          # スタイル設定
+frontend/
+├── app/                          # Next.js 15 App Router
+│   ├── page.tsx                  # ルートページ（/new へリダイレクト）
+│   ├── layout.tsx                # ルートレイアウト（Providers適用）
+│   ├── providers.tsx             # 全Provider集約（SessionProvider, ThemeProvider等）
+│   ├── icon.tsx                  # ファビコン
+│   │
+│   ├── api/                      # API Routes
+│   │   └── backend-proxy/        # バックエンドプロキシ
+│   │       └── [...path]/
+│   │           └── route.ts      # 動的プロキシルート
+│   │
+│   ├── login/                    # ログインページ
+│   │   └── page.tsx              # Google OAuth ログイン画面
+│   │
+│   ├── new/                      # 新規レビューページ（メイン機能）
+│   │   └── page.tsx              # Server Component（認証チェック、初期値設定）
+│   │
+│   ├── history/                  # 履歴ページグループ
+│   │   ├── page.tsx              # 履歴一覧（Server Component）
+│   │   ├── HistoryPageClient.tsx # Client Component（インタラクション）
+│   │   └── [id]/                 # 履歴詳細
+│   │       └── page.tsx          # Server Component（過去メッセージ取得）
+│   │
+│   └── settings/                 # 設定ページ
+│       └── page.tsx              # Server Component（ユーザー情報取得）
+│
+├── components/                   # React コンポーネント
+│   ├── features/                 # 機能別コンポーネント（ページ単位で整理）
+│   │   ├── new/                  # /new ページ専用
+│   │   │   ├── ApiKeyBanner.tsx           # APIキー登録促進バナー
+│   │   │   ├── ChatMessages.tsx           # ユーザーメッセージ表示
+│   │   │   ├── CodeInput.tsx              # コード入力エリア
+│   │   │   ├── EmptyState.tsx             # 空状態表示
+│   │   │   ├── InputArea.tsx              # 入力エリア統合コンポーネント
+│   │   │   ├── ModelSelector.tsx          # モデル選択UI
+│   │   │   ├── OfflineBanner.tsx          # オフライン警告バナー
+│   │   │   ├── ReviewResult.tsx           # AIレスポンス表示（Markdown）
+│   │   │   ├── ReviewStyleSelector.tsx    # レビュースタイル選択
+│   │   │   ├── TinySwallowDownloader.tsx  # TinySwallowダウンロードUI
+│   │   │   └── index.ts                   # エクスポート集約
+│   │   │
+│   │   ├── review/               # /new と /history/[id] で共有
+│   │   │   ├── CodeReviewClient.tsx       # 共通レビュークライアント
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── history/              # /history ページ専用
+│   │   │   ├── EmptyState.tsx             # 空状態表示
+│   │   │   ├── HistoryItem.tsx            # 履歴アイテム
+│   │   │   ├── HistoryList.tsx            # 履歴リスト
+│   │   │   ├── Pagination.tsx             # ページネーション
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── settings/             # /settings ページ専用
+│   │   │   ├── ApiKeyBanner.tsx           # APIキー未登録バナー
+│   │   │   ├── ApiKeyDisplay.tsx          # APIキー表示（マスク処理）
+│   │   │   ├── ApiKeyForm.tsx             # APIキー登録フォーム
+│   │   │   ├── ApiKeyManagement.tsx       # APIキー管理統合
+│   │   │   ├── ApiKeySection.tsx          # APIキーセクション
+│   │   │   ├── PreferencesSection.tsx     # 設定セクション
+│   │   │   ├── ProfileSection.tsx         # プロフィールセクション
+│   │   │   ├── SettingsLayout.tsx         # 設定レイアウト
+│   │   │   ├── SettingsPageClient.tsx     # Client Component
+│   │   │   ├── SettingsSidebar.tsx        # 設定サイドバー
+│   │   │   └── index.ts
+│   │   │
+│   │   └── shared/               # 複数ページで共有
+│   │       ├── CodeEditor.tsx             # Monaco Editor統合
+│   │       ├── CustomSelect.tsx           # カスタムセレクトボックス
+│   │       └── index.ts
+│   │
+│   ├── layout/                   # レイアウトコンポーネント
+│   │   ├── Header.tsx                     # ヘッダー（ロゴ、ナビ、ユーザーメニュー）
+│   │   ├── Sidebar.tsx                    # サイドバー（履歴10件、プロフィール）
+│   │   └── Layout.tsx                     # 共通レイアウト
+│   │
+│   ├── ui/                       # 汎用UIコンポーネント
+│   │   ├── Alert.tsx                      # アラート
+│   │   ├── Button.tsx                     # ボタン
+│   │   ├── Card.tsx                       # カード
+│   │   ├── ErrorBoundary.tsx              # エラーバウンダリ
+│   │   ├── Input.tsx                      # 入力フィールド
+│   │   ├── NotificationProvider.tsx       # 通知プロバイダー
+│   │   └── Toast.tsx                      # トースト通知
+│   │
+│   └── Banner.tsx                # 汎用バナーコンポーネント
+│
+├── hooks/                        # カスタムフック
+│   ├── useAuth.ts                         # 認証状態管理
+│   ├── useErrorHandler.tsx                # エラーハンドリング
+│   ├── useLocalStorage.ts                 # ローカルストレージ
+│   ├── useNetworkState.ts                 # ネットワーク状態監視
+│   ├── useProcessingPattern.ts            # 処理パターン判定
+│   └── useToast.ts                        # トースト通知
+│
+├── lib/                          # ライブラリ・ユーティリティ
+│   ├── api/                      # API クライアント
+│   │   ├── apiKeys.ts                     # APIキー管理API
+│   │   ├── client.ts                      # API クライアント基底
+│   │   ├── server.ts                      # サーバーサイドAPI
+│   │   ├── sessions.ts                    # セッション管理API
+│   │   └── users.ts                       # ユーザー管理API
+│   │
+│   ├── security/                 # セキュリティユーティリティ
+│   │   └── sanitize.ts                    # XSS対策サニタイズ
+│   │
+│   ├── services/                 # サービス層
+│   │   └── tinyswallow.ts                 # TinySwallow WebLLM統合
+│   │
+│   ├── theme/                    # テーマ設定
+│   │   └── settingsTheme.ts               # 設定ページテーマ
+│   │
+│   ├── utils/                    # ユーティリティ関数
+│   │   └── detectLanguage.ts              # プログラミング言語検出
+│   │
+│   ├── validation/               # バリデーション
+│   │   └── schemas.ts                     # Zodスキーマ
+│   │
+│   ├── auth.ts                            # NextAuth設定
+│   └── constants.ts                       # 定数定義
+│
+├── types/                        # TypeScript型定義
+│   └── apiKey.ts                          # APIキー型定義
+│
+├── __tests__/                    # テストファイル
+│   └── lib/
+│       ├── api/
+│       │   └── users.test.ts
+│       └── security/
+│           └── sanitize.test.ts
+│
+├── e2e/                          # E2Eテスト（Playwright）
+├── public/                       # 静的ファイル
+├── next.config.ts                # Next.js設定
+├── tsconfig.json                 # TypeScript設定
+├── biome.json                    # Biomeフォーマッター設定
+└── package.json                  # 依存関係
 ```
 
-### バックエンド構成
+### バックエンド詳細構成（backend/）
 
 ```
-apps/backend/
-├── app/
-│   ├── api/v1/      # APIエンドポイント
-│   ├── core/        # コア機能
-│   ├── models/      # DBモデル
-│   ├── services/    # ビジネスロジック
-│   └── main.py
-├── alembic/         # マイグレーション
-└── requirements.txt
+backend/
+├── app/                          # FastAPI アプリケーション
+│   ├── __init__.py
+│   ├── main.py                   # FastAPI エントリーポイント
+│   │
+│   ├── api/                      # API レイヤー
+│   │   ├── __init__.py
+│   │   ├── deps.py               # 依存性注入（DB、認証等）
+│   │   │
+│   │   └── v1/                   # API v1
+│   │       ├── __init__.py
+│   │       │
+│   │       ├── api_keys/         # APIキー管理
+│   │       │   ├── __init__.py
+│   │       │   └── router.py     # POST /api-keys（登録・更新）
+│   │       │
+│   │       ├── reviews/          # コードレビュー
+│   │       │   ├── __init__.py
+│   │       │   ├── router.py     # POST /reviews（レビュー実行）
+│   │       │   └── schemas.py    # リクエスト・レスポンススキーマ
+│   │       │
+│   │       ├── sessions/         # セッション管理
+│   │       │   ├── __init__.py
+│   │       │   └── router.py     # GET /sessions（履歴取得）
+│   │       │
+│   │       └── users/            # ユーザー管理
+│   │           ├── __init__.py
+│   │           └── router.py     # GET /users/me（現在ユーザー）
+│   │
+│   ├── core/                     # コア機能
+│   │   ├── __init__.py
+│   │   ├── config.py             # 設定管理（環境変数）
+│   │   ├── database.py           # DB接続・セッション管理
+│   │   ├── exception_handlers.py # グローバルエラーハンドラー
+│   │   ├── output_filter.py      # 出力フィルタリング
+│   │   ├── prompt_injection_detector.py  # プロンプトインジェクション検出
+│   │   └── rate_limiter.py       # レート制限
+│   │
+│   ├── models/                   # SQLAlchemy モデル
+│   │   ├── __init__.py
+│   │   ├── base.py               # Base モデル
+│   │   ├── user.py               # User モデル
+│   │   ├── chat_session.py       # ChatSession モデル
+│   │   └── message.py            # Message モデル
+│   │
+│   ├── schemas/                  # Pydantic スキーマ（API入出力）
+│   │   ├── __init__.py
+│   │   ├── api_key.py            # APIキースキーマ
+│   │   ├── user.py               # ユーザースキーマ
+│   │   ├── chat_session.py       # セッションスキーマ
+│   │   └── message.py            # メッセージスキーマ
+│   │
+│   └── services/                 # ビジネスロジック層
+│       ├── __init__.py
+│       ├── kms_service.py        # Google Cloud KMS暗号化
+│       └── openai_service.py     # OpenAI API プロキシ
+│
+├── alembic/                      # DB マイグレーション
+│   ├── env.py                    # Alembic環境設定
+│   └── versions/                 # マイグレーションファイル
+│       ├── e1261ab658aa_create_users_chat_sessions_messages_.py
+│       ├── cca2cd39f645_add_openai_api_key_encrypted_column.py
+│       └── d5a3b2c8f123_remove_openai_api_key_column.py
+│
+├── tests/                        # テスト
+│   ├── __init__.py
+│   ├── test_api_keys.py          # APIキー管理テスト
+│   ├── test_database.py          # DB接続テスト
+│   ├── test_openai_service.py    # OpenAIサービステスト
+│   ├── test_output_filter.py     # 出力フィルタテスト
+│   ├── test_prompt_injection_detector.py  # プロンプトインジェクションテスト
+│   ├── test_rate_limit.py        # レート制限テスト
+│   ├── test_reviews_api.py       # レビューAPIテスト
+│   └── test_users_api.py         # ユーザーAPIテスト
+│
+├── alembic.ini                   # Alembic設定
+├── pyproject.toml                # Ruffフォーマッター設定
+├── requirements.txt              # 依存関係
+└── pytest.ini                    # pytest設定
 ```
+
+### ファイル配置の重要原則
+
+#### フロントエンド
+
+1. **ページ単位でコンポーネントを整理**
+   - `components/features/new/` - /newページ専用
+   - `components/features/settings/` - /settingsページ専用
+   - `components/features/shared/` - 複数ページで共有
+
+2. **Server/Client Componentの分離**
+   - `app/[page]/page.tsx` - Server Component（データ取得）
+   - `app/[page]/[Page]Client.tsx` - Client Component（インタラクション）
+
+3. **index.tsでエクスポート集約**
+   - 各featureディレクトリに`index.ts`を配置
+   - インポートパスを簡潔に: `@/components/features/new`
+
+#### バックエンド
+
+1. **レイヤードアーキテクチャ**
+   - `api/` - ルーティング・リクエスト処理
+   - `services/` - ビジネスロジック
+   - `models/` - データモデル
+   - `schemas/` - API入出力スキーマ
+   - `core/` - 共通機能
+
+2. **機能単位でディレクトリ分割**
+   - `api/v1/api_keys/` - APIキー管理
+   - `api/v1/reviews/` - レビュー機能
+   - `api/v1/sessions/` - セッション管理
+
+3. **テストファイルの命名規則**
+   - `test_[module_name].py` - モジュール名に対応
+   - テスト関数: `test_[機能名]`
 
 ---
 

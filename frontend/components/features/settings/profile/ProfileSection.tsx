@@ -13,7 +13,7 @@ interface ProfileSectionProps {
   };
 }
 
-export const ProfileSection = ({ user }: ProfileSectionProps) => {
+const ProfileSection = ({ user }: ProfileSectionProps) => {
   const getInitials = (name?: string | null): string => {
     if (!name) return '?';
     const parts = name.split(' ');
@@ -59,6 +59,8 @@ export const ProfileSection = ({ user }: ProfileSectionProps) => {
     </SectionContainer>
   );
 };
+
+export default ProfileSection;
 
 const SectionContainer = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',

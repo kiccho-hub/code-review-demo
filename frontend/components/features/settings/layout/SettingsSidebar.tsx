@@ -59,7 +59,7 @@ const navItems: NavItem[] = [
   },
 ];
 
-export const SettingsSidebar = () => {
+const SettingsSidebar = () => {
   const [activeSection, setActiveSection] = useState<string>('profile');
 
   useEffect(() => {
@@ -130,6 +130,8 @@ export const SettingsSidebar = () => {
     </SidebarWrapper>
   );
 };
+
+export default SettingsSidebar;
 
 const SidebarWrapper = styled(Box)(({ theme }) => ({
   // 固定配置でスクロール時も常に表示

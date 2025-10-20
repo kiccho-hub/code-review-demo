@@ -14,7 +14,7 @@ interface ReviewStyleSelectorProps {
   disabled?: boolean;
 }
 
-export const ReviewStyleSelector = ({
+const ReviewStyleSelector = ({
   value,
   onChange,
   disabled = false,
@@ -40,3 +40,5 @@ export const ReviewStyleSelector = ({
     />
   );
 };
+
+export default ReviewStyleSelector;

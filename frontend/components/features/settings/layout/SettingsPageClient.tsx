@@ -10,10 +10,7 @@ import { ComponentType } from 'react';
 
 // SettingsLayoutを動的インポート（SSR有効・Client Component境界を明確化）
 const SettingsLayout = dynamic<SettingsLayoutProps>(
-  () =>
-    import('@/components/features/settings/SettingsLayout').then(
-      (mod) => mod.SettingsLayout
-    ),
+  () => import('./SettingsLayout'),
   { ssr: true }
 );
 
@@ -29,7 +26,7 @@ interface SettingsLayoutProps {
   };
 }
 
-export const SettingsPageClient = ({
+const SettingsPageClient = ({
   user,
   initialApiKeyStatus,
 }: SettingsLayoutProps) => {
@@ -37,3 +34,5 @@ export const SettingsPageClient = ({
     <SettingsLayout user={user} initialApiKeyStatus={initialApiKeyStatus} />
   );
 };
+
+export default SettingsPageClient;

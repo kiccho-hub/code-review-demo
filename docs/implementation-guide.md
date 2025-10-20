@@ -167,6 +167,94 @@ ruff format       # フォーマット
 
 ---
 
+## エクスポート/インポート規約
+
+**原則**: コンポーネントはデフォルトエクスポート、Interface/型/定数は名前付きエクスポート
+
+### 1. エクスポート方式
+
+**コンポーネント（Reactコンポーネント）**:
+```typescript
+// ✅ 正しい（デフォルトエクスポート）
+const ApiKeyBanner = () => {
+  return <div>...</div>;
+};
+
+export default ApiKeyBanner;
+
+// ❌ 間違い（名前付きエクスポート）
+export const ApiKeyBanner = () => {
+  return <div>...</div>;
+};
+```
+
+**Interface、型、定数、ユーティリティ関数**:
+```typescript
+// ✅ 正しい（名前付きエクスポート）
+export interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export const MAX_LENGTH = 1000;
+
+export const formatDate = (date: Date) => {
+  return date.toISOString();
+};
+```
+
+### 2. index.ts での再エクスポート
+
+**デフォルトエクスポートの再エクスポート**:
+```typescript
+// components/features/new/banner/index.ts
+export { default as ApiKeyBanner } from './ApiKeyBanner';
+export { default as OfflineBanner } from './OfflineBanner';
+```
+
+**名前付きエクスポートの再エクスポート**:
+```typescript
+// components/features/new/chat/index.ts
+export { default as ChatMessages } from './ChatMessages';
+export { default as ReviewResult } from './ReviewResult';
+export type { Message } from './ChatMessages'; // 型の再エクスポート
+```
+
+### 3. インポート方式
+
+**index.ts 経由でのインポート（推奨）**:
+```typescript
+// ✅ 推奨（簡潔）
+import { ApiKeyBanner, OfflineBanner } from '@/components/features/new/banner';
+import { ChatMessages, ReviewResult } from '@/components/features/new/chat';
+import type { Message } from '@/components/features/new/chat';
+
+// ⚠️ 可能だが冗長
+import ApiKeyBanner from '@/components/features/new/banner/ApiKeyBanner';
+```
+
+**同じディレクトリ内でのインポート**:
+```typescript
+// components/features/new/input/InputArea.tsx
+import CodeInput from './CodeInput'; // 同じディレクトリの直接インポート
+import { ModelSelector } from '../model'; // 別サブディレクトリのindex.ts経由
+```
+
+### 4. 命名規則
+
+- **コンポーネントファイル名**: PascalCase（例: `ApiKeyBanner.tsx`, `ModelSelector.tsx`）
+- **コンポーネント名**: ファイル名と同一（例: `const ApiKeyBanner = () => {}`）
+- **index.ts**: 各サブディレクトリに必ず配置し、外部からのインポートを簡潔化
+
+### 5. 禁止事項
+
+- ❌ コンポーネントを名前付きエクスポート（`export const`）しない
+- ❌ Interface/型をデフォルトエクスポートしない
+- ❌ 1つのファイルに複数のデフォルトエクスポート（不可能だが念のため）
+- ❌ index.ts をスキップした直接ファイルパスインポート（同じディレクトリ内を除き推奨されない）
+
+---
+
 ## 📄 ページ構成
 
 機能仕様書に基づく適切なページ分割：

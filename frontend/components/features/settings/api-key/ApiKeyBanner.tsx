@@ -17,7 +17,7 @@ interface ApiKeyBannerProps {
   isRegistered: boolean;
 }
 
-export const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
+const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
   const router = useRouter();
 
   // APIキーが登録済みの場合は何も表示しない
@@ -57,6 +57,8 @@ export const ApiKeyBanner = ({ isRegistered }: ApiKeyBannerProps) => {
     </BannerWrapper>
   );
 };
+
+export default ApiKeyBanner;
 
 // Styled Components
 

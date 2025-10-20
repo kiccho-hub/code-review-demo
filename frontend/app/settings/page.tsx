@@ -11,10 +11,7 @@ import { ROUTES } from '@/lib/constants';
 
 // Client Componentを動的インポート（index.tsを経由せず直接パス指定）
 const SettingsPageClient = dynamic(
-  () =>
-    import('@/components/features/settings/SettingsPageClient').then(
-      (mod) => mod.SettingsPageClient
-    ),
+  () => import('@/components/features/settings/layout/SettingsPageClient'),
   { ssr: true }
 );
 

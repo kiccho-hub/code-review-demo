@@ -16,7 +16,7 @@ interface ApiKeyDisplayProps {
   lastUpdated?: string;
 }
 
-export const ApiKeyDisplay = ({
+const ApiKeyDisplay = ({
   maskedKey,
   onEdit,
   onDelete,
@@ -46,6 +46,8 @@ export const ApiKeyDisplay = ({
     </Box>
   );
 };
+
+export default ApiKeyDisplay;
 
 // Styled Components
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import TinySwallowDownloader from './TinySwallowDownloader';
+import { TinySwallowDownloader } from '../downloader';
 
 interface EmptyStateProps {
   showDownloader?: boolean;

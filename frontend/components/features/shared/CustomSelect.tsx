@@ -24,7 +24,7 @@ interface CustomSelectProps {
   label?: string; // ドロップダウン内部のラベル
 }
 
-export const CustomSelect = ({
+const CustomSelect = ({
   options,
   value,
   onChange,
@@ -99,6 +99,8 @@ export const CustomSelect = ({
     </SelectContainer>
   );
 };
+
+export default CustomSelect;
 
 // Styled Components
 

@@ -23,13 +23,13 @@ import {
 import { useEffect, useState } from 'react';
 import { deleteApiKey, getApiKeyStatus } from '@/lib/api/apiKeys';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
-import { ApiKeyForm } from './ApiKeyForm';
+import ApiKeyForm from './ApiKeyForm';
 
 interface ApiKeyManagementProps {
   initialStatus: ApiKeyStatusResponse | null;
 }
 
-export const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
+const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
   const [status, setStatus] = useState<ApiKeyStatusResponse | null>(
     initialStatus
   );
@@ -245,6 +245,8 @@ export const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
     </Card>
   );
 };
+
+export default ApiKeyManagement;
 
 // Styled Components
 

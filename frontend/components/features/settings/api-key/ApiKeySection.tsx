@@ -22,8 +22,8 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
-import { ApiKeyDisplay } from './ApiKeyDisplay';
-import { ApiKeyForm } from './ApiKeyForm';
+import ApiKeyDisplay from './ApiKeyDisplay';
+import ApiKeyForm from './ApiKeyForm';
 
 interface ApiKeySectionProps {
   isRegistered: boolean;
@@ -33,7 +33,7 @@ interface ApiKeySectionProps {
   onDelete?: () => Promise<void>;
 }
 
-export const ApiKeySection = ({
+const ApiKeySection = ({
   isRegistered,
   maskedKey,
   onRegister,
@@ -210,6 +210,8 @@ export const ApiKeySection = ({
     </SectionContainer>
   );
 };
+
+export default ApiKeySection;
 
 const SectionContainer = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',

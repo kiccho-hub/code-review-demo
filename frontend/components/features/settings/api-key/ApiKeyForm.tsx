@@ -18,7 +18,7 @@ interface ApiKeyFormProps {
   onCancel?: () => void;
 }
 
-export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
+const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
   const [apiKey, setApiKey] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +118,8 @@ export const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
     </FormContainer>
   );
 };
+
+export default ApiKeyForm;
 
 // Styled Components
 

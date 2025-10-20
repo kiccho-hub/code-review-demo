@@ -16,10 +16,10 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/lib/constants';
 import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
-import { ApiKeySection } from './ApiKeySection';
-import { PreferencesSection } from './PreferencesSection';
-import { ProfileSection } from './ProfileSection';
-import { SettingsSidebar } from './SettingsSidebar';
+import { ApiKeySection } from '../api-key';
+import { PreferencesSection } from '../preferences';
+import { ProfileSection } from '../profile';
+import { SettingsSidebar } from './';
 
 interface SettingsLayoutProps {
   user: {
@@ -33,10 +33,7 @@ interface SettingsLayoutProps {
   };
 }
 
-export const SettingsLayout = ({
-  user,
-  initialApiKeyStatus,
-}: SettingsLayoutProps) => {
+const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
   // SSRから受け取った初期データで状態を初期化
   const [currentApiKeyStatus, setCurrentApiKeyStatus] = useState<{
     is_registered: boolean;
@@ -154,6 +151,8 @@ export const SettingsLayout = ({
     </RootContainer>
   );
 };
+
+export default SettingsLayout;
 
 const RootContainer = styled(Box)({
   display: 'flex',

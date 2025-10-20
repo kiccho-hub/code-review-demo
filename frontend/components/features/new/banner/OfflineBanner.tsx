@@ -13,7 +13,7 @@ import WifiOffIcon from '@mui/icons-material/WifiOff';
  *
  * モバイルでは説明文を左端（アイコンの真下）から開始
  */
-export const OfflineBanner = () => {
+const OfflineBanner = () => {
   return (
     <BannerContainer>
       <BannerHeader>
@@ -26,6 +26,8 @@ export const OfflineBanner = () => {
     </BannerContainer>
   );
 };
+
+export default OfflineBanner;
 
 // バナー全体のコンテナ
 const BannerContainer = styled(Box)(({ theme }) => ({

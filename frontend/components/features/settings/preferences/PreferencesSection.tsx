@@ -29,7 +29,7 @@ const modelOptions: SelectOption[] = [
   { value: 'gpt4o', label: 'GPT-4o' },
 ];
 
-export const PreferencesSection = () => {
+const PreferencesSection = () => {
   const [defaultLanguage, setDefaultLanguage] = useState('auto');
   const [defaultModel, setDefaultModel] = useState('tinyswallow');
 
@@ -99,6 +99,8 @@ export const PreferencesSection = () => {
     </SectionContainer>
   );
 };
+
+export default PreferencesSection;
 
 const SectionContainer = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',

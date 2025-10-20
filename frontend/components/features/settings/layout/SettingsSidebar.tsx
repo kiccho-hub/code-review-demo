@@ -105,7 +105,8 @@ const SettingsSidebar = () => {
                 <StyledListItemText
                   primary={item.label}
                   primaryTypographyProps={{
-                    ...settingsTheme.typography.body1, // theme.typographyを使用（16px）
+                    fontSize: settingsTheme.typography.body1.fontSize,
+                    lineHeight: settingsTheme.typography.body1.lineHeight,
                     fontWeight: 500,
                   }}
                 />

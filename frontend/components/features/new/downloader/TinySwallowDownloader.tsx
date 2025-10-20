@@ -112,11 +112,9 @@ const TinySwallowDownloader = ({
 
         {/* オフライン警告 */}
         {!isOnline && (
-          <WarningBox>
-            <Typography variant="body2">
-              ⚠️ オフライン - モデルのダウンロードにはオンライン接続が必要です
-            </Typography>
-          </WarningBox>
+          <OfflineWarningText variant="body2">
+            ⚠️ モデルのダウンロードにはオンライン接続が必要です
+          </OfflineWarningText>
         )}
 
         {/* プログレスバー（ダウンロード中のみ表示） */}
@@ -194,10 +192,9 @@ const ErrorBox = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(2),
 }));
 
-const WarningBox = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(1.5),
-  backgroundColor: theme.palette.warning.light,
-  borderRadius: theme.shape.borderRadius,
+const OfflineWarningText = styled(Typography)(({ theme }) => ({
+  color: theme.palette.text.secondary,
+  fontSize: '14px',
   marginBottom: theme.spacing(2),
 }));
 

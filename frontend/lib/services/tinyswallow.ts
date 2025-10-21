@@ -80,7 +80,11 @@ export class TinySwallowService {
   async isModelDownloaded(): Promise<boolean> {
     try {
       // WebLLMのhasModelInCache APIを使用してIndexedDBをチェック
-      const hasModel = await webllm.hasModelInCache('TinySwallow-1.5B');
+      // カスタムappConfigを渡すことで、プリビルドモデルリストにないモデルもチェック可能
+      const hasModel = await webllm.hasModelInCache(
+        'TinySwallow-1.5B',
+        this.appConfig
+      );
       console.log(`Model in cache: ${hasModel}`);
       return hasModel;
     } catch (error) {
@@ -203,34 +207,6 @@ export class TinySwallowService {
     }
     this.downloadStatus = 'idle';
     this.downloadProgress = 0;
-  }
-
-  /**
-   * メッセージ構築
-   */
-  private buildMessages(
-    code: string,
-    language: string,
-    reviewStyle: 'review' | 'explain'
-  ): ChatMessage[] {
-    const systemMessage =
-      reviewStyle === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN;
-
-    const userMessage =
-      reviewStyle === 'review'
-        ? `以下の${language}コードをレビューしてください：\n\n${code}`
-        : `以下の${language}コードを解説してください：\n\n${code}`;
-
-    return [
-      {
-        role: 'system',
-        content: systemMessage,
-      },
-      {
-        role: 'user',
-        content: userMessage,
-      },
-    ];
   }
 
   /**

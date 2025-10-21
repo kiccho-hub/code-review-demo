@@ -35,7 +35,13 @@ import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
-import { loadChatSession, saveChatSession } from '@/lib/storage/sessionStorage';
+import {
+  addToConversationHistory,
+  clearConversationHistory,
+  loadChatSession,
+  loadConversationHistory,
+  saveChatSession,
+} from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -158,6 +164,15 @@ const CodeReviewClient = ({
         }
       );
     }
+
+    // 会話履歴も読み込んでコンソールに表示
+    const conversationHistory = loadConversationHistory();
+    if (conversationHistory && conversationHistory.length > 0) {
+      console.log(
+        '[CodeReviewClient] 💬 Conversation history context:',
+        conversationHistory
+      );
+    }
   }, [isAuthenticated, initialMessages]);
 
   // メッセージが更新されたらSessionStorageに保存（ゲストユーザーのみ）
@@ -237,6 +252,15 @@ const CodeReviewClient = ({
     };
 
     setMessages([...messages, userMessage]);
+
+    // ゲストユーザーの場合、会話履歴にユーザーメッセージを追加
+    if (!isAuthenticated) {
+      addToConversationHistory({
+        role: 'user',
+        content,
+      });
+    }
+
     setIsGenerating(true);
 
     try {
@@ -281,6 +305,14 @@ const CodeReviewClient = ({
                   : msg
               )
             );
+          }
+
+          // 生成完了後、ゲストユーザーの場合は会話履歴にアシスタントメッセージを追加
+          if (!isAuthenticated && fullResponse) {
+            addToConversationHistory({
+              role: 'assistant',
+              content: fullResponse,
+            });
           }
         } finally {
           // ストリーミング完了後、必ず生成中フラグをfalseにする

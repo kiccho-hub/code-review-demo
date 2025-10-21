@@ -1,4 +1,23 @@
+/**
+ * TinySwallow WebLLMサービス
+ */
 import * as webllm from '@mlc-ai/web-llm';
+
+// システムプロンプト定数
+const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーです。以下の観点でコードをレビューしてください：
+
+1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
+2. **コード品質**: 可読性、命名規則、コメント
+3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
+4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
+5. **保守性**: コード複雑度、責務分離、リファクタリング提案`;
+
+const SYSTEM_PROMPT_EXPLAIN = `あなたは優秀なプログラミング講師です。以下のコードについて、初心者にもわかりやすく解説してください：
+
+1. **目的**: このコードが何を実現しようとしているか
+2. **処理内容**: どのような処理を行っているか（概要）
+3. **ステップ**: 処理の流れを段階的に説明
+4. **複雑な箇所**: 長い関数や複雑なロジックがあれば簡潔に解説`;
 
 // ダウンロード状態の型定義
 export type DownloadStatus =
@@ -141,6 +160,34 @@ export class TinySwallowService {
   }
 
   /**
+   * メッセージ構築
+   */
+  private buildMessages(
+    code: string,
+    language: string,
+    reviewStyle: 'review' | 'explain'
+  ): ChatMessage[] {
+    const systemMessage =
+      reviewStyle === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN;
+
+    const userMessage =
+      reviewStyle === 'review'
+        ? `以下の${language}コードをレビューしてください：\n\n${code}`
+        : `以下の${language}コードを解説してください：\n\n${code}`;
+
+    return [
+      {
+        role: 'system',
+        content: systemMessage,
+      },
+      {
+        role: 'user',
+        content: userMessage,
+      },
+    ];
+  }
+
+  /**
    * コードレビューをストリーミング生成
    */
   async *generateStreaming(
@@ -200,6 +247,19 @@ export class TinySwallowService {
         this.generationAbortController = null;
       }
     }
+  }
+
+  /**
+   * レビュースタイルに応じたストリーミング生成（簡易インターフェース）
+   */
+  async *generateReviewStreaming(
+    code: string,
+    language: string,
+    reviewStyle: 'review' | 'explain',
+    options: GenerateOptions = {}
+  ): AsyncGenerator<string, void, unknown> {
+    const messages = this.buildMessages(code, language, reviewStyle);
+    yield* this.generateStreaming(messages, options);
   }
 
   /**

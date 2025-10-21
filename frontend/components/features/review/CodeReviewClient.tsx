@@ -245,74 +245,10 @@ const CodeReviewClient = ({
         const { getTinySwallowService } = await import(
           '@/lib/services/tinyswallow'
         );
+        const { detectLanguage } = await import('@/lib/utils/detectLanguage');
+
         const service = getTinySwallowService();
-
-        // システムプロンプトの構築（reviewとexplainで異なる詳細レベル）
-        const systemPrompt =
-          reviewStyle === 'review'
-            ? `あなたは経験豊富な開発者です。以下のコードの概要をレビューしてください。
-
-**レビュー観点**:
-1. **目的**: このコードが何を実現しようとしているか
-2. **処理内容**: どのような処理を行っているか（概要）
-3. **ステップ**: 処理の流れを段階的に説明
-4. **複雑な箇所**: 長い関数や複雑なロジックがあれば簡潔に解説
-5. **改善提案**: より良い実装方法があれば提案
-
-**注意**:
-- 詳細なコード行ごとの解説は不要です
-- 開発者向けの簡潔な概要を提供してください
-- ユーザーは詳細が必要であれば追加で質問します
-
-回答形式:
-## 概要
-[コードの目的と処理内容]
-
-## 処理ステップ
-1. [ステップ1]
-2. [ステップ2]
-...
-
-## 改善提案
-- [提案1]
-- [提案2]
-`
-            : `あなたは優秀なプログラミング講師です。このコードを開発者だけでなく、プロダクトマネージャー（PM）も理解できるよう、**初心者にもわかりやすく詳細に解説**してください。
-
-**解説内容**:
-1. **コードの目的**: このコードが何をするものか、なぜ必要かを説明
-2. **主要な処理**: ステップバイステップで詳細に説明
-3. **使用している技術**: プログラミング言語の機能、構文、ライブラリの説明
-4. **注意点**: 実行時の注意事項、前提条件、依存関係
-
-**ペルソナ**:
-- 技術に詳しくないPMにも理解できるよう、専門用語には補足説明を加えてください
-- 初心者開発者が学習できるよう、コードの各部分の役割を詳しく説明してください
-
-回答形式:
-## コードの概要
-[全体的な目的と背景]
-
-## 詳細解説
-### [セクション1タイトル]
-[詳細な説明]
-
-### [セクション2タイトル]
-[詳細な説明]
-
-## 技術的なポイント
-- [ポイント1]
-- [ポイント2]
-
-## 注意点・前提条件
-- [注意点1]
-- [注意点2]
-`;
-
-        const chatMessages = [
-          { role: 'system' as const, content: systemPrompt },
-          { role: 'user' as const, content },
-        ];
+        const language = detectLanguage(content);
 
         // ストリーミング生成
         let fullResponse = '';
@@ -332,7 +268,11 @@ const CodeReviewClient = ({
         setMessages((prev) => [...prev, tempMessage]);
 
         try {
-          for await (const chunk of service.generateStreaming(chatMessages)) {
+          for await (const chunk of service.generateReviewStreaming(
+            content,
+            language,
+            reviewStyle
+          )) {
             fullResponse += chunk;
             setMessages((prev) =>
               prev.map((msg) =>

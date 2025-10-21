@@ -33,11 +33,9 @@ import {
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
-import { useProcessingPattern } from '@/hooks/useProcessingPattern';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
-  clearChatSession,
   loadChatSession,
   type ChatMessage as StoredChatMessage,
   saveChatSession,
@@ -111,7 +109,7 @@ const CodeReviewClient = ({
   session,
   hasApiKey,
   initialMessages = [],
-  sessionId,
+  sessionId: _sessionId,
 }: CodeReviewClientProps) => {
   // モバイル判定（md未満をモバイルとする）
   const theme = useTheme();
@@ -134,9 +132,6 @@ const CodeReviewClient = ({
 
   // Toast通知
   const { showToast } = useToast();
-
-  // 処理パターンを判定
-  const _processingPattern = useProcessingPattern(hasApiKey, selectedModel);
 
   // 認証状態の判定
   const isAuthenticated = !!session;

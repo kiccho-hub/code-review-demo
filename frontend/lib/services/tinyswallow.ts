@@ -79,16 +79,17 @@ export class TinySwallowService {
    */
   async isModelDownloaded(): Promise<boolean> {
     try {
+      console.log('🔍 Checking if model is in cache...');
       // WebLLMのhasModelInCache APIを使用してIndexedDBをチェック
       // カスタムappConfigを渡すことで、プリビルドモデルリストにないモデルもチェック可能
       const hasModel = await webllm.hasModelInCache(
         'TinySwallow-1.5B',
         this.appConfig
       );
-      console.log(`Model in cache: ${hasModel}`);
+      console.log(`📦 Model in cache: ${hasModel}`);
       return hasModel;
     } catch (error) {
-      console.error('Error checking model download status:', error);
+      console.error('❌ Error checking model download status:', error);
       return false;
     }
   }
@@ -116,14 +117,14 @@ export class TinySwallowService {
   async initializeEngine(
     onProgress?: (report: ProgressReport) => void
   ): Promise<void> {
-    // 既に初期化済みの場合はスキップ
-    if (this.engine) {
-      console.log('Engine already initialized');
+    // 既に初期化済みの場合はスキップ（冪等性保証）
+    if (this.engine !== null) {
+      console.log('✅ Engine already initialized, skipping initialization...');
       return;
     }
 
     try {
-      console.log('Initializing TinySwallow engine...');
+      console.log('🔄 Initializing TinySwallow engine...');
 
       // WebLLMエンジンを初期化（IndexedDBから既存モデルを読み込む）
       this.engine = await webllm.CreateMLCEngine('TinySwallow-1.5B', {
@@ -142,9 +143,9 @@ export class TinySwallowService {
 
       this.downloadStatus = 'completed';
       this.downloadProgress = 1.0;
-      console.log('TinySwallow engine initialized successfully');
+      console.log('✅ TinySwallow engine initialized successfully');
     } catch (error) {
-      console.error('Failed to initialize engine:', error);
+      console.error('❌ Failed to initialize engine:', error);
       this.downloadStatus = 'error';
       this.engine = null;
       throw error;
@@ -285,14 +286,11 @@ export class TinySwallowService {
       );
     }
 
-    // 前回の生成を停止
-    if (this.generationAbortController) {
-      this.generationAbortController.abort();
-    }
-
-    // 新しいAbortControllerを作成
+    // 重要: 毎回新しいAbortControllerを作成
     this.generationAbortController = new AbortController();
     const currentController = this.generationAbortController;
+    console.log('=== New AbortController created ===');
+    console.log('AbortController signal:', currentController.signal);
 
     try {
       const completion = await this.engine.chat.completions.create({
@@ -309,6 +307,7 @@ export class TinySwallowService {
       for await (const chunk of completion) {
         // Abortされた場合は即座に終了
         if (currentController.signal.aborted) {
+          console.log('Generation aborted by user');
           break;
         }
 
@@ -317,27 +316,56 @@ export class TinySwallowService {
           yield content;
         }
       }
-    } catch (error) {
-      // Abortエラーは無視、それ以外は再スロー
-      if (error instanceof Error && error.name !== 'AbortError') {
-        throw error;
-      }
+    } catch (error: any) {
+      // エラーが発生した場合は再スロー
+      console.error('Error during generation:', error);
+      throw error;
     } finally {
-      // クリーンアップ
+      // 生成完了後、AbortControllerをクリーンアップ
       if (this.generationAbortController === currentController) {
         this.generationAbortController = null;
       }
+      console.log('=== AbortController cleaned up ===');
     }
+  }
+
+  /**
+   * エンジンが初期化されているかチェック
+   *
+   * @returns エンジンが初期化されている場合はtrue
+   */
+  isEngineInitialized(): boolean {
+    return this.engine !== null;
   }
 
   /**
    * 現在の生成を停止
    */
   stopGeneration(): void {
+    console.log('=== stopGeneration called ===');
+
     if (this.generationAbortController) {
+      console.log(
+        'Aborting generation with signal:',
+        this.generationAbortController.signal
+      );
+      console.log(
+        'Signal aborted before abort():',
+        this.generationAbortController.signal.aborted
+      );
+
       this.generationAbortController.abort();
+
+      console.log(
+        'Signal aborted after abort():',
+        this.generationAbortController.signal.aborted
+      );
       this.generationAbortController = null;
+    } else {
+      console.log('No active AbortController to abort');
     }
+
+    console.log('=== stopGeneration completed ===');
   }
 
   /**

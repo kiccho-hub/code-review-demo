@@ -39,7 +39,6 @@ import {
   SYSTEM_PROMPT_REVIEW,
   SYSTEM_PROMPT_EXPLAIN,
 } from '@/lib/services/tinyswallow';
-import { loadChatSession, saveChatSession } from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -152,37 +151,6 @@ const CodeReviewClient = ({
   const isAuthenticated = !!session;
 
   /**
-   * 初期ロード時にSessionStorageからセッションを復元（ゲストユーザーまたはオフライン時）
-   *
-   * 重要: この useEffect は初回マウント時のみ実行される（依存配列が空）
-   * これにより無限ループを防ぎ、ページ読み込み時の一度だけ復元が行われる
-   */
-  useEffect(() => {
-    // ログインユーザーかつオンライン時は復元しない（initialMessagesを優先）
-    if ((isAuthenticated && isOnline) || initialMessages.length > 0) {
-      return;
-    }
-
-    // ゲストユーザーまたはオフライン時のみSessionStorageから復元
-    const savedMessages = loadChatSession();
-    if (savedMessages && savedMessages.length > 0) {
-      // SessionStorageから復元（system roleを含む全メッセージ）
-      setMessages(savedMessages);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 意図的に空の依存配列を使用（初回マウント時のみ実行）
-  }, []); // 空の依存配列: 初回マウント時のみ実行
-
-  /**
-   * 注意: 以前は messages が更新されるたびに SessionStorage に保存する useEffect があったが、
-   * これが無限ループの原因となっていたため削除した。
-   *
-   * 新しい仕様:
-   * - ユーザーメッセージ: handleSendMessage内で送信時に即座に保存
-   * - システムメッセージ: ストリーミング完了後に保存
-   */
-
-  /**
    * TinySwallowモデルのダウンロード状態をチェックし、
    * ダウンロード済みの場合は自動的にエンジンを初期化
    */
@@ -242,10 +210,33 @@ const CodeReviewClient = ({
 
   // レビュースタイル変更処理
   const handleReviewStyleChange = (style: 'review' | 'explain') => {
+    console.log('=== handleReviewStyleChange Start ===');
+    console.log('Previous review style:', reviewStyle);
+    console.log('New review style:', style);
+    console.log('Current messages before change:', messages);
+
     setReviewStyle(style);
 
     // システムプロンプトを置き換え（常に配列の最初の要素）
     setMessages((prev) => {
+      console.log('Messages array in setter (prev):', prev);
+      console.log('prev.length:', prev.length);
+
+      // 配列が空の場合（通常あり得ないが念のため）
+      if (prev.length === 0) {
+        console.warn(
+          'Messages array is empty! Creating new system prompt only.'
+        );
+        return [
+          {
+            id: 'system-prompt',
+            role: 'system',
+            content:
+              style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
+          },
+        ];
+      }
+
       const newSystemPrompt: Message = {
         id: 'system-prompt',
         role: 'system',
@@ -253,9 +244,16 @@ const CodeReviewClient = ({
           style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
       };
 
+      console.log('New system prompt:', newSystemPrompt);
+
       // 最初の要素（システムプロンプト）を置き換え、残りは保持
-      return [newSystemPrompt, ...prev.slice(1)];
+      const updatedMessages = [newSystemPrompt, ...prev.slice(1)];
+      console.log('Updated messages after style change:', updatedMessages);
+
+      return updatedMessages;
     });
+
+    console.log('=== handleReviewStyleChange End ===');
   };
 
   // TinySwallowダウンロード完了時の処理
@@ -267,11 +265,15 @@ const CodeReviewClient = ({
   /**
    * メッセージ送信処理
    *
-   * SessionStorage保存タイミング（ゲストユーザーまたはオフライン時）:
-   * 1. ユーザーメッセージ: 送信時に即座に保存
-   * 2. システムメッセージ: ストリーミング完了後に保存
+   * 会話履歴はメモリ上のstateのみで管理（永続化なし）
+   * ログインユーザーの場合は将来的にDBに保存予定
    */
   const handleSendMessage = async (content: string) => {
+    console.log('=== handleSendMessage Start ===');
+    console.log('Input content:', content);
+    console.log('Current messages state:', messages);
+    console.log('messages.length:', messages.length);
+
     // ユーザーメッセージを作成
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -283,15 +285,14 @@ const CodeReviewClient = ({
       }),
     };
 
+    console.log('Created user message:', userMessage);
+
     // メッセージ配列に追加
     const updatedMessages = [...messages, userMessage];
+    console.log('Updated messages (with user message):', updatedMessages);
+    console.log('updatedMessages.length:', updatedMessages.length);
+
     setMessages(updatedMessages);
-
-    // SessionStorageに保存（ゲスト/オフライン時）
-    if (!isAuthenticated || !isOnline) {
-      saveChatSession(updatedMessages);
-    }
-
     setIsGenerating(true);
 
     try {
@@ -304,32 +305,58 @@ const CodeReviewClient = ({
         const service = getTinySwallowService();
         const language = detectLanguage(content);
 
+        console.log('Detected language:', language);
+
         /**
          * AIリクエスト用のメッセージを準備
          *
-         * システムプロンプトにコード情報を追加して、
-         * AIが対象コードを理解できるようにする
+         * 会話コンテキスト管理:
+         * - 最初のメッセージ: コード情報を含めた質問形式
+         * - 2回目以降: ユーザーの質問をそのまま送信
+         * - 過去の全メッセージを含めることで、AIが文脈を理解できる
          */
-        const systemPromptWithCode = `${updatedMessages[0].content}
+        const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
 
-### 対象コード
-\`\`\`${language}
-${content}
-\`\`\`
+        console.log('Is first message:', isFirstMessage);
+        console.log('messages.length (before user message):', messages.length);
 
-上記のコードについて、ユーザーの質問に答えてください。`;
+        // updatedMessages[0]がシステムプロンプトであることを明示的に確認
+        const systemPrompt = updatedMessages[0];
+        console.log('System prompt (updatedMessages[0]):', systemPrompt);
+
+        if (!systemPrompt || systemPrompt.role !== 'system') {
+          console.error('First message is not a system prompt!', systemPrompt);
+          throw new Error(
+            'Invalid messages array: first message must be system prompt'
+          );
+        }
 
         const messagesForAI = [
+          // システムプロンプト（コード情報は含めない）
           {
             role: 'system' as const,
-            content: systemPromptWithCode,
+            content: systemPrompt.content,
           },
-          // 過去のユーザー・アシスタントメッセージ（systemを除く）
-          ...updatedMessages.slice(1).map((msg) => ({
+          // 過去のユーザー・アシスタントメッセージ（最新のメッセージを除く）
+          ...updatedMessages.slice(1, -1).map((msg) => ({
             role: msg.role as 'user' | 'assistant',
             content: msg.content,
           })),
+          // 最新のユーザーメッセージ
+          {
+            role: 'user' as const,
+            content: isFirstMessage
+              ? // 最初のメッセージ: コード情報を含めた質問形式
+                `以下の${language}コードを${
+                  reviewStyle === 'review' ? 'レビュー' : '解説'
+                }してください：\n\n\`\`\`${language}\n${content}\n\`\`\``
+              : // 2回目以降: ユーザーの質問をそのまま送信
+                content,
+          },
         ];
+
+        console.log('Messages for AI:', messagesForAI); // デバッグ用ログ
+        console.log('messagesForAI.length:', messagesForAI.length);
 
         // ストリーミング生成
         let fullResponse = '';
@@ -364,20 +391,14 @@ ${content}
             );
           }
 
-          /**
-           * ストリーミング完了後、ゲストユーザーまたはオフライン時はセッションに保存
-           */
-          if (!isAuthenticated || !isOnline) {
-            setMessages((currentMessages) => {
-              const finalMessages = currentMessages.map((msg) =>
-                msg.id === assistantMessageId
-                  ? { ...msg, content: fullResponse }
-                  : msg
-              );
-              saveChatSession(finalMessages);
-              return finalMessages;
-            });
-          }
+          // ストリーミング完了後、メッセージを更新（DB保存は将来実装）
+          setMessages((currentMessages) =>
+            currentMessages.map((msg) =>
+              msg.id === assistantMessageId
+                ? { ...msg, content: fullResponse }
+                : msg
+            )
+          );
         } finally {
           setIsGenerating(false);
         }
@@ -390,6 +411,8 @@ ${content}
       showToast('レビュー生成中にエラーが発生しました', 'error');
       setIsGenerating(false);
     }
+
+    console.log('=== handleSendMessage End ===');
   };
 
   // 生成停止処理

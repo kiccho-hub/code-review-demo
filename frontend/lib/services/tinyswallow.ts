@@ -35,6 +35,7 @@ export class TinySwallowService {
   private downloadProgress: number = 0;
   private progressCallback?: (report: ProgressReport) => void;
   private abortController: AbortController | null = null;
+  private generationAbortController: AbortController | null = null; // 生成停止用
 
   // モデル設定（TinySwallow-ChatUIと同じ設定）
   private readonly appConfig: webllm.AppConfig = {
@@ -152,6 +153,15 @@ export class TinySwallowService {
       );
     }
 
+    // 前回の生成を停止
+    if (this.generationAbortController) {
+      this.generationAbortController.abort();
+    }
+
+    // 新しいAbortControllerを作成
+    this.generationAbortController = new AbortController();
+    const currentController = this.generationAbortController;
+
     try {
       const completion = await this.engine.chat.completions.create({
         stream: true,
@@ -165,14 +175,41 @@ export class TinySwallowService {
       });
 
       for await (const chunk of completion) {
+        // Abortされた場合は即座に終了
+        if (currentController.signal.aborted) {
+          console.log('[TinySwallow] Generation aborted by user');
+          break;
+        }
+
         const content = chunk.choices[0]?.delta.content;
         if (content) {
           yield content;
         }
       }
     } catch (error) {
-      console.error('Error generating review:', error);
-      throw error;
+      // Abortエラーはログのみ
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.log('[TinySwallow] Generation stopped by user');
+      } else {
+        console.error('Error generating review:', error);
+        throw error;
+      }
+    } finally {
+      // クリーンアップ
+      if (this.generationAbortController === currentController) {
+        this.generationAbortController = null;
+      }
+    }
+  }
+
+  /**
+   * 現在の生成を停止
+   */
+  stopGeneration(): void {
+    if (this.generationAbortController) {
+      this.generationAbortController.abort();
+      this.generationAbortController = null;
+      console.log('[TinySwallow] Generation stopped');
     }
   }
 

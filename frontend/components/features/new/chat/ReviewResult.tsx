@@ -10,6 +10,7 @@ interface ReviewResultProps {
   timestamp: string;
   reviewStyle?: 'review' | 'explain';
   onCopy?: () => void;
+  isGenerating?: boolean; // 生成中フラグ
 }
 
 // ReviewResultコンポーネント
@@ -19,6 +20,7 @@ const ReviewResult = ({
   timestamp,
   reviewStyle = 'review',
   onCopy,
+  isGenerating = false,
 }: ReviewResultProps) => {
   // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
@@ -79,11 +81,12 @@ const ReviewResult = ({
           <SparklesIcon />
         </MessageAvatar>
 
-        {/* モデル名・タイムスタンプ */}
+        {/* モデル名・タイムスタンプ・生成中バッジ */}
         <MessageMeta>
           <span>{modelName}</span>
           <span>•</span>
           <span>{timestamp}</span>
+          {isGenerating && <GeneratingBadge>生成中...</GeneratingBadge>}
         </MessageMeta>
       </SystemAvatarRow>
 
@@ -324,6 +327,30 @@ const MessageMeta = styled(Box)(({ theme }) => ({
 
   '& > span:first-of-type': {
     fontWeight: 600,
+  },
+}));
+
+// 生成中バッジ
+const GeneratingBadge = styled(Box)(({ theme }) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: theme.spacing(0.5),
+  padding: theme.spacing(0.5, 1),
+  borderRadius: '12px',
+  backgroundColor: theme.palette.primary.main,
+  color: 'white',
+  ...theme.typography.caption,
+  fontWeight: 600,
+  marginLeft: theme.spacing(0.5),
+  animation: 'pulse 1.5s ease-in-out infinite',
+
+  '@keyframes pulse': {
+    '0%, 100%': {
+      opacity: 1,
+    },
+    '50%': {
+      opacity: 0.7,
+    },
   },
 }));
 

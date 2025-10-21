@@ -36,6 +36,12 @@ import { useNetworkState } from '@/hooks/useNetworkState';
 import { useProcessingPattern } from '@/hooks/useProcessingPattern';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  clearChatSession,
+  loadChatSession,
+  type ChatMessage as StoredChatMessage,
+  saveChatSession,
+} from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -135,6 +141,46 @@ const CodeReviewClient = ({
   // 認証状態の判定
   const isAuthenticated = !!session;
 
+  // 初期ロード時にSessionStorageからセッションを復元（ゲストユーザーのみ）
+  useEffect(() => {
+    // ログインユーザーの場合は復元しない（initialMessagesを優先）
+    if (isAuthenticated || initialMessages.length > 0) {
+      return;
+    }
+
+    // ゲストユーザーの場合のみSessionStorageから復元
+    const savedMessages = loadChatSession();
+    if (savedMessages && savedMessages.length > 0) {
+      // StoredChatMessage から Message 型に変換
+      const restoredMessages: Message[] = savedMessages.map((msg, index) => ({
+        id: `restored-${index}-${Date.now()}`,
+        role: msg.role,
+        content: msg.content,
+        timestamp: msg.timestamp,
+        modelName: msg.modelName,
+      }));
+
+      setMessages(restoredMessages);
+      console.log(
+        `[CodeReviewClient] Restored ${restoredMessages.length} messages from SessionStorage`
+      );
+    }
+  }, [isAuthenticated, initialMessages]);
+
+  // メッセージが更新されたらSessionStorageに保存（ゲストユーザーのみ）
+  useEffect(() => {
+    if (!isAuthenticated && messages.length > 0) {
+      const storedMessages: StoredChatMessage[] = messages.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+        timestamp: msg.timestamp,
+        modelName: msg.modelName || MODEL_NAMES.TINYSWALLOW,
+      }));
+
+      saveChatSession(storedMessages);
+    }
+  }, [messages, isAuthenticated]);
+
   // TinySwallowモデルのダウンロード状態をチェック
   useEffect(() => {
     const checkModelStatus = async () => {
@@ -215,11 +261,38 @@ const CodeReviewClient = ({
         );
         const service = getTinySwallowService();
 
-        // システムプロンプトの構築
+        // システムプロンプトの構築（詳細なレビュー・解説指示）
         const systemPrompt =
           reviewStyle === 'review'
-            ? 'あなたは優秀なコードレビュアーです。コードの改善点を指摘し、具体的な修正案を提示してください。'
-            : 'あなたは優秀なプログラミング講師です。コードの仕組みを分かりやすく説明してください。';
+            ? `あなたは優秀なコードレビュアーです。以下の観点でコードをレビューしてください：
+
+1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
+2. **コード品質**: 可読性、命名規則、コメント
+3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
+4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
+5. **保守性**: コード複雑度、責務分離、リファクタリング提案
+
+レビュー結果は以下の形式で回答してください：
+## 良い点
+- ...
+
+## 改善点
+### 1. [改善項目]
+[詳細な説明]`
+            : `あなたは優秀なプログラミング講師です。以下のコードについて、初心者にもわかりやすく解説してください：
+
+1. **コードの目的**: このコードが何をしているか
+2. **主要な処理**: ステップバイステップでの説明
+3. **使用している技術**: 言語の機能や構文の説明
+4. **注意点**: 実行時の注意事項や前提条件
+
+解説は以下の形式で回答してください：
+## コードの概要
+[全体的な説明]
+
+## 詳細解説
+### [セクション1]
+[説明]`;
 
         const chatMessages = [
           { role: 'system' as const, content: systemPrompt },
@@ -271,10 +344,23 @@ const CodeReviewClient = ({
   };
 
   // 生成停止処理
-  const handleStopGenerating = () => {
+  const handleStopGenerating = async () => {
     setIsGenerating(false);
-    console.log('生成を停止しました');
-    // TODO: TinySwallowServiceの生成停止処理を実装
+    console.log('[CodeReviewClient] 生成を停止します');
+
+    // TinySwallow選択時のみ停止処理を実行
+    if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
+      try {
+        const { getTinySwallowService } = await import(
+          '@/lib/services/tinyswallow'
+        );
+        const service = getTinySwallowService();
+        service.stopGeneration();
+        showToast('生成を停止しました', 'info');
+      } catch (error) {
+        console.error('[CodeReviewClient] Error stopping generation:', error);
+      }
+    }
   };
 
   // コピーボタン処理

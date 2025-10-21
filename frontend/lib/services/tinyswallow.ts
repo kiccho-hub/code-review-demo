@@ -80,7 +80,6 @@ export class TinySwallowService {
       // WebLLMはIndexedDBに自動保存するため、エンジン初期化で確認
       return this.downloadStatus === 'completed' || this.engine !== null;
     } catch (error) {
-      console.error('Error checking model download status:', error);
       return false;
     }
   }
@@ -136,11 +135,9 @@ export class TinySwallowService {
 
       this.downloadStatus = 'completed';
       this.downloadProgress = 1.0;
-      console.log('TinySwallow model downloaded successfully!');
     } catch (error) {
       this.downloadStatus = 'error';
       this.engine = null;
-      console.error('Error downloading TinySwallow model:', error);
       throw error;
     } finally {
       this.abortController = null;
@@ -224,7 +221,6 @@ export class TinySwallowService {
       for await (const chunk of completion) {
         // Abortされた場合は即座に終了
         if (currentController.signal.aborted) {
-          console.log('[TinySwallow] Generation aborted by user');
           break;
         }
 
@@ -234,11 +230,8 @@ export class TinySwallowService {
         }
       }
     } catch (error) {
-      // Abortエラーはログのみ
-      if (error instanceof Error && error.name === 'AbortError') {
-        console.log('[TinySwallow] Generation stopped by user');
-      } else {
-        console.error('Error generating review:', error);
+      // Abortエラーは無視、それ以外は再スロー
+      if (error instanceof Error && error.name !== 'AbortError') {
         throw error;
       }
     } finally {
@@ -256,10 +249,30 @@ export class TinySwallowService {
     code: string,
     language: string,
     reviewStyle: 'review' | 'explain',
+    conversationHistory?: Array<{
+      role: 'user' | 'assistant';
+      content: string;
+    }>,
     options: GenerateOptions = {}
   ): AsyncGenerator<string, void, unknown> {
     const messages = this.buildMessages(code, language, reviewStyle);
-    yield* this.generateStreaming(messages, options);
+
+    // 会話履歴がある場合、システムメッセージと最新ユーザーメッセージの間に挿入
+    if (conversationHistory && conversationHistory.length > 0) {
+      const systemMessage = messages[0]; // システムプロンプト
+      const userMessage = messages[1]; // 最新のユーザーメッセージ
+
+      // システム → 履歴 → 最新ユーザーメッセージ の順に構築
+      const messagesWithHistory: ChatMessage[] = [
+        systemMessage,
+        ...conversationHistory,
+        userMessage,
+      ];
+
+      yield* this.generateStreaming(messagesWithHistory, options);
+    } else {
+      yield* this.generateStreaming(messages, options);
+    }
   }
 
   /**
@@ -269,7 +282,6 @@ export class TinySwallowService {
     if (this.generationAbortController) {
       this.generationAbortController.abort();
       this.generationAbortController = null;
-      console.log('[TinySwallow] Generation stopped');
     }
   }
 

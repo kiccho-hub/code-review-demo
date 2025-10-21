@@ -39,8 +39,9 @@ import {
   addToConversationHistory,
   clearConversationHistory,
   loadChatSession,
-  loadConversationHistory,
   saveChatSession,
+  type ConversationMessage,
+  loadConversationHistory,
 } from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
@@ -157,21 +158,6 @@ const CodeReviewClient = ({
         modelName: msg.modelName,
       }));
       setMessages(restoredMessages);
-      console.log(
-        '[CodeReviewClient] ✅ Restored messages from SessionStorage:',
-        {
-          count: restoredMessages.length,
-        }
-      );
-    }
-
-    // 会話履歴も読み込んでコンソールに表示
-    const conversationHistory = loadConversationHistory();
-    if (conversationHistory && conversationHistory.length > 0) {
-      console.log(
-        '[CodeReviewClient] 💬 Conversation history context:',
-        conversationHistory
-      );
     }
   }, [isAuthenticated, initialMessages]);
 
@@ -253,14 +239,6 @@ const CodeReviewClient = ({
 
     setMessages([...messages, userMessage]);
 
-    // ゲストユーザーの場合、会話履歴にユーザーメッセージを追加
-    if (!isAuthenticated) {
-      addToConversationHistory({
-        role: 'user',
-        content,
-      });
-    }
-
     setIsGenerating(true);
 
     try {
@@ -273,6 +251,15 @@ const CodeReviewClient = ({
 
         const service = getTinySwallowService();
         const language = detectLanguage(content);
+
+        // ゲストユーザーの場合のみ会話履歴を読み込む（プロンプト合成用）
+        let conversationHistory: ConversationMessage[] | undefined;
+        if (!isAuthenticated) {
+          const history = loadConversationHistory();
+          if (history && history.length > 0) {
+            conversationHistory = history;
+          }
+        }
 
         // ストリーミング生成
         let fullResponse = '';
@@ -292,10 +279,12 @@ const CodeReviewClient = ({
         setMessages((prev) => [...prev, tempMessage]);
 
         try {
+          // 会話履歴をプロンプトに含めて生成
           for await (const chunk of service.generateReviewStreaming(
             content,
             language,
-            reviewStyle
+            reviewStyle,
+            conversationHistory // 会話履歴を渡す
           )) {
             fullResponse += chunk;
             setMessages((prev) =>
@@ -307,12 +296,21 @@ const CodeReviewClient = ({
             );
           }
 
-          // 生成完了後、ゲストユーザーの場合は会話履歴にアシスタントメッセージを追加
-          if (!isAuthenticated && fullResponse) {
+          // ストリーミング完了後、ゲストユーザーの場合は会話履歴に保存
+          if (!isAuthenticated) {
+            // ユーザーメッセージを追加
             addToConversationHistory({
-              role: 'assistant',
-              content: fullResponse,
+              role: 'user',
+              content,
             });
+
+            // AIレスポンスを追加
+            if (fullResponse) {
+              addToConversationHistory({
+                role: 'assistant',
+                content: fullResponse,
+              });
+            }
           }
         } finally {
           // ストリーミング完了後、必ず生成中フラグをfalseにする
@@ -333,7 +331,6 @@ const CodeReviewClient = ({
   // 生成停止処理
   const handleStopGenerating = async () => {
     setIsGenerating(false);
-    console.log('[CodeReviewClient] 生成を停止します');
 
     // TinySwallow選択時のみ停止処理を実行
     if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
@@ -345,14 +342,14 @@ const CodeReviewClient = ({
         service.stopGeneration();
         showToast('生成を停止しました', 'info');
       } catch (error) {
-        console.error('[CodeReviewClient] Error stopping generation:', error);
+        // Silent error handling
       }
     }
   };
 
   // コピーボタン処理
   const handleCopy = () => {
-    console.log('コピー処理');
+    // TODO: クリップボードへのコピー実装
   };
 
   return (

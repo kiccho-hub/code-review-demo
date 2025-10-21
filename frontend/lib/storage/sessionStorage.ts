@@ -23,7 +23,6 @@ export interface ChatMessage {
 // チャットセッションの型定義
 export interface ChatSession {
   messages: ChatMessage[];
-  lastUpdated: string;
 }
 
 /**
@@ -64,17 +63,11 @@ export const saveChatSession = (
     const chatMessages: ChatMessage[] = messages.map(convertToChatMessage);
     const session: ChatSession = {
       messages: chatMessages,
-      lastUpdated: new Date().toISOString(),
     };
 
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-    console.log('[SessionStorage] ✅ Chat session saved:', {
-      messageCount: messages.length,
-      lastMessage: messages[messages.length - 1]?.content.substring(0, 50),
-      lastUpdated: session.lastUpdated,
-    });
   } catch (error) {
-    console.error('[SessionStorage] ❌ Failed to save session:', error);
+    // Silent error handling
   }
 };
 
@@ -85,20 +78,12 @@ export const loadChatSession = (): ChatMessage[] | null => {
   try {
     const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!stored) {
-      console.log('[SessionStorage] ℹ️ No saved session found');
       return null;
     }
 
     const session: ChatSession = JSON.parse(stored);
-    console.log('[SessionStorage] ✅ Chat session loaded:', {
-      messageCount: session.messages.length,
-      lastUpdated: session.lastUpdated,
-      firstMessage: session.messages[0]?.content.substring(0, 50),
-    });
-
     return session.messages;
   } catch (error) {
-    console.error('[SessionStorage] ❌ Failed to parse session:', error);
     return null;
   }
 };
@@ -109,9 +94,8 @@ export const loadChatSession = (): ChatMessage[] | null => {
 export const clearChatSession = (): void => {
   try {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    console.log('[SessionStorage] Chat session cleared');
   } catch (error) {
-    console.error('[SessionStorage] Failed to clear session:', error);
+    // Silent error handling
   }
 };
 
@@ -120,11 +104,8 @@ export const clearChatSession = (): void => {
  */
 export const hasChatSession = (): boolean => {
   try {
-    const exists = sessionStorage.getItem(SESSION_STORAGE_KEY) !== null;
-    console.log('[SessionStorage] Session exists:', exists);
-    return exists;
+    return sessionStorage.getItem(SESSION_STORAGE_KEY) !== null;
   } catch (error) {
-    console.error('[SessionStorage] ❌ Failed to check session:', error);
     return false;
   }
 };
@@ -145,15 +126,8 @@ export const saveConversationHistory = (
 ): void => {
   try {
     sessionStorage.setItem(CONVERSATION_HISTORY_KEY, JSON.stringify(messages));
-    console.log('[SessionStorage] 💬 Conversation history saved:', {
-      messageCount: messages.length,
-      preview: messages.slice(-2), // 最新2件をプレビュー
-    });
   } catch (error) {
-    console.error(
-      '[SessionStorage] ❌ Failed to save conversation history:',
-      error
-    );
+    // Silent error handling
   }
 };
 
@@ -164,22 +138,12 @@ export const loadConversationHistory = (): ConversationMessage[] | null => {
   try {
     const stored = sessionStorage.getItem(CONVERSATION_HISTORY_KEY);
     if (!stored) {
-      console.log('[SessionStorage] ℹ️ No conversation history found');
       return null;
     }
 
     const history: ConversationMessage[] = JSON.parse(stored);
-    console.log('[SessionStorage] 💬 Conversation history loaded:', {
-      messageCount: history.length,
-      preview: history.slice(-2), // 最新2件をプレビュー
-    });
-
     return history;
   } catch (error) {
-    console.error(
-      '[SessionStorage] ❌ Failed to parse conversation history:',
-      error
-    );
     return null;
   }
 };
@@ -191,25 +155,11 @@ export const addToConversationHistory = (
   message: ConversationMessage
 ): void => {
   try {
-    // 既存の履歴を取得（なければ空配列）
     const history = loadConversationHistory() || [];
-
-    // 新しいメッセージを配列の末尾に追加
     history.push(message);
-
-    // 保存
     saveConversationHistory(history);
-
-    console.log('[SessionStorage] ➕ Message added to history:', {
-      role: message.role,
-      contentPreview: message.content.substring(0, 50) + '...',
-      totalMessages: history.length,
-    });
   } catch (error) {
-    console.error(
-      '[SessionStorage] ❌ Failed to add message to history:',
-      error
-    );
+    // Silent error handling
   }
 };
 
@@ -219,12 +169,8 @@ export const addToConversationHistory = (
 export const clearConversationHistory = (): void => {
   try {
     sessionStorage.removeItem(CONVERSATION_HISTORY_KEY);
-    console.log('[SessionStorage] 🗑️ Conversation history cleared');
   } catch (error) {
-    console.error(
-      '[SessionStorage] ❌ Failed to clear conversation history:',
-      error
-    );
+    // Silent error handling
   }
 };
 
@@ -233,14 +179,8 @@ export const clearConversationHistory = (): void => {
  */
 export const hasConversationHistory = (): boolean => {
   try {
-    const exists = sessionStorage.getItem(CONVERSATION_HISTORY_KEY) !== null;
-    console.log('[SessionStorage] Conversation history exists:', exists);
-    return exists;
+    return sessionStorage.getItem(CONVERSATION_HISTORY_KEY) !== null;
   } catch (error) {
-    console.error(
-      '[SessionStorage] ❌ Failed to check conversation history:',
-      error
-    );
     return false;
   }
 };

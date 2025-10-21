@@ -3,16 +3,8 @@
 import { Box, styled } from '@mui/material';
 import type { Session } from 'next-auth';
 import { MODEL_NAMES } from '@/lib/constants';
+import type { Message } from '@/types/message';
 import ReviewResult from './ReviewResult';
-
-// メッセージの型定義
-export interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-  modelName?: string;
-}
 
 // ChatMessagesのProps
 interface ChatMessagesProps {
@@ -31,9 +23,12 @@ const ChatMessages = ({
   reviewStyle,
   onCopy,
 }: ChatMessagesProps) => {
+  // システムプロンプトは表示しない
+  const displayMessages = messages.filter((msg) => msg.role !== 'system');
+
   return (
     <>
-      {messages.map((message, index) =>
+      {displayMessages.map((message, index) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatarRow>
@@ -55,10 +50,10 @@ const ChatMessages = ({
             key={message.id}
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
-            timestamp={message.timestamp}
+            timestamp={message.timestamp || ''}
             reviewStyle={reviewStyle}
             onCopy={onCopy}
-            isGenerating={isGenerating && index === messages.length - 1} // 最後のメッセージかつ生成中の場合にtrue
+            isGenerating={isGenerating && index === displayMessages.length - 1} // 最後の表示メッセージかつ生成中の場合にtrue
           />
         )
       )}

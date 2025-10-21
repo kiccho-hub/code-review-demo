@@ -36,13 +36,10 @@ import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
-  addToConversationHistory,
-  clearConversationHistory,
-  loadChatSession,
-  saveChatSession,
-  type ConversationMessage,
-  loadConversationHistory,
-} from '@/lib/storage/sessionStorage';
+  SYSTEM_PROMPT_REVIEW,
+  SYSTEM_PROMPT_EXPLAIN,
+} from '@/lib/services/tinyswallow';
+import { loadChatSession, saveChatSession } from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -119,7 +116,22 @@ const CodeReviewClient = ({
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  // システムプロンプトを含むメッセージ配列で初期化
+  const [messages, setMessages] = useState<Message[]>(() => {
+    // 履歴表示時（initialMessagesがある場合）
+    if (initialMessages.length > 0) {
+      return initialMessages; // サーバーから取得した履歴をそのまま使用
+    }
+
+    // 新規会話時（システムプロンプトのみ）
+    return [
+      {
+        id: 'system-prompt',
+        role: 'system',
+        content: SYSTEM_PROMPT_REVIEW, // 初期値: review
+      },
+    ];
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
@@ -139,54 +151,68 @@ const CodeReviewClient = ({
   // 認証状態の判定
   const isAuthenticated = !!session;
 
-  // 初期ロード時にSessionStorageからセッションを復元（ゲストユーザーのみ）
+  /**
+   * 初期ロード時にSessionStorageからセッションを復元（ゲストユーザーまたはオフライン時）
+   *
+   * 重要: この useEffect は初回マウント時のみ実行される（依存配列が空）
+   * これにより無限ループを防ぎ、ページ読み込み時の一度だけ復元が行われる
+   */
   useEffect(() => {
-    // ログインユーザーの場合は復元しない（initialMessagesを優先）
-    if (isAuthenticated || initialMessages.length > 0) {
+    // ログインユーザーかつオンライン時は復元しない（initialMessagesを優先）
+    if ((isAuthenticated && isOnline) || initialMessages.length > 0) {
       return;
     }
 
-    // ゲストユーザーの場合のみSessionStorageから復元
+    // ゲストユーザーまたはオフライン時のみSessionStorageから復元
     const savedMessages = loadChatSession();
     if (savedMessages && savedMessages.length > 0) {
-      // ChatMessage から Message 型に変換（timestampを文字列のまま保持）
-      const restoredMessages: Message[] = savedMessages.map((msg) => ({
-        id: msg.id,
-        role: msg.role,
-        content: msg.content,
-        timestamp: msg.timestamp, // ISO文字列のまま使用
-        modelName: msg.modelName,
-      }));
-      setMessages(restoredMessages);
+      // SessionStorageから復元（system roleを含む全メッセージ）
+      setMessages(savedMessages);
     }
-  }, [isAuthenticated, initialMessages]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 意図的に空の依存配列を使用（初回マウント時のみ実行）
+  }, []); // 空の依存配列: 初回マウント時のみ実行
 
-  // メッセージが更新されたらSessionStorageに保存（ゲストユーザーのみ）
-  useEffect(() => {
-    if (!isAuthenticated && messages.length > 0) {
-      saveChatSession(messages);
-    }
-  }, [messages, isAuthenticated]);
+  /**
+   * 注意: 以前は messages が更新されるたびに SessionStorage に保存する useEffect があったが、
+   * これが無限ループの原因となっていたため削除した。
+   *
+   * 新しい仕様:
+   * - ユーザーメッセージ: handleSendMessage内で送信時に即座に保存
+   * - システムメッセージ: ストリーミング完了後に保存
+   */
 
-  // TinySwallowモデルのダウンロード状態をチェック
+  /**
+   * TinySwallowモデルのダウンロード状態をチェックし、
+   * ダウンロード済みの場合は自動的にエンジンを初期化
+   */
   useEffect(() => {
-    const checkModelStatus = async () => {
+    const checkAndInitializeModel = async () => {
       try {
         const { getTinySwallowService } = await import(
           '@/lib/services/tinyswallow'
         );
         const service = getTinySwallowService();
+
+        // モデルがダウンロード済みかチェック
         const isDownloaded = await service.isModelDownloaded();
         setIsModelDownloaded(isDownloaded);
+
+        // ダウンロード済みの場合、エンジンを初期化
+        if (isDownloaded) {
+          console.log('Model already downloaded. Initializing engine...');
+          await service.initializeEngine();
+          console.log('Engine initialized successfully on page load');
+        }
       } catch (error) {
-        console.error('Error checking model status:', error);
+        console.error('Error checking/initializing model:', error);
         setIsModelDownloaded(false);
       } finally {
         setIsCheckingModel(false);
       }
     };
 
-    checkModelStatus();
+    checkAndInitializeModel();
   }, []);
 
   // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
@@ -217,6 +243,19 @@ const CodeReviewClient = ({
   // レビュースタイル変更処理
   const handleReviewStyleChange = (style: 'review' | 'explain') => {
     setReviewStyle(style);
+
+    // システムプロンプトを置き換え（常に配列の最初の要素）
+    setMessages((prev) => {
+      const newSystemPrompt: Message = {
+        id: 'system-prompt',
+        role: 'system',
+        content:
+          style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
+      };
+
+      // 最初の要素（システムプロンプト）を置き換え、残りは保持
+      return [newSystemPrompt, ...prev.slice(1)];
+    });
   };
 
   // TinySwallowダウンロード完了時の処理
@@ -225,8 +264,15 @@ const CodeReviewClient = ({
     showToast('TinySwallowのダウンロードが完了しました！', 'success');
   };
 
-  // メッセージ送信処理
+  /**
+   * メッセージ送信処理
+   *
+   * SessionStorage保存タイミング（ゲストユーザーまたはオフライン時）:
+   * 1. ユーザーメッセージ: 送信時に即座に保存
+   * 2. システムメッセージ: ストリーミング完了後に保存
+   */
   const handleSendMessage = async (content: string) => {
+    // ユーザーメッセージを作成
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -237,12 +283,18 @@ const CodeReviewClient = ({
       }),
     };
 
-    setMessages([...messages, userMessage]);
+    // メッセージ配列に追加
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
+
+    // SessionStorageに保存（ゲスト/オフライン時）
+    if (!isAuthenticated || !isOnline) {
+      saveChatSession(updatedMessages);
+    }
 
     setIsGenerating(true);
 
     try {
-      // TinySwallow選択時はTinySwallowServiceを使用
       if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
         const { getTinySwallowService } = await import(
           '@/lib/services/tinyswallow'
@@ -252,14 +304,32 @@ const CodeReviewClient = ({
         const service = getTinySwallowService();
         const language = detectLanguage(content);
 
-        // ゲストユーザーの場合のみ会話履歴を読み込む（プロンプト合成用）
-        let conversationHistory: ConversationMessage[] | undefined;
-        if (!isAuthenticated) {
-          const history = loadConversationHistory();
-          if (history && history.length > 0) {
-            conversationHistory = history;
-          }
-        }
+        /**
+         * AIリクエスト用のメッセージを準備
+         *
+         * システムプロンプトにコード情報を追加して、
+         * AIが対象コードを理解できるようにする
+         */
+        const systemPromptWithCode = `${updatedMessages[0].content}
+
+### 対象コード
+\`\`\`${language}
+${content}
+\`\`\`
+
+上記のコードについて、ユーザーの質問に答えてください。`;
+
+        const messagesForAI = [
+          {
+            role: 'system' as const,
+            content: systemPromptWithCode,
+          },
+          // 過去のユーザー・アシスタントメッセージ（systemを除く）
+          ...updatedMessages.slice(1).map((msg) => ({
+            role: msg.role as 'user' | 'assistant',
+            content: msg.content,
+          })),
+        ];
 
         // ストリーミング生成
         let fullResponse = '';
@@ -281,12 +351,10 @@ const CodeReviewClient = ({
         try {
           // 会話履歴をプロンプトに含めて生成
           for await (const chunk of service.generateReviewStreaming(
-            content,
-            language,
-            reviewStyle,
-            conversationHistory // 会話履歴を渡す
+            messagesForAI
           )) {
             fullResponse += chunk;
+            // UI更新: ストリーミング中はリアルタイムに表示
             setMessages((prev) =>
               prev.map((msg) =>
                 msg.id === assistantMessageId
@@ -296,28 +364,24 @@ const CodeReviewClient = ({
             );
           }
 
-          // ストリーミング完了後、ゲストユーザーの場合は会話履歴に保存
-          if (!isAuthenticated) {
-            // ユーザーメッセージを追加
-            addToConversationHistory({
-              role: 'user',
-              content,
+          /**
+           * ストリーミング完了後、ゲストユーザーまたはオフライン時はセッションに保存
+           */
+          if (!isAuthenticated || !isOnline) {
+            setMessages((currentMessages) => {
+              const finalMessages = currentMessages.map((msg) =>
+                msg.id === assistantMessageId
+                  ? { ...msg, content: fullResponse }
+                  : msg
+              );
+              saveChatSession(finalMessages);
+              return finalMessages;
             });
-
-            // AIレスポンスを追加
-            if (fullResponse) {
-              addToConversationHistory({
-                role: 'assistant',
-                content: fullResponse,
-              });
-            }
           }
         } finally {
-          // ストリーミング完了後、必ず生成中フラグをfalseにする
           setIsGenerating(false);
         }
       } else {
-        // TODO: GPT-4o API統合を実装
         showToast('GPT-4o機能は現在開発中です', 'info');
         setIsGenerating(false);
       }
@@ -341,7 +405,7 @@ const CodeReviewClient = ({
         const service = getTinySwallowService();
         service.stopGeneration();
         showToast('生成を停止しました', 'info');
-      } catch (error) {
+      } catch (_error) {
         // Silent error handling
       }
     }
@@ -382,7 +446,7 @@ const CodeReviewClient = ({
 
           {/* チャットエリア */}
           <ChatArea data-testid="chat-area">
-            {messages.length === 0 ? (
+            {messages.length === 1 ? ( // システムプロンプトのみ = 空の状態
               <EmptyState
                 showDownloader={
                   !isModelDownloaded &&

@@ -3,87 +3,47 @@
  *
  * ゲストユーザーのチャットセッションをSessionStorageで管理
  * ブラウザを閉じると自動削除され、プライバシーが保護される
+ *
+ * 注意: system roleを含む全メッセージを保存する
  */
 
-// 既存のキー（詳細データ用）
+import type { Message } from '@/types/message';
+
+// SessionStorageキー
 const SESSION_STORAGE_KEY = 'tinyswallow_chat_session';
 
-// 新規キー（会話履歴用 - シンプルなJSON配列）
-const CONVERSATION_HISTORY_KEY = 'tinyswallow_conversation_history';
-
-// チャットメッセージの型定義（保存用）
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string; // ISO文字列形式で保存
-  modelName?: string;
-}
-
-// チャットセッションの型定義
-export interface ChatSession {
-  messages: ChatMessage[];
-}
-
 /**
- * Message型からChatMessage型への変換
+ * チャットセッションをSessionStorageに保存
+ *
+ * 注意: system roleのメッセージも含めて保存する
  */
-const convertToChatMessage = (message: {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string | Date;
-  modelName?: string;
-}): ChatMessage => {
-  return {
-    id: message.id,
-    role: message.role,
-    content: message.content,
-    timestamp:
-      typeof message.timestamp === 'string'
-        ? message.timestamp
-        : message.timestamp.toISOString(),
-    modelName: message.modelName,
-  };
-};
-
-/**
- * セッションを保存
- */
-export const saveChatSession = (
-  messages: Array<{
-    id: string;
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: string | Date;
-    modelName?: string;
-  }>
-): void => {
+export const saveChatSession = (messages: Message[]): void => {
   try {
-    const chatMessages: ChatMessage[] = messages.map(convertToChatMessage);
-    const session: ChatSession = {
-      messages: chatMessages,
+    const sessionData = {
+      messages, // system roleを含む全メッセージ
+      timestamp: new Date().toISOString(),
     };
 
-    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
   } catch (error) {
-    // Silent error handling
+    console.error('Failed to save chat session:', error);
   }
 };
 
 /**
- * セッションを読み込み
+ * SessionStorageからチャットセッションを読み込み
+ *
+ * 注意: system roleを含む全メッセージを返す
  */
-export const loadChatSession = (): ChatMessage[] | null => {
+export const loadChatSession = (): Message[] | null => {
   try {
     const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (!stored) {
-      return null;
-    }
+    if (!stored) return null;
 
-    const session: ChatSession = JSON.parse(stored);
-    return session.messages;
+    const sessionData = JSON.parse(stored);
+    return sessionData.messages; // system roleを含む全メッセージを返す
   } catch (error) {
+    console.error('Failed to load chat session:', error);
     return null;
   }
 };
@@ -105,81 +65,6 @@ export const clearChatSession = (): void => {
 export const hasChatSession = (): boolean => {
   try {
     return sessionStorage.getItem(SESSION_STORAGE_KEY) !== null;
-  } catch (error) {
-    return false;
-  }
-};
-
-/**
- * 会話履歴メッセージの型定義（シンプル版）
- */
-export interface ConversationMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-/**
- * 会話履歴配列を保存
- */
-export const saveConversationHistory = (
-  messages: ConversationMessage[]
-): void => {
-  try {
-    sessionStorage.setItem(CONVERSATION_HISTORY_KEY, JSON.stringify(messages));
-  } catch (error) {
-    // Silent error handling
-  }
-};
-
-/**
- * 会話履歴配列を読み込み
- */
-export const loadConversationHistory = (): ConversationMessage[] | null => {
-  try {
-    const stored = sessionStorage.getItem(CONVERSATION_HISTORY_KEY);
-    if (!stored) {
-      return null;
-    }
-
-    const history: ConversationMessage[] = JSON.parse(stored);
-    return history;
-  } catch (error) {
-    return null;
-  }
-};
-
-/**
- * 会話履歴に新しいメッセージを追加
- */
-export const addToConversationHistory = (
-  message: ConversationMessage
-): void => {
-  try {
-    const history = loadConversationHistory() || [];
-    history.push(message);
-    saveConversationHistory(history);
-  } catch (error) {
-    // Silent error handling
-  }
-};
-
-/**
- * 会話履歴をクリア
- */
-export const clearConversationHistory = (): void => {
-  try {
-    sessionStorage.removeItem(CONVERSATION_HISTORY_KEY);
-  } catch (error) {
-    // Silent error handling
-  }
-};
-
-/**
- * 会話履歴の存在確認
- */
-export const hasConversationHistory = (): boolean => {
-  try {
-    return sessionStorage.getItem(CONVERSATION_HISTORY_KEY) !== null;
   } catch (error) {
     return false;
   }

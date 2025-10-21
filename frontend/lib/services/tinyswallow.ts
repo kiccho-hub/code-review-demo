@@ -3,8 +3,8 @@
  */
 import * as webllm from '@mlc-ai/web-llm';
 
-// システムプロンプト定数
-const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーです。以下の観点でコードが入力されたらレビューしてください：
+// システムプロンプト定数（エクスポート）
+export const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーです。以下の観点でコードが入力されたらレビューしてください：
 
 1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
 2. **コード品質**: 可読性、命名規則、コメント
@@ -12,7 +12,7 @@ const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーで�
 4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
 5. **保守性**: コード複雑度、責務分離、リファクタリング提案`;
 
-const SYSTEM_PROMPT_EXPLAIN = `あなたは優秀なプログラミング講師です。以下の観点でコードが入力されたら、初心者にもわかりやすく解説してください：
+export const SYSTEM_PROMPT_EXPLAIN = `あなたは優秀なプログラミング講師です。以下の観点でコードが入力されたら、初心者にもわかりやすく解説してください：
 
 1. **目的**: このコードが何を実現しようとしているか
 2. **処理内容**: どのような処理を行っているか（概要）
@@ -73,13 +73,18 @@ export class TinySwallowService {
 
   /**
    * モデルがダウンロード済みかチェック
+   *
+   * IndexedDBにモデルデータが存在するか確認する
+   * engineが未初期化でも、WebLLMのAPIを直接使用してチェック
    */
   async isModelDownloaded(): Promise<boolean> {
     try {
-      // IndexedDBに保存されているか確認
-      // WebLLMはIndexedDBに自動保存するため、エンジン初期化で確認
-      return this.downloadStatus === 'completed' || this.engine !== null;
+      // WebLLMのhasModelInCache APIを使用してIndexedDBをチェック
+      const hasModel = await webllm.hasModelInCache('TinySwallow-1.5B');
+      console.log(`Model in cache: ${hasModel}`);
+      return hasModel;
     } catch (error) {
+      console.error('Error checking model download status:', error);
       return false;
     }
   }
@@ -96,6 +101,50 @@ export class TinySwallowService {
    */
   getDownloadProgress(): number {
     return this.downloadProgress * 100;
+  }
+
+  /**
+   * エンジンを初期化（ダウンロード済みモデルを使用）
+   *
+   * ページリロード後など、既にダウンロード済みのモデルを初期化する際に使用
+   * 冪等性を保証: 既に初期化済みの場合はスキップ
+   */
+  async initializeEngine(
+    onProgress?: (report: ProgressReport) => void
+  ): Promise<void> {
+    // 既に初期化済みの場合はスキップ
+    if (this.engine) {
+      console.log('Engine already initialized');
+      return;
+    }
+
+    try {
+      console.log('Initializing TinySwallow engine...');
+
+      // WebLLMエンジンを初期化（IndexedDBから既存モデルを読み込む）
+      this.engine = await webllm.CreateMLCEngine('TinySwallow-1.5B', {
+        appConfig: this.appConfig,
+        initProgressCallback: (report) => {
+          this.downloadProgress = report.progress;
+          if (onProgress) {
+            onProgress({
+              progress: report.progress,
+              text: report.text,
+              timeElapsed: report.timeElapsed,
+            });
+          }
+        },
+      });
+
+      this.downloadStatus = 'completed';
+      this.downloadProgress = 1.0;
+      console.log('TinySwallow engine initialized successfully');
+    } catch (error) {
+      console.error('Failed to initialize engine:', error);
+      this.downloadStatus = 'error';
+      this.engine = null;
+      throw error;
+    }
   }
 
   /**
@@ -243,35 +292,65 @@ export class TinySwallowService {
   }
 
   /**
-   * レビュースタイルに応じたストリーミング生成（簡易インターフェース）
+   * ストリーミングでコードレビューを生成（会話履歴対応）
+   *
+   * @param messages - 会話履歴を含むメッセージ配列
+   *   - messages[0]: システムプロンプト（role: 'system'）
+   *   - messages[1~n]: ユーザーとアシスタントの会話履歴
+   * @returns ストリーミングで生成されたテキスト
    */
   async *generateReviewStreaming(
-    code: string,
-    language: string,
-    reviewStyle: 'review' | 'explain',
-    conversationHistory?: Array<{
-      role: 'user' | 'assistant';
-      content: string;
-    }>,
+    messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
     options: GenerateOptions = {}
   ): AsyncGenerator<string, void, unknown> {
-    const messages = this.buildMessages(code, language, reviewStyle);
+    if (!this.engine) {
+      throw new Error(
+        'エンジンが初期化されていません。先にモデルをダウンロードしてください。'
+      );
+    }
 
-    // 会話履歴がある場合、システムメッセージと最新ユーザーメッセージの間に挿入
-    if (conversationHistory && conversationHistory.length > 0) {
-      const systemMessage = messages[0]; // システムプロンプト
-      const userMessage = messages[1]; // 最新のユーザーメッセージ
+    // 前回の生成を停止
+    if (this.generationAbortController) {
+      this.generationAbortController.abort();
+    }
 
-      // システム → 履歴 → 最新ユーザーメッセージ の順に構築
-      const messagesWithHistory: ChatMessage[] = [
-        systemMessage,
-        ...conversationHistory,
-        userMessage,
-      ];
+    // 新しいAbortControllerを作成
+    this.generationAbortController = new AbortController();
+    const currentController = this.generationAbortController;
 
-      yield* this.generateStreaming(messagesWithHistory, options);
-    } else {
-      yield* this.generateStreaming(messages, options);
+    try {
+      const completion = await this.engine.chat.completions.create({
+        stream: true,
+        messages: messages.map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        })),
+        temperature: options.temperature ?? 0.7,
+        top_p: options.top_p ?? 0.95,
+        logit_bias: { '14444': -100 },
+      });
+
+      for await (const chunk of completion) {
+        // Abortされた場合は即座に終了
+        if (currentController.signal.aborted) {
+          break;
+        }
+
+        const content = chunk.choices[0]?.delta.content;
+        if (content) {
+          yield content;
+        }
+      }
+    } catch (error) {
+      // Abortエラーは無視、それ以外は再スロー
+      if (error instanceof Error && error.name !== 'AbortError') {
+        throw error;
+      }
+    } finally {
+      // クリーンアップ
+      if (this.generationAbortController === currentController) {
+        this.generationAbortController = null;
+      }
     }
   }
 

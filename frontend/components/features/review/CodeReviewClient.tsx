@@ -35,11 +35,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
-import {
-  loadChatSession,
-  type ChatMessage as StoredChatMessage,
-  saveChatSession,
-} from '@/lib/storage/sessionStorage';
+import { loadChatSession, saveChatSession } from '@/lib/storage/sessionStorage';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -146,18 +142,20 @@ const CodeReviewClient = ({
     // ゲストユーザーの場合のみSessionStorageから復元
     const savedMessages = loadChatSession();
     if (savedMessages && savedMessages.length > 0) {
-      // StoredChatMessage から Message 型に変換
-      const restoredMessages: Message[] = savedMessages.map((msg, index) => ({
-        id: `restored-${index}-${Date.now()}`,
+      // ChatMessage から Message 型に変換（timestampを文字列のまま保持）
+      const restoredMessages: Message[] = savedMessages.map((msg) => ({
+        id: msg.id,
         role: msg.role,
         content: msg.content,
-        timestamp: msg.timestamp,
+        timestamp: msg.timestamp, // ISO文字列のまま使用
         modelName: msg.modelName,
       }));
-
       setMessages(restoredMessages);
       console.log(
-        `[CodeReviewClient] Restored ${restoredMessages.length} messages from SessionStorage`
+        '[CodeReviewClient] ✅ Restored messages from SessionStorage:',
+        {
+          count: restoredMessages.length,
+        }
       );
     }
   }, [isAuthenticated, initialMessages]);
@@ -165,14 +163,7 @@ const CodeReviewClient = ({
   // メッセージが更新されたらSessionStorageに保存（ゲストユーザーのみ）
   useEffect(() => {
     if (!isAuthenticated && messages.length > 0) {
-      const storedMessages: StoredChatMessage[] = messages.map((msg) => ({
-        role: msg.role,
-        content: msg.content,
-        timestamp: msg.timestamp,
-        modelName: msg.modelName || MODEL_NAMES.TINYSWALLOW,
-      }));
-
-      saveChatSession(storedMessages);
+      saveChatSession(messages);
     }
   }, [messages, isAuthenticated]);
 
@@ -256,38 +247,67 @@ const CodeReviewClient = ({
         );
         const service = getTinySwallowService();
 
-        // システムプロンプトの構築（詳細なレビュー・解説指示）
+        // システムプロンプトの構築（reviewとexplainで異なる詳細レベル）
         const systemPrompt =
           reviewStyle === 'review'
-            ? `あなたは優秀なコードレビュアーです。以下の観点でコードをレビューしてください：
+            ? `あなたは経験豊富な開発者です。以下のコードの概要をレビューしてください。
 
-1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
-2. **コード品質**: 可読性、命名規則、コメント
-3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
-4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
-5. **保守性**: コード複雑度、責務分離、リファクタリング提案
+**レビュー観点**:
+1. **目的**: このコードが何を実現しようとしているか
+2. **処理内容**: どのような処理を行っているか（概要）
+3. **ステップ**: 処理の流れを段階的に説明
+4. **複雑な箇所**: 長い関数や複雑なロジックがあれば簡潔に解説
+5. **改善提案**: より良い実装方法があれば提案
 
-レビュー結果は以下の形式で回答してください：
-## 良い点
-- ...
+**注意**:
+- 詳細なコード行ごとの解説は不要です
+- 開発者向けの簡潔な概要を提供してください
+- ユーザーは詳細が必要であれば追加で質問します
 
-## 改善点
-### 1. [改善項目]
-[詳細な説明]`
-            : `あなたは優秀なプログラミング講師です。以下のコードについて、初心者にもわかりやすく解説してください：
+回答形式:
+## 概要
+[コードの目的と処理内容]
 
-1. **コードの目的**: このコードが何をしているか
-2. **主要な処理**: ステップバイステップでの説明
-3. **使用している技術**: 言語の機能や構文の説明
-4. **注意点**: 実行時の注意事項や前提条件
+## 処理ステップ
+1. [ステップ1]
+2. [ステップ2]
+...
 
-解説は以下の形式で回答してください：
+## 改善提案
+- [提案1]
+- [提案2]
+`
+            : `あなたは優秀なプログラミング講師です。このコードを開発者だけでなく、プロダクトマネージャー（PM）も理解できるよう、**初心者にもわかりやすく詳細に解説**してください。
+
+**解説内容**:
+1. **コードの目的**: このコードが何をするものか、なぜ必要かを説明
+2. **主要な処理**: ステップバイステップで詳細に説明
+3. **使用している技術**: プログラミング言語の機能、構文、ライブラリの説明
+4. **注意点**: 実行時の注意事項、前提条件、依存関係
+
+**ペルソナ**:
+- 技術に詳しくないPMにも理解できるよう、専門用語には補足説明を加えてください
+- 初心者開発者が学習できるよう、コードの各部分の役割を詳しく説明してください
+
+回答形式:
 ## コードの概要
-[全体的な説明]
+[全体的な目的と背景]
 
 ## 詳細解説
-### [セクション1]
-[説明]`;
+### [セクション1タイトル]
+[詳細な説明]
+
+### [セクション2タイトル]
+[詳細な説明]
+
+## 技術的なポイント
+- [ポイント1]
+- [ポイント2]
+
+## 注意点・前提条件
+- [注意点1]
+- [注意点2]
+`;
 
         const chatMessages = [
           { role: 'system' as const, content: systemPrompt },

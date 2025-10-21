@@ -36,8 +36,10 @@ const ChatMessages = ({
               <UserAvatar>
                 {session?.user?.image ? (
                   <UserImage src={session.user.image} alt="User avatar" />
+                ) : session?.user?.name ? (
+                  session.user.name.substring(0, 2).toUpperCase()
                 ) : (
-                  session?.user?.name?.substring(0, 2).toUpperCase() || 'YK'
+                  'U' // ゲストユーザー
                 )}
               </UserAvatar>
             </UserAvatarRow>

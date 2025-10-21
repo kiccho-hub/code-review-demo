@@ -382,7 +382,7 @@ const CodeReviewClient = ({
 
         // プロンプト生成: AIが履歴と今回の質問を明確に区別できるよう構造化
         // - 1回目: システムプロンプト + コード情報のみ
-        // - 2回目以降: システムプロンプト + 会話履歴セクション + 今回の質問セクション
+        // - 2回目以降: システムプロンプト + 会話履歴セクション（停止されたメッセージを除く） + 今回の質問セクション
         const messagesForAI = [
           // 1. システムプロンプト
           {
@@ -390,13 +390,14 @@ const CodeReviewClient = ({
             content: systemPrompt.content,
           },
 
-          // 2. 会話履歴（2回目以降のみ）
+          // 2. 会話履歴（2回目以降のみ、停止されたメッセージを除外）
           ...(updatedMessages.length > 2 // システムプロンプト + 新しい質問より多い場合
             ? [
                 {
                   role: 'user' as const,
                   content: `### 会話履歴（参考）\n${updatedMessages
                     .slice(1, -1) // システムプロンプトと最新メッセージを除く
+                    .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
                     .map(
                       (msg) =>
                         `**${msg.role === 'user' ? 'ユーザー' : 'AI'}**: ${msg.content}`
@@ -416,6 +417,13 @@ const CodeReviewClient = ({
               : `### 今回の質問\n${content}`,
           },
         ];
+
+        console.log('Messages for AI:', messagesForAI);
+        console.log('messagesForAI.length:', messagesForAI.length);
+        console.log(
+          'Aborted messages filtered out:',
+          updatedMessages.filter((msg) => msg.isAborted).length
+        ); // デバッグ用
 
         // プロンプト総量チェック
         const promptCheck = checkPromptLimit(messagesForAI, isAuthenticated);
@@ -447,6 +455,7 @@ const CodeReviewClient = ({
         setMessages((prev) => [...prev, tempMessage]);
 
         try {
+          console.log('=== Starting streaming generation ===');
           // 会話履歴をプロンプトに含めて生成
           for await (const chunk of service.generateReviewStreaming(
             messagesForAI
@@ -462,6 +471,9 @@ const CodeReviewClient = ({
             );
           }
 
+          console.log('=== Streaming generation loop completed ===');
+          console.log('fullResponse length:', fullResponse.length);
+
           // ストリーミング完了後、メッセージを更新（DB保存は将来実装）
           setMessages((currentMessages) =>
             currentMessages.map((msg) =>
@@ -471,14 +483,20 @@ const CodeReviewClient = ({
             )
           );
         } catch (error: any) {
-          console.error('Error generating review:', error);
+          console.error('❌ Error generating review:', error);
           showToast('レビュー生成中にエラーが発生しました', 'error');
         } finally {
           // 必ず実行: 生成完了または停止後にisGeneratingをfalseに
+          console.log('=== Finally block executed ===');
           setIsGenerating(false);
           console.log(
             '=== Generation completed/stopped, isGenerating set to false ==='
           );
+
+          // 将来のDB保存実装時の注意:
+          // - isAborted: false または undefined のメッセージのみDB保存
+          // - isAborted: true のメッセージはDB保存対象外
+          // 例: const messagesToSave = messages.filter(msg => !msg.isAborted && msg.role !== 'system');
         }
       } else {
         showToast('GPT-4o機能は現在開発中です', 'info');
@@ -504,6 +522,7 @@ const CodeReviewClient = ({
         );
         const service = getTinySwallowService();
 
+        // ストリーミングを停止（エンジンは初期化しない）
         service.stopGeneration();
         console.log('Generation stopped successfully');
         showToast('生成を停止しました', 'info');
@@ -513,9 +532,29 @@ const CodeReviewClient = ({
       }
     }
 
-    // 必ずisGeneratingをfalseに設定
+    // 停止されたメッセージ（最後のassistantメッセージ）にisAbortedフラグを設定
+    setMessages((prevMessages) => {
+      const lastMessage = prevMessages[prevMessages.length - 1];
+
+      // 最後のメッセージがassistantメッセージの場合、isAbortedフラグを設定
+      if (lastMessage && lastMessage.role === 'assistant') {
+        console.log(
+          'Marking last assistant message as aborted:',
+          lastMessage.id
+        );
+        return prevMessages.map((msg, index) =>
+          index === prevMessages.length - 1 ? { ...msg, isAborted: true } : msg
+        );
+      }
+
+      console.warn('No assistant message to mark as aborted');
+      return prevMessages;
+    });
+
+    // 必ずisGeneratingをfalseに設定（正常終了と同じ処理）
     setIsGenerating(false);
     console.log('isGenerating after stop:', false);
+    console.log('Stop handled as normal completion with isAborted flag');
     console.log('=== handleStopGenerating End ===');
   };
 

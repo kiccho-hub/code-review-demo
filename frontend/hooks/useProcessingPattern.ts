@@ -23,8 +23,8 @@ export interface ProcessingPatternResult {
   canUseGpt4o: boolean;
   /** 履歴保存が可能か */
   canSaveHistory: boolean;
-  /** 使用するストレージタイプ */
-  storageType: 'sessionStorage' | 'indexedDB' | null;
+  /** 使用するストレージタイプ（全ユーザーメモリのみ、永続化なし） */
+  storageType: 'indexedDB' | null;
 }
 
 /**
@@ -55,24 +55,26 @@ export const useProcessingPattern = (
   // 処理パターンを計算（メモ化）
   const result = useMemo<ProcessingPatternResult>(() => {
     // Pattern 1: ゲスト × オンライン × TinySwallow
+    // 全ユーザー（ゲスト・ログイン問わず）メモリのみで管理（リロードでデータ消失）
     if (!isAuthenticated && isOnline) {
       return {
         pattern: 1,
         canUseTinySwallow: true,
         canUseGpt4o: false,
         canSaveHistory: false,
-        storageType: 'sessionStorage',
+        storageType: null, // メモリのみ（永続化なし）
       };
     }
 
     // Pattern 2: ゲスト × オフライン × TinySwallow
+    // 全ユーザー（ゲスト・ログイン問わず）メモリのみで管理（リロードでデータ消失）
     if (!isAuthenticated && !isOnline) {
       return {
         pattern: 2,
         canUseTinySwallow: true,
         canUseGpt4o: false,
         canSaveHistory: false,
-        storageType: 'sessionStorage',
+        storageType: null, // メモリのみ（永続化なし）
       };
     }
 

@@ -36,7 +36,18 @@ AIコードレビューアプリケーションのMVP実装ガイド。**シン�
 
 ```typescript
 // TypeScript/JavaScript
-const MAX_CODE_LENGTH = 1000; // 定数化
+// 文字数制限定数（lib/constants.tsで一元管理）
+export const CHARACTER_LIMITS = {
+  INPUT: {
+    GUEST: 1000,         // ゲストユーザーの入力制限
+    AUTHENTICATED: 10000, // ログインユーザーの入力制限
+  },
+  PROMPT_TOTAL: {
+    GUEST: 20000,        // ゲストユーザーのプロンプト総量制限
+    AUTHENTICATED: 50000, // ログインユーザーのプロンプト総量制限
+  },
+} as const;
+
 interface ReviewResponse {
   reviewText: string;
   modelName: string;
@@ -1978,12 +1989,12 @@ async def create_code_review(
     """
     コードレビュー実行エンドポイント
 
-    - ゲスト: TinySwallowのみ、最大1,000文字
-    - ログイン: TinySwallow/GPT-4o選択可、最大20,000文字
+    - ゲスト: TinySwallowのみ、入力1,000文字、プロンプト総量20,000文字
+    - ログイン: TinySwallow/GPT-4o選択可、入力10,000文字、プロンプト総量50,000文字
     """
 
-    # 文字数制限チェック
-    max_length = 20000 if current_user else 1000
+    # 文字数制限チェック（入力フォーム）
+    max_length = 10000 if current_user else 1000
     if len(request.code) > max_length:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -3027,7 +3038,7 @@ jobs:
 
 ### 重要ポイント
 - **シンプルさを優先** - MVP段階では複雑な実装は避ける
-- **仕様書に忠実** - 文字数制限は1,000文字/20,000文字で統一
+- **仕様書に忠実** - 文字数制限は入力フォーム（1,000/10,000文字）、プロンプト総量（20,000/50,000文字）で統一
 - **セキュリティライブラリ活用** - 自作せずDOMPurify、@edge-csrf、Zod等を使用
 - **コード品質** - Biome（JS/TS）、Ruff（Python）で自動化
 

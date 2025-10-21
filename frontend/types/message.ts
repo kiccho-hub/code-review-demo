@@ -19,4 +19,5 @@ export interface Message {
   content: string;
   timestamp?: string; // system roleには不要
   modelName?: string; // assistant roleのみ
+  isAborted?: boolean; // 停止されたメッセージかどうか（Contextから除外、将来的にDB保存対象外）
 }

@@ -79,26 +79,40 @@ export const API_ENDPOINTS = {
 // ==================== 文字数制限 ====================
 
 /**
- * コード入力の文字数制限
- * 仕様書準拠: ゲスト 1〜1,000文字、ログインユーザー 1〜20,000文字
+ * 文字数制限
+ *
+ * INPUT_LIMITS: 入力フォームで1回に入力できる最大文字数
+ * PROMPT_LIMITS: システムプロンプト + 会話履歴全体 + 新しい入力の合計文字数
+ */
+export const CHARACTER_LIMITS = {
+  INPUT: {
+    GUEST: 1000, // ゲストユーザーの入力制限
+    AUTHENTICATED: 10000, // ログインユーザーの入力制限
+  },
+  PROMPT_TOTAL: {
+    GUEST: 20000, // ゲストユーザーのプロンプト総量制限
+    AUTHENTICATED: 50000, // ログインユーザーのプロンプト総量制限
+  },
+} as const;
+
+/**
+ * @deprecated Use CHARACTER_LIMITS instead
+ * 後方互換性のために残す（Phase 11以降で削除予定）
  */
 export const CODE_LENGTH_LIMITS = {
   MIN: 1,
-  MAX_GUEST: 1000, // ゲストユーザー
-  MAX_AUTHENTICATED: 20000, // ログインユーザー
+  MAX_GUEST: CHARACTER_LIMITS.INPUT.GUEST,
+  MAX_AUTHENTICATED: CHARACTER_LIMITS.INPUT.AUTHENTICATED,
 } as const;
 
 // ==================== ストレージキー定義 ====================
 
 /**
  * ブラウザストレージのキー名
- * SessionStorage, IndexedDB等で使用
+ * IndexedDB等で使用
  */
 export const STORAGE_KEYS = {
-  SESSION: {
-    GUEST_CODE: 'guest_code_input',
-    GUEST_MESSAGES: 'guest_messages',
-  },
+  // SESSION: {}, // SessionStorageは使用しない（全ユーザーメモリのみ）
   INDEXED_DB: {
     DB_NAME: 'code_review_app',
     STORE_SESSIONS: 'sessions',
@@ -124,9 +138,9 @@ export const TIMEOUTS = {
  */
 export const VALIDATION_MESSAGES = {
   CODE_REQUIRED: 'コードを入力してください',
-  CODE_TOO_SHORT: `コードは${CODE_LENGTH_LIMITS.MIN}文字以上で入力してください`,
-  CODE_TOO_LONG_GUEST: `コードは${CODE_LENGTH_LIMITS.MAX_GUEST}文字以内で入力してください`,
-  CODE_TOO_LONG_AUTH: `コードは${CODE_LENGTH_LIMITS.MAX_AUTHENTICATED}文字以内で入力してください`,
+  CODE_TOO_SHORT: `コードは1文字以上で入力してください`,
+  CODE_TOO_LONG_GUEST: `コードは${CHARACTER_LIMITS.INPUT.GUEST.toLocaleString()}文字以内で入力してください`,
+  CODE_TOO_LONG_AUTH: `コードは${CHARACTER_LIMITS.INPUT.AUTHENTICATED.toLocaleString()}文字以内で入力してください`,
   API_KEY_REQUIRED: 'APIキーを入力してください',
   API_KEY_INVALID:
     'APIキーの形式が正しくありません（sk-で始まる必要があります）',

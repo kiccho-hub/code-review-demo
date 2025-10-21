@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { CHARACTER_LIMITS } from '@/lib/constants';
 
 // コード入力のProps
 interface CodeInputProps {
@@ -11,10 +12,6 @@ interface CodeInputProps {
   maxLength?: number;
   onStopGenerating?: () => void;
 }
-
-// デフォルトの最大文字数
-const DEFAULT_MAX_LENGTH_GUEST = 1000;
-const DEFAULT_MAX_LENGTH_AUTH = 20000;
 
 // CodeInputコンポーネント
 const CodeInput = ({
@@ -28,10 +25,12 @@ const CodeInput = ({
   const [isComposing, setIsComposing] = useState(false); // IME入力中かどうか
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 最大文字数を決定
+  // 認証状態に応じて入力制限を変更
   const maxChars =
     maxLength ||
-    (isAuthenticated ? DEFAULT_MAX_LENGTH_AUTH : DEFAULT_MAX_LENGTH_GUEST);
+    (isAuthenticated
+      ? CHARACTER_LIMITS.INPUT.AUTHENTICATED
+      : CHARACTER_LIMITS.INPUT.GUEST);
   const charCount = value.length;
   const isOverLimit = charCount > maxChars;
 
@@ -86,7 +85,7 @@ const CodeInput = ({
 
   // 送信処理
   const handleSend = () => {
-    if (!value.trim() || isOverLimit || isGenerating) return;
+    if (!value.trim() || isOverLimit) return;
 
     onSend(value.trim());
     setValue('');
@@ -117,7 +116,6 @@ const CodeInput = ({
           onCompositionEnd={handleCompositionEnd}
           placeholder="コードと質問を入力..."
           rows={1}
-          disabled={isGenerating}
         />
 
         {/* 送信/停止ボタン */}

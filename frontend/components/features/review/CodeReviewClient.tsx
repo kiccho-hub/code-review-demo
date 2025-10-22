@@ -32,14 +32,10 @@ import {
 } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { useChatGeneration } from '@/hooks/useChatGeneration';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
-import {
-  CHARACTER_LIMITS,
-  LAYOUT_CONSTANTS,
-  MODEL_NAMES,
-  type ModelName,
-} from '@/lib/constants';
+import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
   SYSTEM_PROMPT_REVIEW,
   SYSTEM_PROMPT_EXPLAIN,
@@ -136,7 +132,6 @@ const CodeReviewClient = ({
       },
     ];
   });
-  const [isGenerating, setIsGenerating] = useState(false);
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
   );
@@ -157,6 +152,35 @@ const CodeReviewClient = ({
 
   // 認証状態の判定
   const isAuthenticated = !!session;
+
+  // ストリーミング更新用のメッセージID ref
+  const streamingMessageIdRef = useRef<string | null>(null);
+
+  // チャット生成Hookを使用
+  const { isGenerating, generateMessage, stopGeneration } = useChatGeneration({
+    selectedModel,
+    reviewStyle,
+    isAuthenticated,
+    onError: (error) => {
+      showToast(
+        error.message || 'レビュー生成中にエラーが発生しました',
+        'error'
+      );
+    },
+    onStreamChunk: (chunk) => {
+      // ストリーミング中のメッセージをリアルタイム更新
+      if (streamingMessageIdRef.current) {
+        setMessages((prev) =>
+          prev.map((msg) => {
+            if (msg.id === streamingMessageIdRef.current) {
+              return { ...msg, content: msg.content + chunk };
+            }
+            return msg;
+          })
+        );
+      }
+    },
+  });
 
   /**
    * TinySwallowモデルのダウンロード状態をチェックし、
@@ -272,36 +296,10 @@ const CodeReviewClient = ({
   };
 
   /**
-   * プロンプト総量が制限を超えていないかチェック
-   *
-   * @param messages - 送信予定のメッセージ配列
-   * @param isAuthenticated - 認証状態
-   * @returns チェック結果 { valid: boolean, totalLength: number, limit: number }
-   */
-  const checkPromptLimit = (
-    messages: Array<{ role: string; content: string }>,
-    isAuthenticated: boolean
-  ): { valid: boolean; totalLength: number; limit: number } => {
-    const totalLength = messages.reduce(
-      (sum, msg) => sum + msg.content.length,
-      0
-    );
-    const limit = isAuthenticated
-      ? CHARACTER_LIMITS.PROMPT_TOTAL.AUTHENTICATED
-      : CHARACTER_LIMITS.PROMPT_TOTAL.GUEST;
-
-    return {
-      valid: totalLength <= limit,
-      totalLength,
-      limit,
-    };
-  };
-
-  /**
    * メッセージ送信処理
    *
-   * 会話履歴はメモリ上のstateのみで管理（永続化なし）
-   * ログインユーザーの場合は将来的にDBに保存予定
+   * チャット生成ロジックはuseChatGenerationに移譲
+   * UI制御のみに専念
    */
   const handleSendMessage = async (content: string) => {
     // TinySwallow初期化チェック（送信制御）
@@ -347,215 +345,79 @@ const CodeReviewClient = ({
 
     // メッセージ配列に追加
     const updatedMessages = [...messages, userMessage];
-
     setMessages(updatedMessages);
-    setIsGenerating(true);
+
+    // 言語検出とメッセージ種別判定
+    const { detectLanguage } = await import('@/lib/utils/detectLanguage');
+    const language = detectLanguage(content);
+    const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
+
+    // 仮のアシスタントメッセージを追加
+    const assistantMessageId = `assistant-${Date.now()}`;
+    const tempMessage: Message = {
+      id: assistantMessageId,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      modelName: selectedModel,
+    };
+    setMessages((prev) => [...prev, tempMessage]);
+
+    // ストリーミング更新用にIDをrefに保存
+    streamingMessageIdRef.current = assistantMessageId;
 
     try {
-      if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
-        const { getTinySwallowService } = await import(
-          '@/lib/services/tinyswallow'
-        );
-        const { detectLanguage } = await import('@/lib/utils/detectLanguage');
+      // Hookで生成（ストリーミング対応）
+      const fullResponse = await generateMessage(
+        updatedMessages,
+        content,
+        language,
+        isFirstMessage
+      );
 
-        const service = getTinySwallowService();
-        const language = detectLanguage(content);
-
-        /**
-         * AIリクエスト用のメッセージを準備
-         *
-         * 会話コンテキスト管理:
-         * - 最初のメッセージ: コード情報を含めた質問形式
-         * - 2回目以降: ユーザーの質問をそのまま送信
-         * - 過去の全メッセージを含めることで、AIが文脈を理解できる
-         */
-        const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
-
-        // updatedMessages[0]がシステムプロンプトであることを明示的に確認
-        const systemPrompt = updatedMessages[0];
-
-        if (!systemPrompt || systemPrompt.role !== 'system') {
-          throw new Error(
-            'Invalid messages array: first message must be system prompt'
-          );
-        }
-
-        // プロンプト生成: AIが履歴と今回の質問を明確に区別できるよう構造化
-        // - 1回目: システムプロンプト + コード情報のみ
-        // - 2回目以降: システムプロンプト + 会話履歴セクション（停止されたメッセージを除く） + 今回の質問セクション
-        const messagesForAI = [
-          // 1. システムプロンプト
-          {
-            role: 'system' as const,
-            content: systemPrompt.content,
-          },
-
-          // 2. 会話履歴（2回目以降のみ、停止されたメッセージを除外）
-          ...(updatedMessages.length > 2 // システムプロンプト + 新しい質問より多い場合
-            ? [
-                {
-                  role: 'user' as const,
-                  content: `### 会話履歴（参考）\n${updatedMessages
-                    .slice(1, -1) // システムプロンプトと最新メッセージを除く
-                    .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
-                    .map(
-                      (msg) =>
-                        `**${msg.role === 'user' ? 'ユーザー' : 'AI'}**: ${msg.content}`
-                    )
-                    .join('\n\n')}`,
-                },
-              ]
-            : []),
-
-          // 3. 今回の質問
-          {
-            role: 'user' as const,
-            content: isFirstMessage
-              ? `以下の${language}コードを${
-                  reviewStyle === 'review' ? 'レビュー' : '解説'
-                }してください：\n\n\`\`\`${language}\n${content}\n\`\`\``
-              : `### 今回の質問\n${content}`,
-          },
-        ];
-
-        console.log('Messages for AI:', messagesForAI);
-        console.log('messagesForAI.length:', messagesForAI.length);
-        console.log(
-          'Aborted messages filtered out:',
-          updatedMessages.filter((msg) => msg.isAborted).length
-        ); // デバッグ用
-
-        // プロンプト総量チェック
-        const promptCheck = checkPromptLimit(messagesForAI, isAuthenticated);
-
-        if (!promptCheck.valid) {
-          showToast(
-            `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`,
-            'error'
-          );
-          setIsGenerating(false);
-          return; // 送信を中止
-        }
-
-        // ストリーミング生成
-        let fullResponse = '';
-        const assistantMessageId = `assistant-${Date.now()}`;
-
-        // 仮のメッセージを追加（ストリーミング更新用）
-        const tempMessage: Message = {
-          id: assistantMessageId,
-          role: 'assistant',
-          content: '',
-          timestamp: new Date().toLocaleTimeString('ja-JP', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-          modelName: selectedModel,
-        };
-        setMessages((prev) => [...prev, tempMessage]);
-
-        try {
-          console.log('=== Starting streaming generation ===');
-          // 会話履歴をプロンプトに含めて生成
-          for await (const chunk of service.generateReviewStreaming(
-            messagesForAI
-          )) {
-            fullResponse += chunk;
-            // UI更新: ストリーミング中はリアルタイムに表示
-            setMessages((prev) =>
-              prev.map((msg) =>
-                msg.id === assistantMessageId
-                  ? { ...msg, content: fullResponse }
-                  : msg
-              )
-            );
-          }
-
-          console.log('=== Streaming generation loop completed ===');
-          console.log('fullResponse length:', fullResponse.length);
-
-          // ストリーミング完了後、メッセージを更新（DB保存は将来実装）
-          setMessages((currentMessages) =>
-            currentMessages.map((msg) =>
-              msg.id === assistantMessageId
-                ? { ...msg, content: fullResponse }
-                : msg
-            )
-          );
-        } catch (error: any) {
-          console.error('❌ Error generating review:', error);
-          showToast('レビュー生成中にエラーが発生しました', 'error');
-        } finally {
-          // 必ず実行: 生成完了または停止後にisGeneratingをfalseに
-          console.log('=== Finally block executed ===');
-          setIsGenerating(false);
-          console.log(
-            '=== Generation completed/stopped, isGenerating set to false ==='
-          );
-
-          // 将来のDB保存実装時の注意:
-          // - isAborted: false または undefined のメッセージのみDB保存
-          // - isAborted: true のメッセージはDB保存対象外
-          // 例: const messagesToSave = messages.filter(msg => !msg.isAborted && msg.role !== 'system');
-        }
-      } else {
-        showToast('GPT-4o機能は現在開発中です', 'info');
-        setIsGenerating(false);
-      }
-    } catch (error) {
+      // 最終メッセージを更新（完全なレスポンスで確定）
+      setMessages((currentMessages) =>
+        currentMessages.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: fullResponse }
+            : msg
+        )
+      );
+    } catch (error: any) {
       console.error('Error in handleSendMessage:', error);
-      showToast('メッセージ送信中にエラーが発生しました', 'error');
-      setIsGenerating(false);
+      // エラーメッセージを削除
+      setMessages((currentMessages) =>
+        currentMessages.filter((msg) => msg.id !== assistantMessageId)
+      );
+    } finally {
+      // ストリーミング完了後、refをクリア
+      streamingMessageIdRef.current = null;
     }
   };
 
   // 生成停止処理
   const handleStopGenerating = async () => {
-    console.log('=== handleStopGenerating Start ===');
-    console.log('isGenerating before stop:', isGenerating);
-
-    // TinySwallow選択時のみ停止処理を実行
-    if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
-      try {
-        const { getTinySwallowService } = await import(
-          '@/lib/services/tinyswallow'
-        );
-        const service = getTinySwallowService();
-
-        // ストリーミングを停止（エンジンは初期化しない）
-        service.stopGeneration();
-        console.log('Generation stopped successfully');
-        showToast('生成を停止しました', 'info');
-      } catch (error) {
-        console.error('Error stopping generation:', error);
-        showToast('生成停止時にエラーが発生しました', 'error');
-      }
-    }
+    // Hookの停止関数を使用
+    await stopGeneration();
 
     // 停止されたメッセージ（最後のassistantメッセージ）にisAbortedフラグを設定
     setMessages((prevMessages) => {
       const lastMessage = prevMessages[prevMessages.length - 1];
 
       // 最後のメッセージがassistantメッセージの場合、isAbortedフラグを設定
-      if (lastMessage && lastMessage.role === 'assistant') {
-        console.log(
-          'Marking last assistant message as aborted:',
-          lastMessage.id
-        );
+      if (lastMessage?.role === 'assistant') {
         return prevMessages.map((msg, index) =>
           index === prevMessages.length - 1 ? { ...msg, isAborted: true } : msg
         );
       }
 
-      console.warn('No assistant message to mark as aborted');
       return prevMessages;
     });
 
-    // 必ずisGeneratingをfalseに設定（正常終了と同じ処理）
-    setIsGenerating(false);
-    console.log('isGenerating after stop:', false);
-    console.log('Stop handled as normal completion with isAborted flag');
-    console.log('=== handleStopGenerating End ===');
+    showToast('生成を停止しました', 'info');
   };
 
   // コピーボタン処理

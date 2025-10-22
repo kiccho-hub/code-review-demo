@@ -211,65 +211,12 @@ export class TinySwallowService {
   }
 
   /**
-   * コードレビューをストリーミング生成
-   */
-  async *generateStreaming(
-    messages: ChatMessage[],
-    options: GenerateOptions = {}
-  ): AsyncGenerator<string, void, unknown> {
-    if (!this.engine) {
-      throw new Error(
-        'エンジンが初期化されていません。先にモデルをダウンロードしてください。'
-      );
-    }
-
-    // 前回の生成を停止
-    if (this.generationAbortController) {
-      this.generationAbortController.abort();
-    }
-
-    // 新しいAbortControllerを作成
-    this.generationAbortController = new AbortController();
-    const currentController = this.generationAbortController;
-
-    try {
-      const completion = await this.engine.chat.completions.create({
-        stream: true,
-        messages: messages.map((msg) => ({
-          role: msg.role,
-          content: msg.content,
-        })),
-        temperature: options.temperature ?? 0.7,
-        top_p: options.top_p ?? 0.95,
-        logit_bias: { '14444': -100 }, // TinySwallow-ChatUIと同じ設定
-      });
-
-      for await (const chunk of completion) {
-        // Abortされた場合は即座に終了
-        if (currentController.signal.aborted) {
-          break;
-        }
-
-        const content = chunk.choices[0]?.delta.content;
-        if (content) {
-          yield content;
-        }
-      }
-    } catch (error) {
-      // Abortエラーは無視、それ以外は再スロー
-      if (error instanceof Error && error.name !== 'AbortError') {
-        throw error;
-      }
-    } finally {
-      // クリーンアップ
-      if (this.generationAbortController === currentController) {
-        this.generationAbortController = null;
-      }
-    }
-  }
-
-  /**
    * ストリーミングでコードレビューを生成（会話履歴対応）
+   *
+   * お手本のアプリと同じパターン:
+   * - AbortControllerでストリーミングを制御
+   * - ループ内で`=== null`チェックして早期リターン
+   * - stopGeneration()でAbortControllerのみnull化（エンジンは保持）
    *
    * @param messages - 会話履歴を含むメッセージ配列
    *   - messages[0]: システムプロンプト（role: 'system'）
@@ -286,11 +233,8 @@ export class TinySwallowService {
       );
     }
 
-    // 重要: 毎回新しいAbortControllerを作成
+    // 新しいAbortControllerを作成
     this.generationAbortController = new AbortController();
-    const currentController = this.generationAbortController;
-    console.log('=== New AbortController created ===');
-    console.log('AbortController signal:', currentController.signal);
 
     try {
       const completion = await this.engine.chat.completions.create({
@@ -304,14 +248,11 @@ export class TinySwallowService {
         logit_bias: { '14444': -100 },
       });
 
-      let isAborted = false;
-
       for await (const chunk of completion) {
-        // Abortチェックを先頭で実行
-        if (currentController.signal.aborted) {
-          console.log('⚠️ Abort signal detected, breaking loop...');
-          isAborted = true;
-          break;
+        // お手本と同じ: nullチェックで早期リターン
+        if (this.generationAbortController === null) {
+          console.log('Generation cancelled');
+          return;
         }
 
         const content = chunk.choices[0]?.delta.content;
@@ -320,27 +261,19 @@ export class TinySwallowService {
         }
       }
 
-      if (isAborted) {
-        console.log('✅ Generation aborted by user');
-      } else {
-        console.log('✅ Generation completed successfully');
+      // 正常完了時のみ実行
+      if (this.generationAbortController !== null) {
+        console.log('Generation completed');
       }
     } catch (error: any) {
-      console.error('❌ Error during generation:', error);
-
-      // WebLLM特有のエラーを確認
-      if (error.name === 'AbortError' || error.message?.includes('abort')) {
-        console.log('⚠️ Generation aborted (caught in catch block)');
-        return; // 正常な停止として扱う
+      if (error.name === 'AbortError') {
+        console.log('Generation aborted');
+        return;
       }
-
-      throw error; // その他のエラーは再スロー
+      throw error;
     } finally {
-      // 必ず実行: AbortControllerをクリーンアップ
-      if (this.generationAbortController === currentController) {
-        this.generationAbortController = null;
-        console.log('=== AbortController cleaned up ===');
-      }
+      // 必ずnullにする
+      this.generationAbortController = null;
     }
   }
 
@@ -354,38 +287,15 @@ export class TinySwallowService {
   }
 
   /**
-   * 生成を停止
+   * 生成を停止（お手本と同じパターン）
    *
-   * エンジンは初期化せず、AbortControllerのみをクリーンアップ。
-   * 次回の生成でエンジンを再利用可能。
+   * エンジンは保持し、AbortControllerのみをnull化
+   * 次回の生成でエンジンを再利用可能
    */
   stopGeneration(): void {
-    console.log('=== stopGeneration called ===');
-
     if (this.generationAbortController) {
-      console.log(
-        'Aborting generation with signal:',
-        this.generationAbortController.signal
-      );
-      console.log(
-        'Signal aborted before abort():',
-        this.generationAbortController.signal.aborted
-      );
-
-      this.generationAbortController.abort();
-
-      console.log(
-        'Signal aborted after abort():',
-        this.generationAbortController.signal.aborted
-      );
       this.generationAbortController = null;
-    } else {
-      console.log('No active AbortController to abort');
     }
-
-    // エンジンは初期化しない（次回の生成で再利用）
-    console.log('Engine kept alive for reuse');
-    console.log('=== stopGeneration completed ===');
   }
 
   /**

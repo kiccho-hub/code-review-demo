@@ -113,32 +113,47 @@ async function generateWithTinySwallow(
       content: systemPrompt,
     },
 
-    // 2. 会話履歴（2回目以降のみ、停止されたメッセージを除外）
-    ...(messages.length > 1 // システムプロンプト以外にメッセージがある場合
+    // 2. 会話履歴と今回の質問を統合（2回目以降）
+    ...(messages.length > 1 && !isFirstMessage
       ? [
           {
             role: 'user' as const,
-            content: `### 会話履歴（参考）\n${messages
-              .slice(1) // システムプロンプトを除く
-              .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
-              .map(
-                (msg) =>
-                  `**${msg.role === 'user' ? 'ユーザー' : 'AI'}**: ${msg.content}`
-              )
-              .join('\n\n')}`,
+            content: `【重要な指示】
+以下に会話履歴と今回の新しい質問を示します。
+- 会話履歴は文脈理解のための参考情報です
+- 必ず「今回の質問」セクションに記載された内容にのみ回答してください
+- 会話履歴の内容を再度説明する必要はありません
+
+===== 会話履歴（参考情報） =====
+${messages
+  .slice(1) // システムプロンプトを除く
+  .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
+  .map(
+    (msg) =>
+      `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
+  )
+  .join('\n\n')}
+
+===== 今回の質問（これに回答してください） =====
+${userInput}
+
+【回答方法】
+上記の「今回の質問」に対してのみ回答してください。会話履歴は文脈理解のために使用し、履歴の内容を繰り返す必要はありません。`,
           },
         ]
       : []),
 
-    // 3. 今回の質問
-    {
-      role: 'user' as const,
-      content: isFirstMessage
-        ? `以下の${language}コードを${
-            reviewStyle === 'review' ? 'レビュー' : '解説'
-          }してください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``
-        : `### 今回の質問\n${userInput}`,
-    },
+    // 3. 初回の質問（会話履歴なし）
+    ...(isFirstMessage
+      ? [
+          {
+            role: 'user' as const,
+            content: `以下の${language}コードを${
+              reviewStyle === 'review' ? 'レビュー' : '解説'
+            }してください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``,
+          },
+        ]
+      : []),
   ];
 
   // プロンプト総量チェック

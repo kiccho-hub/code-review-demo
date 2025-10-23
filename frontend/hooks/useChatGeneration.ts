@@ -4,9 +4,14 @@
  * モデル別（TinySwallow / GPT-4o）のメッセージ生成ロジックを提供
  * CodeReviewClientから生成ロジックを分離し、再利用可能にする
  */
-import { useCallback, useState } from 'react';
 import type { Message } from '@/components/features/new';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  getTinySwallowService,
+  SYSTEM_PROMPT_EXPLAIN,
+  SYSTEM_PROMPT_REVIEW,
+} from '@/lib/services/tinyswallow';
+import { useCallback, useState } from 'react';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
@@ -46,7 +51,7 @@ export const useChatGeneration = ({
       try {
         if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
           // TinySwallow生成（ストリーミング対応）
-          return await generateWithTinySwallow(
+          const res  = await generateWithTinySwallow(
             messages,
             userInput,
             language,
@@ -54,7 +59,10 @@ export const useChatGeneration = ({
             reviewStyle,
             isAuthenticated,
             onStreamChunk
-          );
+          )
+        setIsGenerating(false);
+
+return res
         } else if (selectedModel === MODEL_NAMES.GPT4O) {
           // GPT-4o生成（将来実装）
           throw new Error('GPT-4o is not implemented yet');
@@ -62,10 +70,11 @@ export const useChatGeneration = ({
 
         throw new Error('Unknown model');
       } catch (error: any) {
+        setIsGenerating(false);
+
         onError?.(error);
         throw error;
       } finally {
-        setIsGenerating(false);
       }
     },
     [selectedModel, reviewStyle, isAuthenticated, onError, onStreamChunk]
@@ -74,15 +83,12 @@ export const useChatGeneration = ({
   /**
    * 生成を停止
    */
-  const stopGeneration = useCallback(async () => {
-    if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
-      const { getTinySwallowService } = await import(
-        '@/lib/services/tinyswallow'
-      );
+  const stopGeneration = useCallback(() => {
+
+      if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
       const service = getTinySwallowService();
       service.stopGeneration();
     }
-    setIsGenerating(false);
   }, [selectedModel]);
 
   return {
@@ -104,11 +110,6 @@ async function generateWithTinySwallow(
   isAuthenticated: boolean,
   onStreamChunk?: (chunk: string) => void
 ): Promise<string> {
-  const { getTinySwallowService } = await import('@/lib/services/tinyswallow');
-  const { SYSTEM_PROMPT_REVIEW, SYSTEM_PROMPT_EXPLAIN } = await import(
-    '@/lib/services/tinyswallow'
-  );
-
   const service = getTinySwallowService();
 
   // プロンプト構築
@@ -161,15 +162,20 @@ async function generateWithTinySwallow(
     );
   }
 
-  // ストリーミング生成
-  let fullResponse = '';
-  for await (const chunk of service.generateReviewStreaming(messagesForAI)) {
-    fullResponse += chunk;
-    // ストリーミングチャンクをコールバックで通知
-    if (onStreamChunk) {
-      onStreamChunk(chunk);
+  // ストリーミング生成（awaitで待つだけ）
+  const fullResponse = await service.generateReviewStreaming(
+    messagesForAI,
+    (chunk) => {
+      // リアルタイムでチャンク通知
+      if (onStreamChunk) {
+        onStreamChunk(chunk);
+      }
+    },
+    {
+      temperature: 0.7,
+      top_p: 0.95,
     }
-  }
+  );
 
   return fullResponse;
 }

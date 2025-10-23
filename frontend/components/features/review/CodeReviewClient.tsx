@@ -19,9 +19,6 @@
  */
 'use client';
 
-import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
-import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
@@ -37,9 +34,14 @@ import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
-  SYSTEM_PROMPT_REVIEW,
+  getTinySwallowService,
   SYSTEM_PROMPT_EXPLAIN,
+  SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
+import type { Session } from 'next-auth';
+import { useEffect, useRef, useState } from 'react';
 
 // CodeReviewClientのProps
 interface CodeReviewClientProps {
@@ -153,8 +155,8 @@ const CodeReviewClient = ({
   // 認証状態の判定
   const isAuthenticated = !!session;
 
-  // ストリーミング更新用のメッセージID ref
-  const streamingMessageIdRef = useRef<string | null>(null);
+  // ストリーミングコンテンツ（一時データ）
+  const [streamingContent, setStreamingContent] = useState<string>('');
 
   // チャット生成Hookを使用
   const { isGenerating, generateMessage, stopGeneration } = useChatGeneration({
@@ -168,17 +170,8 @@ const CodeReviewClient = ({
       );
     },
     onStreamChunk: (chunk) => {
-      // ストリーミング中のメッセージをリアルタイム更新
-      if (streamingMessageIdRef.current) {
-        setMessages((prev) =>
-          prev.map((msg) => {
-            if (msg.id === streamingMessageIdRef.current) {
-              return { ...msg, content: msg.content + chunk };
-            }
-            return msg;
-          })
-        );
-      }
+      // ストリーミング中のメッセージをリアルタイム更新（軽量）
+      setStreamingContent((prev) => prev + chunk);
     },
   });
 
@@ -190,30 +183,18 @@ const CodeReviewClient = ({
    * showToastは依存配列に含めなくてもクロージャで参照可能
    */
   useEffect(() => {
-    console.log('=== useEffect for model initialization triggered ===');
-
     const checkAndInitializeModel = async () => {
-      console.log('=== checkAndInitializeModel Start ===');
       try {
-        const { getTinySwallowService } = await import(
-          '@/lib/services/tinyswallow'
-        );
         const service = getTinySwallowService();
 
         // モデルがダウンロード済みかチェック
-        console.log('Checking if model is downloaded...');
         const isDownloaded = await service.isModelDownloaded();
-        console.log('Model downloaded:', isDownloaded);
         setIsModelDownloaded(isDownloaded);
 
         // ダウンロード済みの場合、エンジンを初期化
         if (isDownloaded) {
-          console.log('Model already downloaded. Initializing engine...');
           showToast('TinySwallowモデルを初期化中です...', 'info');
-
           await service.initializeEngine();
-
-          console.log('Engine initialized successfully on page load');
           showToast('TinySwallowモデルの初期化が完了しました', 'success');
         }
       } catch (error) {
@@ -222,12 +203,10 @@ const CodeReviewClient = ({
         showToast('モデルの初期化に失敗しました', 'error');
       } finally {
         setIsCheckingModel(false);
-        console.log('=== checkAndInitializeModel End ===');
       }
     };
 
     checkAndInitializeModel();
-    console.log('=== useEffect for model initialization completed ===');
   }, []); // 空の依存配列 - マウント時に1回だけ実行
 
   // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
@@ -318,9 +297,6 @@ const CodeReviewClient = ({
 
       // エンジン初期化状態をチェック
       try {
-        const { getTinySwallowService } = await import(
-          '@/lib/services/tinyswallow'
-        );
         const service = getTinySwallowService();
         if (!service.isEngineInitialized()) {
           showToast('モデルを初期化中です。少々お待ちください。', 'info');
@@ -343,31 +319,16 @@ const CodeReviewClient = ({
       }),
     };
 
-    // メッセージ配列に追加
+    // ユーザーメッセージのみを追加
     const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
 
     // 言語検出とメッセージ種別判定
-    const { detectLanguage } = await import('@/lib/utils/detectLanguage');
     const language = detectLanguage(content);
     const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
 
-    // 仮のアシスタントメッセージを追加
-    const assistantMessageId = `assistant-${Date.now()}`;
-    const tempMessage: Message = {
-      id: assistantMessageId,
-      role: 'assistant',
-      content: '',
-      timestamp: new Date().toLocaleTimeString('ja-JP', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      modelName: selectedModel,
-    };
-    setMessages((prev) => [...prev, tempMessage]);
-
-    // ストリーミング更新用にIDをrefに保存
-    streamingMessageIdRef.current = assistantMessageId;
+    // ストリーミングコンテンツリセット
+    setStreamingContent('');
 
     try {
       // Hookで生成（ストリーミング対応）
@@ -378,44 +339,46 @@ const CodeReviewClient = ({
         isFirstMessage
       );
 
-      // 最終メッセージを更新（完全なレスポンスで確定）
-      setMessages((currentMessages) =>
-        currentMessages.map((msg) =>
-          msg.id === assistantMessageId
-            ? { ...msg, content: fullResponse }
-            : msg
-        )
-      );
+      // 完了後に確定したアシスタントメッセージを追加
+      const assistantMessage: Message = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: fullResponse,
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        modelName: selectedModel,
+      };
+
+      setMessages((currentMessages) => [...currentMessages, assistantMessage]);
     } catch (error: any) {
       console.error('Error in handleSendMessage:', error);
-      // エラーメッセージを削除
-      setMessages((currentMessages) =>
-        currentMessages.filter((msg) => msg.id !== assistantMessageId)
-      );
+      showToast(error.message || 'エラーが発生しました', 'error');
+
+      // エラー時もエラーメッセージをアシスタントメッセージとして追加
+      const errorMessage: Message = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: `エラーが発生しました: ${error.message}`,
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        modelName: selectedModel,
+        isAborted: true,
+      };
+      setMessages((currentMessages) => [...currentMessages, errorMessage]);
     } finally {
-      // ストリーミング完了後、refをクリア
-      streamingMessageIdRef.current = null;
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
     }
   };
 
   // 生成停止処理
-  const handleStopGenerating = async () => {
-    // Hookの停止関数を使用
-    await stopGeneration();
-
-    // 停止されたメッセージ（最後のassistantメッセージ）にisAbortedフラグを設定
-    setMessages((prevMessages) => {
-      const lastMessage = prevMessages[prevMessages.length - 1];
-
-      // 最後のメッセージがassistantメッセージの場合、isAbortedフラグを設定
-      if (lastMessage?.role === 'assistant') {
-        return prevMessages.map((msg, index) =>
-          index === prevMessages.length - 1 ? { ...msg, isAborted: true } : msg
-        );
-      }
-
-      return prevMessages;
-    });
+  const handleStopGenerating =  () => {
+   stopGeneration();
+      setStreamingContent('');
 
     showToast('生成を停止しました', 'info');
   };
@@ -471,6 +434,8 @@ const CodeReviewClient = ({
                 isGenerating={isGenerating}
                 reviewStyle={reviewStyle}
                 onCopy={handleCopy}
+                streamingContent={streamingContent}
+                selectedModel={selectedModel}
               />
             )}
           </ChatArea>

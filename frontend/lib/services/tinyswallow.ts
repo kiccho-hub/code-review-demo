@@ -223,10 +223,11 @@ export class TinySwallowService {
    *   - messages[1~n]: ユーザーとアシスタントの会話履歴
    * @returns ストリーミングで生成されたテキスト
    */
-  async *generateReviewStreaming(
+  async generateReviewStreaming(
     messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
+    onUpdate: (chunk: string) => void,
     options: GenerateOptions = {}
-  ): AsyncGenerator<string, void, unknown> {
+  ): Promise<string> {
     if (!this.engine) {
       throw new Error(
         'エンジンが初期化されていません。先にモデルをダウンロードしてください。'
@@ -237,6 +238,8 @@ export class TinySwallowService {
     this.generationAbortController = new AbortController();
 
     try {
+      let fullResponse = '';
+
       const completion = await this.engine.chat.completions.create({
         stream: true,
         messages: messages.map((msg) => ({
@@ -249,30 +252,28 @@ export class TinySwallowService {
       });
 
       for await (const chunk of completion) {
-        // お手本と同じ: nullチェックで早期リターン
         if (this.generationAbortController === null) {
-          console.log('Generation cancelled');
-          return;
+        console.log('Generation intercepted');
+
+          return fullResponse; // 停止時も途中までのレスポンスを返す
         }
 
         const content = chunk.choices[0]?.delta.content;
         if (content) {
-          yield content;
+          fullResponse += content;
+          onUpdate(content);
         }
       }
 
-      // 正常完了時のみ実行
-      if (this.generationAbortController !== null) {
-        console.log('Generation completed');
-      }
+      console.log('Generation completed');
+      return fullResponse;
     } catch (error: any) {
       if (error.name === 'AbortError') {
         console.log('Generation aborted');
-        return;
+        return ''; // エラー時は空文字を返す
       }
       throw error;
     } finally {
-      // 必ずnullにする
       this.generationAbortController = null;
     }
   }
@@ -294,6 +295,7 @@ export class TinySwallowService {
    */
   stopGeneration(): void {
     if (this.generationAbortController) {
+      this.generationAbortController.abort();
       this.generationAbortController = null;
     }
   }

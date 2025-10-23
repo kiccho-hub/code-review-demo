@@ -1,9 +1,9 @@
 'use client';
 
-import { Box, styled } from '@mui/material';
-import type { Session } from 'next-auth';
 import { MODEL_NAMES } from '@/lib/constants';
 import type { Message } from '@/types/message';
+import { Box, styled } from '@mui/material';
+import type { Session } from 'next-auth';
 import ReviewResult from './ReviewResult';
 
 // ChatMessagesのProps
@@ -13,6 +13,8 @@ interface ChatMessagesProps {
   isGenerating: boolean;
   reviewStyle: 'review' | 'explain';
   onCopy: () => void;
+  streamingContent: string; // ストリーミング中のコンテンツ
+  selectedModel: string; // モデル名
 }
 
 // ChatMessagesコンポーネント
@@ -22,13 +24,16 @@ const ChatMessages = ({
   isGenerating,
   reviewStyle,
   onCopy,
+  streamingContent,
+  selectedModel,
 }: ChatMessagesProps) => {
   // システムプロンプトは表示しない
   const displayMessages = messages.filter((msg) => msg.role !== 'system');
 
   return (
     <>
-      {displayMessages.map((message, index) =>
+      {/* 確定済みメッセージを表示 */}
+      {displayMessages.map((message) =>
         message.role === 'user' ? (
           <UserMessage key={message.id}>
             <UserAvatarRow>
@@ -55,9 +60,25 @@ const ChatMessages = ({
             timestamp={message.timestamp || ''}
             reviewStyle={reviewStyle}
             onCopy={onCopy}
-            isGenerating={isGenerating && index === displayMessages.length - 1} // 最後の表示メッセージかつ生成中の場合にtrue
+            isGenerating={false} // 確定済みメッセージは生成中ではない
           />
         )
+      )}
+
+      {/* ストリーミング中の仮メッセージを表示 */}
+      {isGenerating && streamingContent && (
+        <ReviewResult
+          key="streaming-message"
+          content={streamingContent}
+          modelName={selectedModel}
+          timestamp={new Date().toLocaleTimeString('ja-JP', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+          reviewStyle={reviewStyle}
+          onCopy={onCopy}
+          isGenerating={true} // ストリーミング中
+        />
       )}
     </>
   );

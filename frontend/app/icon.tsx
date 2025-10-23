@@ -1,48 +1,23 @@
-import { ImageResponse } from 'next/og';
-
 // アイコンのサイズ設定（32x32px）
 export const size = {
   width: 32,
   height: 32,
 };
 
-// コンテンツタイプをPNGに設定
-export const contentType = 'image/png';
+// コンテンツタイプをSVGに設定
+export const contentType = 'image/svg+xml';
 
 // ファビコンを動的に生成（丸背景に</>アイコン）
 export default function Icon() {
-  return new ImageResponse(
-    <div
-      style={{
-        background: 'transparent',
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {/* 丸い背景 */}
-      <div
-        style={{
-          background: '#0A1929', // ダークブルー背景
-          borderRadius: '50%',
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 18,
-          color: '#60A5FA', // ブルー400（プライマリカラー）
-          fontFamily: 'monospace',
-          fontWeight: 'bold',
-        }}
-      >
-        {'</>'}
-      </div>
-    </div>,
+  return new Response(
+    `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="16" r="16" fill="#0A1929"/>
+      <text x="16" y="20" font-family="monospace" font-size="14" font-weight="bold" fill="#60A5FA" text-anchor="middle">&lt;/&gt;</text>
+    </svg>`,
     {
-      ...size,
+      headers: {
+        'Content-Type': 'image/svg+xml',
+      },
     }
   );
 }

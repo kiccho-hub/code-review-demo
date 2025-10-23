@@ -10,7 +10,6 @@ interface CodeInputProps {
   isGenerating?: boolean;
   isAuthenticated?: boolean;
   maxLength?: number;
-  onStopGenerating?: () => void;
 }
 
 // CodeInputコンポーネント
@@ -19,7 +18,6 @@ const CodeInput = ({
   isGenerating = false,
   isAuthenticated = false,
   maxLength,
-  onStopGenerating,
 }: CodeInputProps) => {
   const [value, setValue] = useState('');
   const [isComposing, setIsComposing] = useState(false); // IME入力中かどうか
@@ -85,17 +83,11 @@ const CodeInput = ({
 
   // 送信処理
   const handleSend = () => {
-    if (!value.trim() || isOverLimit) return;
+    // 生成中または入力が無効な場合は送信しない
+    if (isGenerating || !value.trim() || isOverLimit) return;
 
     onSend(value.trim());
     setValue('');
-  };
-
-  // 生成停止処理
-  const handleStop = () => {
-    if (onStopGenerating) {
-      onStopGenerating();
-    }
   };
 
   return (
@@ -118,14 +110,14 @@ const CodeInput = ({
           rows={1}
         />
 
-        {/* 送信/停止ボタン */}
+        {/* 送信ボタン */}
         <SendButton
-          onClick={isGenerating ? handleStop : handleSend}
-          disabled={!isGenerating && (!value.trim() || isOverLimit)}
+          onClick={handleSend}
+          disabled={isGenerating || !value.trim() || isOverLimit}
           isGenerating={isGenerating}
           data-testid="send-button"
         >
-          {isGenerating ? <StopIcon /> : <PaperPlaneIcon />}
+          {isGenerating ? <LoadingSpinner /> : <PaperPlaneIcon />}
         </SendButton>
       </InputWrapper>
     </InputContainer>
@@ -141,11 +133,22 @@ const PaperPlaneIcon = () => (
   </svg>
 );
 
-// 停止アイコン（生成中）
-const StopIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor">
-    <rect x="6" y="6" width="8" height="8" rx="1" />
-  </svg>
+// ローディングスピナー（生成中）
+const LoadingSpinner = () => (
+  <SpinnerContainer>
+    <svg viewBox="0 0 24 24" fill="none">
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray="31.415 31.415"
+        transform="rotate(-90 12 12)"
+      />
+    </svg>
+  </SpinnerContainer>
 );
 
 // Styled Components
@@ -212,9 +215,7 @@ const SendButton = styled('button', {
   shouldForwardProp: (prop) => prop !== 'isGenerating',
 })<{ isGenerating: boolean }>(({ theme, isGenerating }) => ({
   padding: theme.spacing(1.5),
-  backgroundColor: isGenerating
-    ? theme.palette.error.main
-    : theme.palette.primary.main,
+  backgroundColor: theme.palette.primary.main,
   color: 'white',
   border: 'none',
   borderRadius: '16px',
@@ -226,17 +227,19 @@ const SendButton = styled('button', {
   width: '52px',
   height: '52px',
   flexShrink: 0,
+  position: 'relative',
 
   '&:hover:not(:disabled)': {
-    backgroundColor: isGenerating
-      ? theme.palette.error.dark
-      : theme.palette.primary.dark,
+    backgroundColor: theme.palette.primary.dark,
     boxShadow: theme.shadows[4],
   },
 
   '&:disabled': {
-    opacity: 0.5,
-    cursor: 'not-allowed',
+    opacity: isGenerating ? 0.8 : 0.5,
+    cursor: isGenerating ? 'wait' : 'not-allowed',
+    backgroundColor: isGenerating
+      ? theme.palette.primary.main
+      : theme.palette.grey[400],
   },
 
   '& svg': {
@@ -256,3 +259,19 @@ const SendButton = styled('button', {
     },
   },
 }));
+
+const SpinnerContainer = styled('div')({
+  animation: 'spin 1s linear infinite',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+
+  '@keyframes spin': {
+    '0%': {
+      transform: 'rotate(0deg)',
+    },
+    '100%': {
+      transform: 'rotate(360deg)',
+    },
+  },
+});

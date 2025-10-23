@@ -16,7 +16,6 @@ interface InputAreaProps {
   onModelChange: (model: ModelName) => void;
   reviewStyle: 'review' | 'explain';
   onReviewStyleChange: (style: 'review' | 'explain') => void;
-  onStopGenerating: () => void;
 }
 
 // InputAreaコンポーネント
@@ -30,7 +29,6 @@ const InputArea = ({
   onModelChange,
   reviewStyle,
   onReviewStyleChange,
-  onStopGenerating,
 }: InputAreaProps) => {
   return (
     <InputAreaContainer>
@@ -40,7 +38,6 @@ const InputArea = ({
           onSend={onSend}
           isGenerating={isGenerating}
           isAuthenticated={isAuthenticated}
-          onStopGenerating={onStopGenerating}
         />
 
         {/* モデル選択とレビュースタイル選択（横並び） */}

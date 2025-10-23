@@ -80,21 +80,9 @@ return res
     [selectedModel, reviewStyle, isAuthenticated, onError, onStreamChunk]
   );
 
-  /**
-   * 生成を停止
-   */
-  const stopGeneration = useCallback(() => {
-
-      if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
-      const service = getTinySwallowService();
-      service.stopGeneration();
-    }
-  }, [selectedModel]);
-
   return {
     isGenerating,
     generateMessage,
-    stopGeneration,
   };
 };
 

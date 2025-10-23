@@ -159,7 +159,7 @@ const CodeReviewClient = ({
   const [streamingContent, setStreamingContent] = useState<string>('');
 
   // チャット生成Hookを使用
-  const { isGenerating, generateMessage, stopGeneration } = useChatGeneration({
+  const { isGenerating, generateMessage } = useChatGeneration({
     selectedModel,
     reviewStyle,
     isAuthenticated,
@@ -375,13 +375,6 @@ const CodeReviewClient = ({
     }
   };
 
-  // 生成停止処理
-  const handleStopGenerating =  () => {
-   stopGeneration();
-      setStreamingContent('');
-
-    showToast('生成を停止しました', 'info');
-  };
 
   // コピーボタン処理
   const handleCopy = () => {
@@ -451,7 +444,6 @@ const CodeReviewClient = ({
             onModelChange={handleModelChange}
             reviewStyle={reviewStyle}
             onReviewStyleChange={handleReviewStyleChange}
-            onStopGenerating={handleStopGenerating}
           />
         </MainContent>
       </AppLayout>

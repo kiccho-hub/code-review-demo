@@ -277,7 +277,7 @@ sequenceDiagram
       "id": "msg_[uuid]",
       "role": "assistant",
       "content": "## レビュー結果\n\n...",
-      "model": "tinyswallow-1.5b",
+      "model": "TinySwallow-1.5B",
       "timestamp": "2025-01-11T10:00:05Z",
       "tokens_used": 150
     }
@@ -308,7 +308,7 @@ sequenceDiagram
       "id": "msg_[uuid]",
       "role": "assistant",
       "content": "...",
-      "model": "gpt-4o",
+      "model": "GPT-4o",
       "timestamp": "...",
       "tokens_used": 500
     }

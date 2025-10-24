@@ -130,7 +130,7 @@
 **バリデーション項目**:
 - コード: 1〜1,000文字（デモ版）/ 1〜20,000文字（本番版）
 - プログラミング言語: ホワイトリスト（python, javascript, typescript, java, go, rust）*将来的に拡張
-- モデル選択: TinySwallow-1.5B / gpt-4o
+- モデル選択: TinySwallow-1.5B / GPT-4o
 
 #### XSS対策
 

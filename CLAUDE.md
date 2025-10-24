@@ -8,11 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 11準備中（Phase 0-10完了）
-- ✅ 完了: Phase 0-10（環境セットアップ、DB基盤、認証基盤、APIキー管理、バックエンドAPI基盤、セキュリティ基盤、フロントエンド基盤、ページ実装、モデル選択・テーマ統合、レビュー機能実装）
-- ⏳ 未着手: Phase 11-19（TinySwallow統合、データ永続化、テスト）
-- 📍 次: Phase 11（TinySwallow統合）
-- 📊 進捗率: 55% (11/20 Issues完了)
+**現在の開発状態**: Phase 12準備中（Phase 0-11完了）
+- ✅ 完了: Phase 0-11（環境セットアップ〜TinySwallow統合）
+- ⏳ 未着手: Phase 12-19（データ永続化〜本番テスト）
+- 📍 次: Phase 12（データ永続化 - Issue #25）
+- 📊 進捗率: 60% (12/20 Issues完了)
 
 ## アーキテクチャ
 
@@ -95,16 +95,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 1. デュアルLLM戦略
 
 **TinySwallow-1.5B（オンデバイス）**:
-- ブラウザ上で動作（WebAssembly）
-- オフライン対応
-- APIコストゼロ
+- ブラウザ上で動作（WebAssembly via WebLLM）
+- オフライン対応、APIコストゼロ
+- IndexedDBによるモデル永続化（約1.5GB）
+- ストリーミング生成対応
 - 用途: 機密コード、オフライン環境、頻繁なレビュー
 
 **GPT-4o（クラウド）**:
 - ユーザー自身のAPIキー経由でアクセス
-- 最新知識
-- 高度な推論能力
+- バックエンドプロキシパターン（フロントエンドから直接呼び出さない）
+- 最新知識、高度な推論能力
 - 用途: 最新技術、複雑な分析、重要な判断
+
+**TinySwallow統合の技術詳細**:
+- **サービス**: `frontend/lib/services/tinyswallow.ts`
+- **Hook**: `frontend/hooks/useChatGeneration.ts`（生成ロジック分離）
+- **UI**: `TinySwallowDownloader.tsx`（ダウンロード進捗表示）
+- **クリーンアップ**: ページ遷移時にエンジンリセット、メモリ解放
 
 ### 2. 認証とセッション管理
 
@@ -276,17 +283,47 @@ LLMは以下の観点でコードをレビュー:
 4. **セキュリティ**: SQLインジェクション、XSS、機密情報のハードコーディング
 5. **保守性**: コード複雑度、責務分離、リファクタリング提案
 
+## 重要な実装パターン
+
+### ストリーミング生成とクリーンアップ
+```typescript
+// useChatGeneration.ts - ページ遷移時のクリーンアップパターン
+const cleanup = useCallback(() => {
+  const service = getTinySwallowService();
+  if (isGenerating) service.stopGeneration();
+  service.resetEngine(); // エンジンリセットでメモリ解放
+}, [isGenerating]);
+
+// CodeReviewClient.tsx - useEffectでの自動クリーンアップ
+useEffect(() => {
+  return () => {
+    cleanup();
+    setStreamingContent('');
+  };
+}, [cleanup]);
+```
+
+### Server/Client Component分離
+```typescript
+// app/new/page.tsx (Server Component) - データ取得
+export default async function NewPage() {
+  const session = await getServerSession(authOptions);
+  const user = await getUser(session.user.id);
+  return <NewPageClient session={session} hasApiKey={!!user.openai_api_key_encrypted} />;
+}
+```
+
 ## 入力制限
 
-**入力フォームの文字数制限**（1回の入力）:
+**コード入力文字数制限**:
 - ゲストユーザー: 1〜1,000文字
-- ログインユーザー: 1〜10,000文字
+- ログインユーザー: 1〜20,000文字
 
-**プロンプト総量制限**（システムプロンプト + 会話履歴全体 + 新しい入力）:
+**プロンプト総量制限**（システムプロンプト + 会話履歴 + 新規入力）:
 - ゲストユーザー: 20,000文字
 - ログインユーザー: 50,000文字
 
-**言語サポート**: Monaco Editorによる自動判定
+**言語サポート**: Monaco Editorによる自動判定（6言語対応）
 
 ## ルート管理
 
@@ -416,7 +453,7 @@ signIn('google', { callbackUrl: ROUTES.NEW });
 - 問題があれば即座に修正すること
 
 **特に注意が必要な項目**:
-- 文字数制限: 「1〜1,000文字（デモ版）/ 1〜20,000文字（本番版）」で統一
+- 文字数制限: 「1〜1,000文字（ゲストユーザー）/ 1〜20,000文字（ログインユーザー）」で統一
 - モデル名: 「TinySwallow-1.5B」「GPT-4o」で統一（スペースやハイフンに注意）
 - セッション戦略: JWT専用（データベースセッションなし）
 - APIキー管理: Google Cloud KMS暗号化、バックエンドプロキシ
@@ -750,38 +787,30 @@ code-review-demo/
 
 **⭐ 設計原則**: ページ単位でコンポーネントを整理（機能単位ではない）
 
-**ディレクトリ構成**:
+**ディレクトリ構成（Phase 11で再編成済み）**:
 ```
 frontend/components/features/
 ├── new/              # /newページ専用コンポーネント
-│   ├── ApiKeyBanner.tsx
-│   ├── ChatMessages.tsx    # ユーザー・AIメッセージ表示
-│   ├── CodeInput.tsx
-│   ├── EmptyState.tsx
-│   ├── InputArea.tsx
-│   ├── ModelSelector.tsx
-│   ├── ReviewResult.tsx    # AIレスポンス表示（Markdown、コピー機能）
+│   ├── banner/       # ApiKeyBanner, OfflineBanner
+│   ├── chat/         # ChatMessages, ReviewResult
+│   ├── downloader/   # TinySwallowDownloader
+│   ├── empty/        # EmptyState
+│   ├── input/        # CodeInput, InputArea
+│   ├── model/        # ModelSelector, ReviewStyleSelector
 │   └── index.ts
 ├── review/           # 共有レビューコンポーネント
 │   ├── CodeReviewClient.tsx  # /newと/history/[id]で共有
 │   └── index.ts
 ├── history/          # /historyページ専用コンポーネント
-│   ├── EmptyState.tsx
-│   ├── HistoryItem.tsx
-│   ├── HistoryList.tsx
-│   ├── Pagination.tsx
+│   ├── empty/        # EmptyState
+│   ├── list/         # HistoryItem, HistoryList
+│   ├── pagination/   # Pagination
 │   └── index.ts
 ├── settings/         # /settingsページ専用コンポーネント
-│   ├── ApiKeyBanner.tsx
-│   ├── ApiKeyDisplay.tsx
-│   ├── ApiKeyForm.tsx
-│   ├── ApiKeyManagement.tsx
-│   ├── ApiKeySection.tsx
-│   ├── PreferencesSection.tsx
-│   ├── ProfileSection.tsx
-│   ├── SettingsLayout.tsx
-│   ├── SettingsPageClient.tsx
-│   ├── SettingsSidebar.tsx
+│   ├── api-key/      # APIキー管理関連
+│   ├── layout/       # SettingsLayout, SettingsPageClient, SettingsSidebar
+│   ├── preferences/  # PreferencesSection
+│   ├── profile/      # ProfileSection
 │   └── index.ts
 └── shared/           # 複数ページで共有するコンポーネント
     ├── CodeEditor.tsx
@@ -849,29 +878,42 @@ export default function NewPageClient({ session, hasApiKey }) {
 
 **注意**: `.serena/`ディレクトリは`.gitignore`で除外されており、プロジェクト固有の履歴や設定はGit管理されません
 
-## 📋 GitHub Issues連携
+## 📋 GitHub Issues連携とワークフローコマンド
 
-このプロジェクトはGitHub Issuesでタスク管理を行っています。
+このプロジェクトはGitHub Issuesでタスク管理を行い、専用のワークフローコマンドを提供しています。
 
-**GitHub Issues URL**: https://github.com/kiccho-hub/code-review-demo/issues
+### 重要なワークフローコマンド
 
-**タスク確認コマンド**:
+**`/merge`** - PRマージ後のローカル環境同期
+- mainブランチへの切り替え
+- リモートの変更をプル
+- マージ済みブランチの削除
+- 使用タイミング: PRがGitHubでマージされた直後
+
+**`/sync`** - GitHub Issues ↔ TASKS.md同期
+- task-managerエージェントを起動
+- GitHub Issuesの状態をTASKS.mdに反映
+- 進捗率の自動計算
+- 使用タイミング: Issue状態変更後、定期的な進捗確認時
+
+**`/pr`** - Pull Request作成支援
+- 変更内容の自動分析
+- PRタイトルと説明文の生成
+- GitHub CLIでのPR作成
+
+### GitHub CLIコマンド
+
 ```bash
-# 全Issue一覧
-gh issue list --limit 100
+# Issue管理
+gh issue list --state all --limit 50
+gh issue view <number>
+gh issue close <number> --comment "Phase完了: PR #XX でマージ済み"
 
-# Issue詳細確認
-gh issue view <issue_number>
-
-# IssueをClose（PRマージ後）
-gh issue close <issue_number> --comment "Phase完了: PR #XX でマージ済み"
+# PR管理
+gh pr list --state all
+gh pr view <number>
+gh pr create --title "タイトル" --body "説明"
 ```
-
-**PR作成後の手順**:
-1. PRをマージ
-2. GitHub IssueをClose
-3. TASKS.mdの進捗管理表を更新（ステータス、完了日、PRリンク）
-4. コミット: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase X completed"`
 
 詳細は [TASKS.md](TASKS.md) を参照してください。
 
@@ -918,25 +960,41 @@ pip install ruff
 
 ### 日常的な開発コマンド
 
-#### クイックリファレンス（最も使うコマンド）
+#### クイックスタート（3ターミナル）
 
 ```bash
-# フロントエンド開発サーバー起動
-cd frontend && npm run dev
-
-# バックエンド開発サーバー起動
-cd backend && source venv/bin/activate && uvicorn app.main:app --reload
-
-# データベース起動
+# Terminal 1: PostgreSQL
 docker-compose up -d
 
-# コードフォーマット
-cd frontend && npm run format    # フロントエンド
-cd backend && ruff format .      # バックエンド
+# Terminal 2: バックエンド
+cd backend && source venv/bin/activate && uvicorn app.main:app --reload
+
+# Terminal 3: フロントエンド
+cd frontend && npm run dev
+```
+
+#### よく使うコマンド
+
+```bash
+# コードフォーマット（保存時自動実行推奨）
+cd frontend && npm run format    # Biome (JS/TS)
+cd backend && ruff format .      # Ruff (Python)
+
+# リント＆修正
+cd frontend && npm run lint      # Biome check + fix
+cd frontend && npm run check     # Biome check only
 
 # テスト実行
-cd frontend && npm run test:e2e:smoke  # E2Eスモークテスト
-cd backend && pytest                    # バックエンドテスト
+cd frontend && npm run test:e2e:smoke  # Playwright smoke tests
+cd backend && pytest                    # All backend tests
+cd backend && pytest --cov=app --cov-report=html  # With coverage
+
+# TypeScript型チェック
+cd frontend && npx tsc --noEmit
+
+# GitHub Issues同期
+gh issue list --state all --limit 50
+gh issue close <number> --comment "Phase完了: PR #XX でマージ済み"
 ```
 
 **フロントエンド（Next.js）**:

@@ -1,14 +1,28 @@
 """
-OpenAI APIプロキシサービス。
-バックエンド経由でOpenAI APIを呼び出し、ストリーミングレスポンスを提供する。
+OpenAI APIサービス
 """
-
 import logging
 from typing import AsyncGenerator
 
 from openai import AsyncOpenAI, AuthenticationError, OpenAIError
 
 logger = logging.getLogger(__name__)
+
+# システムプロンプト定数
+SYSTEM_PROMPT_REVIEW = """あなたは優秀なコードレビュアーです。以下の観点でコードをレビューしてください：
+
+1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
+2. **コード品質**: 可読性、命名規則、コメント
+3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
+4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
+5. **保守性**: コード複雑度、責務分離、リファクタリング提案"""
+
+SYSTEM_PROMPT_EXPLAIN = """あなたは優秀なプログラミング講師です。以下のコードについて、初心者にもわかりやすく解説してください：
+
+1. **目的**: このコードが何を実現しようとしているか
+2. **処理内容**: どのような処理を行っているか（概要）
+3. **ステップ**: 処理の流れを段階的に説明
+4. **複雑な箇所**: 長い関数や複雑なロジックがあれば簡潔に解説"""
 
 
 class OpenAIService:
@@ -74,6 +88,35 @@ class OpenAIService:
         self.api_key = api_key
         self.client = AsyncOpenAI(api_key=api_key)
 
+    def build_messages(
+        self, code: str, language: str, review_style: str
+    ) -> list[dict[str, str]]:
+        """
+        システムメッセージとユーザーメッセージを構築
+
+        Args:
+            code: レビュー対象のコード
+            language: プログラミング言語
+            review_style: 'review' または 'explain'
+
+        Returns:
+            メッセージのリスト
+        """
+        system_message = (
+            SYSTEM_PROMPT_REVIEW if review_style == "review" else SYSTEM_PROMPT_EXPLAIN
+        )
+
+        user_message = (
+            f"以下の{language}コードをレビューしてください：\n\n{code}"
+            if review_style == "review"
+            else f"以下の{language}コードを解説してください：\n\n{code}"
+        )
+
+        return [
+            {"role": "system", "content": system_message},
+            {"role": "user", "content": user_message},
+        ]
+
     async def create_review_stream(
         self, prompt: str, model: str = "gpt-4o"
     ) -> AsyncGenerator[str, None]:
@@ -116,3 +159,32 @@ class OpenAIService:
             # セキュリティ: APIキーをメモリから削除
             self.api_key = None
             self.client = None
+
+    async def generate_streaming(
+        self, code: str, language: str, review_style: str = "review"
+    ) -> AsyncGenerator[str, None]:
+        """
+        ストリーミングでコードレビューを生成
+
+        Args:
+            code: レビュー対象のコード
+            language: プログラミング言語
+            review_style: 'review' または 'explain'
+
+        Yields:
+            生成されたテキストのチャンク
+        """
+        messages = self.build_messages(code, language, review_style)
+
+        stream = await self.client.chat.completions.create(
+            model="gpt-4o",
+            messages=messages,  # type: ignore
+            temperature=0.7,
+            max_tokens=2048,
+            stream=True,
+        )
+
+        async for chunk in stream:
+            content = chunk.choices[0].delta.content
+            if content:
+                yield content

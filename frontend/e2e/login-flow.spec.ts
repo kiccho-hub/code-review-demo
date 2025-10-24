@@ -495,7 +495,7 @@ test.describe('Accessibility Compliance @smoke', () => {
 
     // Google OAuthボタンにフォーカスが当たることを確認
     const googleButton = page.getByTestId('google-login-button');
-    const isFocused = await googleButton.evaluate(
+    const _isFocused = await googleButton.evaluate(
       (el) => document.activeElement === el
     );
 

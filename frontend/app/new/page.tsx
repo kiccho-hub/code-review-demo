@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import { getUser } from '@/lib/api/users';
 import { authOptions } from '@/lib/auth';
-import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 
 // Server Component
 const NewPage = async () => {

@@ -1,26 +1,16 @@
 'use client';
 
-/**
- * Headerコンポーネント
- * アプリケーション全体のヘッダー（ロゴ + ユーザーメニュー + サイドバー開閉ボタン（オプション））
- */
-
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ROUTES } from '@/lib/constants';
 
-/**
- * コードアイコンコンポーネント（</>記号）
- */
 const LogoIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
     <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
   </svg>
 );
 
-/**
- * サイドバー開閉ボタンアイコン（矩形＋シェブロン）
- */
 const RectangleWithChevronIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -39,6 +29,9 @@ interface HeaderProps {
   onToggleSidebar?: () => void;
 }
 
+/**
+ * ユーザー名からイニシャルを生成
+ */
 const getInitials = (name?: string | null): string => {
   if (!name) return 'U';
 
@@ -50,6 +43,9 @@ const getInitials = (name?: string | null): string => {
   return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
 };
 
+/**
+ * ヘッダーコンポーネント
+ */
 export const Header = ({
   user,
   showSidebarToggle = false,
@@ -61,7 +57,6 @@ export const Header = ({
   return (
     <HeaderContainer>
       <HeaderLeft>
-        {/* サイドバー開閉ボタン（showSidebarToggle=trueの場合のみ表示） */}
         {showSidebarToggle && (
           <SidebarToggleButton
             onClick={onToggleSidebar}
@@ -82,7 +77,13 @@ export const Header = ({
         <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
             {user?.image ? (
-              <AvatarImage src={user.image} alt={user.name || 'User'} />
+              <Image
+                src={user.image}
+                alt={user.name || 'User'}
+                width={36}
+                height={36}
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
             ) : (
               initials
             )}
@@ -191,11 +192,7 @@ const UserAvatar = styled(Box)(({ theme }) => ({
   overflow: 'hidden',
 }));
 
-const AvatarImage = styled('img')({
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
-});
+// AvatarImage コンポーネントは削除（next/imageのImageコンポーネントを直接使用）
 
 const UserName = styled(Typography)(({ theme }) => ({
   ...theme.typography.body1, // theme.typographyを使用（16px）

@@ -62,6 +62,25 @@ export const useErrorHandler = () => {
   const router = useRouter();
 
   /**
+   * Snackbar通知を表示するヘルパー関数
+   */
+  const showNotification = useCallback(
+    (
+      variant: VariantType,
+      message: string,
+      autoHideDuration: number | null = 5000,
+      action?: (key: string | number) => React.ReactNode
+    ) => {
+      enqueueSnackbar(message, {
+        variant,
+        autoHideDuration,
+        action,
+      });
+    },
+    [enqueueSnackbar]
+  );
+
+  /**
    * エラーを処理してユーザーに通知
    *
    * @param error - エラーオブジェクト（AxiosErrorまたはError）
@@ -179,24 +198,8 @@ export const useErrorHandler = () => {
         options.fallback();
       }
     },
-    [enqueueSnackbar, closeSnackbar, router]
+    [closeSnackbar, router, showNotification]
   );
-
-  /**
-   * Snackbar通知を表示するヘルパー関数
-   */
-  const showNotification = (
-    variant: VariantType,
-    message: string,
-    autoHideDuration: number | null = 5000,
-    action?: (key: string | number) => React.ReactNode
-  ) => {
-    enqueueSnackbar(message, {
-      variant,
-      autoHideDuration,
-      action,
-    });
-  };
 
   return { handleError };
 };

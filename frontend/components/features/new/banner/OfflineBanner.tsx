@@ -1,0 +1,54 @@
+'use client';
+
+import WifiOffIcon from '@mui/icons-material/WifiOff';
+import { alpha, Box, styled } from '@mui/material';
+
+/**
+ * オフライン状態を通知するバナーコンポーネント
+ */
+const OfflineBanner = () => {
+  return (
+    <BannerContainer>
+      <BannerHeader>
+        <WifiOffIcon color="warning" sx={{ fontSize: '1.25rem' }} />
+        <BannerTitle>オフラインモード</BannerTitle>
+      </BannerHeader>
+      <BannerDescription>
+        現在オフラインです。GPT-4oと履歴保存は利用できません。TinySwallowのみ使用可能です。
+      </BannerDescription>
+    </BannerContainer>
+  );
+};
+
+export default OfflineBanner;
+
+const BannerContainer = styled(Box)(({ theme }) => ({
+  backgroundColor: alpha(theme.palette.warning.light, 0.9),
+  border: `1px solid ${theme.palette.warning.main}`,
+  borderRadius: '8px',
+  padding: theme.spacing(2),
+  marginBottom: theme.spacing(2),
+
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(1),
+  },
+}));
+
+const BannerHeader = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1),
+  marginBottom: theme.spacing(0.5),
+}));
+
+const BannerTitle = styled('span')(({ theme }) => ({
+  fontWeight: 600,
+  ...theme.typography.body2,
+  color: theme.palette.text.primary,
+}));
+
+const BannerDescription = styled('span')(({ theme }) => ({
+  ...theme.typography.body2,
+  color: theme.palette.text.secondary,
+  display: 'block',
+}));

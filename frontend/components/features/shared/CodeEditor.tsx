@@ -23,7 +23,7 @@ interface CodeEditorProps {
   onLanguageChange?: (language: string) => void;
 }
 
-export const CodeEditor = ({
+const CodeEditor = ({
   value,
   onChange,
   maxLength,
@@ -43,7 +43,7 @@ export const CodeEditor = ({
 
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,
-    monaco: Monaco
+    _monaco: Monaco
   ) => {
     editorRef.current = editor;
 
@@ -100,6 +100,8 @@ export const CodeEditor = ({
     </EditorContainer>
   );
 };
+
+export default CodeEditor;
 
 const EditorContainer = styled(Box)(({ theme }) => ({
   border: '1px solid',

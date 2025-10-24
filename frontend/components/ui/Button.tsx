@@ -1,8 +1,3 @@
-/**
- * 汎用Buttonコンポーネント
- * ページ横断的に使用する統一デザインのボタン
- */
-
 import {
   type ButtonProps,
   CircularProgress,
@@ -10,18 +5,14 @@ import {
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 
-/**
- * ベースボタンスタイル
- * デザイントークン準拠、レスポンシブ対応
- */
 const StyledButton = styled(MuiButton)(({ theme }) => ({
-  padding: theme.spacing(1.5, 3), // 12px 24px
-  borderRadius: theme.spacing(1), // 8px
-  fontWeight: 500, // MUIテーマのtypography設定を継承するため、fontWeightのみ上書き
-  textTransform: 'none', // 大文字変換無効
+  padding: theme.spacing(1.5, 3),
+  borderRadius: theme.spacing(1),
+  fontWeight: 500,
+  textTransform: 'none',
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(1, 2), // 8px 16px（モバイル）
+    padding: theme.spacing(1, 2),
   },
 }));
 

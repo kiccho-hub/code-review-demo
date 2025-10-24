@@ -120,7 +120,7 @@ test.describe('History List Display @smoke', () => {
     );
 
     // Note: May show empty state or auth required message for guest users
-    const containerExists = (await historyContainer.count()) > 0;
+    const _containerExists = (await historyContainer.count()) > 0;
 
     // Container existence depends on authentication state
     // expect(containerExists).toBe(true); // Uncomment when auth is implemented
@@ -158,15 +158,15 @@ test.describe('History List Display @smoke', () => {
         await expect(firstItem).toBeVisible();
 
         // Each item should contain date, language, model info
-        const hasDate =
+        const _hasDate =
           (await firstItem
             .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i')
             .count()) > 0;
-        const hasLanguage =
+        const _hasLanguage =
           (await firstItem
             .locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i')
             .count()) > 0;
-        const hasModel =
+        const _hasModel =
           (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
         // Note: These validations depend on actual history data
@@ -186,7 +186,7 @@ test.describe('History List Display @smoke', () => {
     );
 
     // Empty state may be visible if user has no history
-    const hasEmptyState = (await emptyState.count()) > 0;
+    const _hasEmptyState = (await emptyState.count()) > 0;
 
     // Empty state is shown when appropriate
     // expect(hasEmptyState).toBe(true or false); // Depends on data
@@ -240,7 +240,7 @@ test.describe('History List Display @smoke', () => {
       );
 
       // Pagination appears only when needed (>20 items total)
-      const hasPagination = (await pagination.count()) > 0;
+      const _hasPagination = (await pagination.count()) > 0;
 
       // Note: Pagination visibility depends on total item count
     }
@@ -319,7 +319,7 @@ test.describe('History Filtering @smoke', () => {
     const modelFilter = page.locator('[data-testid="model-filter"]');
 
     if ((await modelFilter.count()) > 0) {
-      await modelFilter.selectOption({ label: /TinySwallow/i });
+      await modelFilter.selectOption({ label: 'TinySwallow' });
       await page.waitForTimeout(500); // Wait for filter to apply
 
       // Check filtered results
@@ -372,7 +372,7 @@ test.describe('History Filtering @smoke', () => {
     const languageFilter = page.locator('[data-testid="language-filter"]');
 
     if ((await languageFilter.count()) > 0) {
-      await languageFilter.selectOption({ label: /JavaScript/i });
+      await languageFilter.selectOption({ label: 'JavaScript' });
       await page.waitForTimeout(500);
 
       // Check filtered results
@@ -425,7 +425,7 @@ test.describe('History Filtering @smoke', () => {
     const periodFilter = page.locator('[data-testid="period-filter"]');
 
     if ((await periodFilter.count()) > 0) {
-      await periodFilter.selectOption({ label: /This week|今週/i });
+      await periodFilter.selectOption({ label: 'This week' });
       await page.waitForTimeout(500);
 
       // Check filtered results
@@ -455,9 +455,9 @@ test.describe('History Filtering @smoke', () => {
       (await periodFilter.count()) > 0
     ) {
       // Apply multiple filters
-      await modelFilter.selectOption({ label: /TinySwallow/i });
-      await languageFilter.selectOption({ label: /JavaScript/i });
-      await periodFilter.selectOption({ label: /This month|今月/i });
+      await modelFilter.selectOption({ label: 'TinySwallow' });
+      await languageFilter.selectOption({ label: 'JavaScript' });
+      await periodFilter.selectOption({ label: 'This month' });
 
       await page.waitForTimeout(1000);
 
@@ -468,10 +468,10 @@ test.describe('History Filtering @smoke', () => {
         const firstItem = historyItems.first();
 
         // Should contain TinySwallow
-        const hasModel =
+        const _hasModel =
           (await firstItem.locator('text=/TinySwallow/i').count()) > 0;
         // Should contain JavaScript
-        const hasLanguage =
+        const _hasLanguage =
           (await firstItem.locator('text=/JavaScript/i').count()) > 0;
 
         // Combined filters should work correctly
@@ -535,7 +535,7 @@ test.describe('History Search @smoke', () => {
 
         for (const item of allItems) {
           const itemText = await item.textContent();
-          const containsSearchTerm = itemText
+          const _containsSearchTerm = itemText
             ?.toLowerCase()
             .includes('function');
 
@@ -561,7 +561,7 @@ test.describe('History Search @smoke', () => {
       // Results should include items with matching review content
       const historyItems = page.locator('[data-testid="history-item"]');
 
-      const itemCount = await historyItems.count();
+      const _itemCount = await historyItems.count();
 
       // Search results depend on actual data
       // Items should contain "エラー" in code or review
@@ -587,7 +587,7 @@ test.describe('History Search @smoke', () => {
       );
 
       // No results message should appear when search has no matches
-      const hasNoResults = (await noResults.count()) > 0;
+      const _hasNoResults = (await noResults.count()) > 0;
 
       // Note: Depends on actual search implementation
     }
@@ -609,7 +609,7 @@ test.describe('History Search @smoke', () => {
       await page.waitForTimeout(300);
 
       // Apply filter
-      await modelFilter.selectOption({ label: /TinySwallow/i });
+      await modelFilter.selectOption({ label: 'TinySwallow' });
       await page.waitForTimeout(300);
 
       // Results should match both search and filter
@@ -620,9 +620,9 @@ test.describe('History Search @smoke', () => {
         const itemText = await firstItem.textContent();
 
         // Should contain search term
-        const hasSearchTerm = itemText?.toLowerCase().includes('function');
+        const _hasSearchTerm = itemText?.toLowerCase().includes('function');
         // Should be TinySwallow model
-        const hasModel = itemText?.includes('TinySwallow');
+        const _hasModel = itemText?.includes('TinySwallow');
 
         // Combined search + filter should work
       }
@@ -680,11 +680,11 @@ test.describe('History Sorting @smoke', () => {
 
       if ((await historyItems.count()) >= 2) {
         // Get dates from first two items
-        const firstItemDate = await historyItems
+        const _firstItemDate = await historyItems
           .first()
           .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/')
           .textContent();
-        const secondItemDate = await historyItems
+        const _secondItemDate = await historyItems
           .nth(1)
           .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}/')
           .textContent();
@@ -705,7 +705,7 @@ test.describe('History Sorting @smoke', () => {
     const sortSelect = page.locator('[data-testid="sort-select"]');
 
     if ((await sortSelect.count()) > 0) {
-      await sortSelect.selectOption({ label: /Oldest|古い順/i });
+      await sortSelect.selectOption({ label: 'Oldest' });
       await page.waitForTimeout(500);
 
       const historyItems = page.locator('[data-testid="history-item"]');
@@ -764,7 +764,7 @@ test.describe('History Item Interaction @smoke', () => {
       const firstItem = historyItems.first();
 
       // Get initial background color
-      const initialBg = await firstItem.evaluate((el) => {
+      const _initialBg = await firstItem.evaluate((el) => {
         return window.getComputedStyle(el).backgroundColor;
       });
 
@@ -773,7 +773,7 @@ test.describe('History Item Interaction @smoke', () => {
       await page.waitForTimeout(200);
 
       // Background should change on hover (or other visual feedback)
-      const hoverBg = await firstItem.evaluate((el) => {
+      const _hoverBg = await firstItem.evaluate((el) => {
         return window.getComputedStyle(el).backgroundColor;
       });
 
@@ -806,7 +806,7 @@ test.describe('History Item Interaction @smoke', () => {
 
         // Preview should contain code (not empty)
         expect(previewText).toBeTruthy();
-        expect(previewText!.length).toBeGreaterThan(0);
+        expect(previewText?.length).toBeGreaterThan(0);
       }
     }
   });
@@ -827,15 +827,15 @@ test.describe('History Item Interaction @smoke', () => {
       const firstItem = historyItems.first();
 
       // Check for metadata elements
-      const hasDate =
+      const _hasDate =
         (await firstItem
           .locator('text=/\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d+.*前/i')
           .count()) > 0;
-      const hasLanguage =
+      const _hasLanguage =
         (await firstItem
           .locator('text=/JavaScript|Python|TypeScript|Java|Go|Rust/i')
           .count()) > 0;
-      const hasModel =
+      const _hasModel =
         (await firstItem.locator('text=/TinySwallow|GPT-4o/i').count()) > 0;
 
       // At least date and model should be present
@@ -869,7 +869,7 @@ test.describe('Responsive Design - History List @smoke', () => {
 
     if ((await filterContainer.count()) > 0) {
       // Check layout direction (should be row/horizontal)
-      const flexDirection = await filterContainer.evaluate((el) => {
+      const _flexDirection = await filterContainer.evaluate((el) => {
         return window.getComputedStyle(el).flexDirection;
       });
 
@@ -899,7 +899,7 @@ test.describe('Responsive Design - History List @smoke', () => {
 
     if ((await filterContainer.count()) > 0) {
       // Check layout direction (should be column/vertical)
-      const flexDirection = await filterContainer.evaluate((el) => {
+      const _flexDirection = await filterContainer.evaluate((el) => {
         return window.getComputedStyle(el).flexDirection;
       });
 
@@ -949,7 +949,7 @@ test.describe('Performance - History List @smoke', () => {
 
     if ((await modelFilter.count()) > 0) {
       const startTime = Date.now();
-      await modelFilter.selectOption({ label: /TinySwallow/i });
+      await modelFilter.selectOption({ label: 'TinySwallow' });
       await page.waitForTimeout(100); // Minimal wait
 
       const filterTime = Date.now() - startTime;

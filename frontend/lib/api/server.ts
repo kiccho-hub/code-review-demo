@@ -80,17 +80,24 @@ export const getSessionWithMessagesServer = async (
     );
 
     if (!response.ok) {
-      console.error(
-        `Failed to fetch session ${sessionId}:`,
-        response.status,
-        response.statusText
-      );
+      // 403の場合は認証エラー（開発中はモックデータにフォールバック）
+      if (response.status === 403) {
+        console.warn(
+          `[HISTORY] Session ${sessionId} access denied, using mock data for development`
+        );
+      } else {
+        console.warn(
+          `[HISTORY] Failed to fetch session ${sessionId}: ${response.status}, using mock data`
+        );
+      }
       return null;
     }
 
     return await response.json();
   } catch (error) {
-    console.error(`Error fetching session ${sessionId}:`, error);
+    console.warn(
+      `[HISTORY] Network error fetching session ${sessionId}, using mock data for development`
+    );
     return null;
   }
 };

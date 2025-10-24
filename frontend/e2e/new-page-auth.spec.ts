@@ -118,7 +118,7 @@ test.describe('New Page - Authenticated State (No API Key) @smoke', () => {
      * 認証済みユーザーは最大20,000文字まで入力可能
      * ゲストユーザー（1,000文字）より大幅に多い
      */
-    const codeEditor = page.getByTestId('code-input');
+    const _codeEditor = page.getByTestId('code-input');
 
     // Character counter should indicate 20,000 max
     const charCounter = page.getByTestId('char-counter');
@@ -236,7 +236,7 @@ test.describe('New Page - Authenticated State (With API Key) @smoke', () => {
       await expect(gpt4oOption).toBeVisible();
 
       // Check if GPT-4o is enabled (not disabled)
-      const isEnabled =
+      const _isEnabled =
         (await gpt4oOption.getAttribute('aria-disabled')) !== 'true' &&
         (await gpt4oOption.getAttribute('disabled')) === null;
 
@@ -252,7 +252,7 @@ test.describe('New Page - Authenticated State (With API Key) @smoke', () => {
      * APIキー登録済みユーザーには登録バナーを表示しない
      * UIをシンプルに保ち、レビューに集中できるようにする
      */
-    const apiKeyBanner = page.locator(
+    const _apiKeyBanner = page.locator(
       '[data-testid="api-key-banner"], text=/GPT-4oを有効化|APIキーを登録/i'
     );
 
@@ -281,7 +281,7 @@ test.describe('New Page - Authenticated State (With API Key) @smoke', () => {
       await gpt4oOption.click();
 
       // Verify GPT-4o is selected
-      const selectedText = await modelSelector.textContent();
+      const _selectedText = await modelSelector.textContent();
       // Note: This assertion may fail until model selection is implemented
       // expect(selectedText).toMatch(/GPT-4o/i);
     }
@@ -328,7 +328,7 @@ test.describe('New Page - Authenticated State (With API Key) @smoke', () => {
     // Verify response content is displayed
     const responseText = await reviewResult.textContent();
     expect(responseText).toBeTruthy();
-    expect(responseText!.length).toBeGreaterThan(10);
+    expect(responseText?.length).toBeGreaterThan(10);
   });
 });
 
@@ -590,7 +590,7 @@ test.describe('Code Editor - Authenticated Users @smoke', () => {
 
     // Note: Language detection may not be visible in UI
     // This test validates the feature exists when implemented
-    const indicatorExists = (await languageIndicator.count()) > 0;
+    const _indicatorExists = (await languageIndicator.count()) > 0;
 
     // Language detection feature is expected but may not be visible
     // expect(indicatorExists).toBe(true); // Uncomment when implemented
@@ -853,7 +853,7 @@ test.describe('User Experience - Authenticated State @smoke', () => {
       );
 
       // Note: Loading state may be very brief for TinySwallow
-      const hasLoadingState = (await loadingIndicator.count()) > 0;
+      const _hasLoadingState = (await loadingIndicator.count()) > 0;
 
       // Loading state is expected when implemented
       // expect(hasLoadingState).toBe(true); // Uncomment when implemented
@@ -889,7 +889,7 @@ test.describe('User Experience - Authenticated State @smoke', () => {
       );
 
       // Note: Error handling may vary based on implementation
-      const hasErrorMessage = (await errorMessage.count()) > 0;
+      const _hasErrorMessage = (await errorMessage.count()) > 0;
 
       // Error handling is expected when implemented
       // expect(hasErrorMessage).toBe(true); // Uncomment when implemented

@@ -3,6 +3,22 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // Google OAuth プロフィール画像の外部ドメインを許可
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.googleusercontent.com',
+        pathname: '/**',
+      },
+    ],
+  },
+
   async headers() {
     return [
       {
@@ -12,11 +28,13 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // Monaco Editor対応
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // Monaco Editor + WebAssembly対応
               "style-src 'self' 'unsafe-inline'", // Material-UI対応
               "img-src 'self' blob: data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' http://localhost:8000", // バックエンドAPI接続先
+              "connect-src 'self' http://localhost:8000 https://huggingface.co https://*.huggingface.co https://*.hf.co https://mlc.ai https://*.mlc.ai https://raw.githubusercontent.com", // バックエンドAPI + TinySwallowモデルダウンロード
+              "worker-src 'self' blob:", // WebLLM Web Worker対応
+              "child-src 'self' blob:", // WebLLM Worker生成対応
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

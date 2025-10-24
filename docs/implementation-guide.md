@@ -34,9 +34,64 @@ AIコードレビューアプリケーションのMVP実装ガイド。**シン�
 
 ### コーディング規約
 
+#### コメント記載ルール
+
+**TypeScript/JavaScript:**
+- **関数レベル**: JSDoc形式で記載（パラメータ、戻り値、説明）
+- **インラインコメント**: 複雑なロジックや重要な処理のみ
+- **不要なコメント**: 自明な処理、冗長な説明、参照元の説明は削除
+
+```typescript
+/**
+ * コードレビューを生成
+ * @param code レビュー対象のコード
+ * @param language プログラミング言語
+ * @returns レビュー結果
+ */
+const generateReview = async (code: string, language: string): Promise<string> => {
+  // 複雑なロジックのみコメント
+  const tokens = code.length * 1.5; // トークン数の概算（文字数の1.5倍）
+
+  return await callAPI(code, language);
+};
+```
+
+**Python:**
+- **関数レベル**: docstring形式で記載
+- **インラインコメント**: 複雑なロジックのみ
+
+```python
+async def generate_review(code: str, language: str) -> str:
+    """
+    コードレビューを生成
+
+    Args:
+        code: レビュー対象のコード
+        language: プログラミング言語
+
+    Returns:
+        str: レビュー結果
+    """
+    tokens = len(code) * 1.5  # トークン数の概算
+    return await call_api(code, language)
+```
+
+### データ型定義
+
 ```typescript
 // TypeScript/JavaScript
-const MAX_CODE_LENGTH = 1000; // 定数化
+// 文字数制限定数（lib/constants.tsで一元管理）
+export const CHARACTER_LIMITS = {
+  INPUT: {
+    GUEST: 1000,         // ゲストユーザーの入力制限
+    AUTHENTICATED: 10000, // ログインユーザーの入力制限
+  },
+  PROMPT_TOTAL: {
+    GUEST: 20000,        // ゲストユーザーのプロンプト総量制限
+    AUTHENTICATED: 50000, // ログインユーザーのプロンプト総量制限
+  },
+} as const;
+
 interface ReviewResponse {
   reviewText: string;
   modelName: string;
@@ -167,6 +222,94 @@ ruff format       # フォーマット
 
 ---
 
+## エクスポート/インポート規約
+
+**原則**: コンポーネントはデフォルトエクスポート、Interface/型/定数は名前付きエクスポート
+
+### 1. エクスポート方式
+
+**コンポーネント（Reactコンポーネント）**:
+```typescript
+// ✅ 正しい（デフォルトエクスポート）
+const ApiKeyBanner = () => {
+  return <div>...</div>;
+};
+
+export default ApiKeyBanner;
+
+// ❌ 間違い（名前付きエクスポート）
+export const ApiKeyBanner = () => {
+  return <div>...</div>;
+};
+```
+
+**Interface、型、定数、ユーティリティ関数**:
+```typescript
+// ✅ 正しい（名前付きエクスポート）
+export interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export const MAX_LENGTH = 1000;
+
+export const formatDate = (date: Date) => {
+  return date.toISOString();
+};
+```
+
+### 2. index.ts での再エクスポート
+
+**デフォルトエクスポートの再エクスポート**:
+```typescript
+// components/features/new/banner/index.ts
+export { default as ApiKeyBanner } from './ApiKeyBanner';
+export { default as OfflineBanner } from './OfflineBanner';
+```
+
+**名前付きエクスポートの再エクスポート**:
+```typescript
+// components/features/new/chat/index.ts
+export { default as ChatMessages } from './ChatMessages';
+export { default as ReviewResult } from './ReviewResult';
+export type { Message } from './ChatMessages'; // 型の再エクスポート
+```
+
+### 3. インポート方式
+
+**index.ts 経由でのインポート（推奨）**:
+```typescript
+// ✅ 推奨（簡潔）
+import { ApiKeyBanner, OfflineBanner } from '@/components/features/new/banner';
+import { ChatMessages, ReviewResult } from '@/components/features/new/chat';
+import type { Message } from '@/components/features/new/chat';
+
+// ⚠️ 可能だが冗長
+import ApiKeyBanner from '@/components/features/new/banner/ApiKeyBanner';
+```
+
+**同じディレクトリ内でのインポート**:
+```typescript
+// components/features/new/input/InputArea.tsx
+import CodeInput from './CodeInput'; // 同じディレクトリの直接インポート
+import { ModelSelector } from '../model'; // 別サブディレクトリのindex.ts経由
+```
+
+### 4. 命名規則
+
+- **コンポーネントファイル名**: PascalCase（例: `ApiKeyBanner.tsx`, `ModelSelector.tsx`）
+- **コンポーネント名**: ファイル名と同一（例: `const ApiKeyBanner = () => {}`）
+- **index.ts**: 各サブディレクトリに必ず配置し、外部からのインポートを簡潔化
+
+### 5. 禁止事項
+
+- ❌ コンポーネントを名前付きエクスポート（`export const`）しない
+- ❌ Interface/型をデフォルトエクスポートしない
+- ❌ 1つのファイルに複数のデフォルトエクスポート（不可能だが念のため）
+- ❌ index.ts をスキップした直接ファイルパスインポート（同じディレクトリ内を除き推奨されない）
+
+---
+
 ## 📄 ページ構成
 
 機能仕様書に基づく適切なページ分割：
@@ -215,64 +358,561 @@ ruff format       # フォーマット
 
 ---
 
-## 📁 モノレポディレクトリ構成
+## 📁 プロジェクトディレクトリ構成（詳細版）
+
+### プロジェクトルート構成
 
 ```
 code-review-demo/
-├── apps/
-│   ├── frontend/        # Next.js 15
-│   └── backend/         # FastAPI
-├── packages/            # 共有コード
-├── infrastructure/      # Terraform/Docker
-├── docs/               # ドキュメント
-├── docker-compose.yml
-└── pnpm-workspace.yaml
+├── frontend/            # Next.js 15 フロントエンド
+├── backend/             # FastAPI バックエンド
+├── docs/                # 仕様書・ドキュメント
+├── mockups/             # HTMLモックアップ
+├── .claude/             # Claude Code設定
+│   └── agents/          # 開発エージェント設定
+├── docker-compose.yml   # ローカル開発環境（PostgreSQL）
+├── TASKS.md             # タスク管理
+├── CLAUDE.md            # プロジェクト指示書
+└── README.md            # プロジェクト概要
 ```
 
-### フロントエンド構成
+### フロントエンド詳細構成（frontend/）
 
 ```
-apps/frontend/
-├── app/              # App Router
-│   ├── (auth)/      # 認証グループ
-│   │   └── login/   # ログインページ
-│   ├── new/         # 新規レビューページ
-│   │   └── page.tsx # メインのコードレビュー実行画面
-│   ├── history/     # 履歴ページグループ
-│   │   ├── page.tsx         # 履歴一覧（20件ずつページネーション）
-│   │   └── [id]/            # 履歴詳細（/newと同じUIを使用）
-│   │       └── page.tsx
-│   ├── settings/    # 設定ページグループ
-│   │   └── page.tsx         # 設定トップ（APIキー、プロフィール）
-│   ├── api/         # API Routes
-│   └── page.tsx     # ルートページ（/newへリダイレクト）
-├── components/
-│   ├── ui/          # 基本UI
-│   └── features/    # 機能別コンポーネント
-│       └── settings/        # 設定関連コンポーネント
-│           ├── ApiKeySection.tsx      # APIキー設定セクション
-│           └── ProfileSection.tsx     # プロフィール設定セクション
-├── lib/             # ユーティリティ
-└── styles/          # スタイル設定
+frontend/
+├── app/                          # Next.js 15 App Router
+│   ├── page.tsx                  # ルートページ（/new へリダイレクト）
+│   ├── layout.tsx                # ルートレイアウト（Providers適用）
+│   ├── providers.tsx             # 全Provider集約（SessionProvider, ThemeProvider等）
+│   ├── icon.tsx                  # ファビコン
+│   │
+│   ├── api/                      # API Routes
+│   │   └── backend-proxy/        # バックエンドプロキシ
+│   │       └── [...path]/
+│   │           └── route.ts      # 動的プロキシルート
+│   │
+│   ├── login/                    # ログインページ
+│   │   └── page.tsx              # Google OAuth ログイン画面
+│   │
+│   ├── new/                      # 新規レビューページ（メイン機能）
+│   │   └── page.tsx              # Server Component（認証チェック、初期値設定）
+│   │
+│   ├── history/                  # 履歴ページグループ
+│   │   ├── page.tsx              # 履歴一覧（Server Component）
+│   │   ├── HistoryPageClient.tsx # Client Component（インタラクション）
+│   │   └── [id]/                 # 履歴詳細
+│   │       └── page.tsx          # Server Component（過去メッセージ取得）
+│   │
+│   └── settings/                 # 設定ページ
+│       └── page.tsx              # Server Component（ユーザー情報取得）
+│
+├── components/                   # React コンポーネント
+│   ├── features/                 # 機能別コンポーネント（ページ単位で整理）
+│   │   ├── new/                  # /new ページ専用
+│   │   │   ├── ApiKeyBanner.tsx           # APIキー登録促進バナー
+│   │   │   ├── ChatMessages.tsx           # ユーザーメッセージ表示
+│   │   │   ├── CodeInput.tsx              # コード入力エリア
+│   │   │   ├── EmptyState.tsx             # 空状態表示
+│   │   │   ├── InputArea.tsx              # 入力エリア統合コンポーネント
+│   │   │   ├── ModelSelector.tsx          # モデル選択UI
+│   │   │   ├── OfflineBanner.tsx          # オフライン警告バナー
+│   │   │   ├── ReviewResult.tsx           # AIレスポンス表示（Markdown）
+│   │   │   ├── ReviewStyleSelector.tsx    # レビュースタイル選択
+│   │   │   ├── TinySwallowDownloader.tsx  # TinySwallowダウンロードUI
+│   │   │   └── index.ts                   # エクスポート集約
+│   │   │
+│   │   ├── review/               # /new と /history/[id] で共有
+│   │   │   ├── CodeReviewClient.tsx       # 共通レビュークライアント
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── history/              # /history ページ専用
+│   │   │   ├── EmptyState.tsx             # 空状態表示
+│   │   │   ├── HistoryItem.tsx            # 履歴アイテム
+│   │   │   ├── HistoryList.tsx            # 履歴リスト
+│   │   │   ├── Pagination.tsx             # ページネーション
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── settings/             # /settings ページ専用
+│   │   │   ├── ApiKeyBanner.tsx           # APIキー未登録バナー
+│   │   │   ├── ApiKeyDisplay.tsx          # APIキー表示（マスク処理）
+│   │   │   ├── ApiKeyForm.tsx             # APIキー登録フォーム
+│   │   │   ├── ApiKeyManagement.tsx       # APIキー管理統合
+│   │   │   ├── ApiKeySection.tsx          # APIキーセクション
+│   │   │   ├── PreferencesSection.tsx     # 設定セクション
+│   │   │   ├── ProfileSection.tsx         # プロフィールセクション
+│   │   │   ├── SettingsLayout.tsx         # 設定レイアウト
+│   │   │   ├── SettingsPageClient.tsx     # Client Component
+│   │   │   ├── SettingsSidebar.tsx        # 設定サイドバー
+│   │   │   └── index.ts
+│   │   │
+│   │   └── shared/               # 複数ページで共有
+│   │       ├── CodeEditor.tsx             # Monaco Editor統合
+│   │       ├── CustomSelect.tsx           # カスタムセレクトボックス
+│   │       └── index.ts
+│   │
+│   ├── layout/                   # レイアウトコンポーネント
+│   │   ├── Header.tsx                     # ヘッダー（ロゴ、ナビ、ユーザーメニュー）
+│   │   ├── Sidebar.tsx                    # サイドバー（履歴10件、プロフィール）
+│   │   └── Layout.tsx                     # 共通レイアウト
+│   │
+│   ├── ui/                       # 汎用UIコンポーネント
+│   │   ├── Alert.tsx                      # アラート
+│   │   ├── Button.tsx                     # ボタン
+│   │   ├── Card.tsx                       # カード
+│   │   ├── ErrorBoundary.tsx              # エラーバウンダリ
+│   │   ├── Input.tsx                      # 入力フィールド
+│   │   ├── NotificationProvider.tsx       # 通知プロバイダー
+│   │   └── Toast.tsx                      # トースト通知
+│   │
+│   └── Banner.tsx                # 汎用バナーコンポーネント
+│
+├── hooks/                        # カスタムフック
+│   ├── useAuth.ts                         # 認証状態管理
+│   ├── useErrorHandler.tsx                # エラーハンドリング
+│   ├── useLocalStorage.ts                 # ローカルストレージ
+│   ├── useNetworkState.ts                 # ネットワーク状態監視
+│   ├── useProcessingPattern.ts            # 処理パターン判定
+│   └── useToast.ts                        # トースト通知
+│
+├── lib/                          # ライブラリ・ユーティリティ
+│   ├── api/                      # API クライアント
+│   │   ├── apiKeys.ts                     # APIキー管理API
+│   │   ├── client.ts                      # API クライアント基底
+│   │   ├── server.ts                      # サーバーサイドAPI
+│   │   ├── sessions.ts                    # セッション管理API
+│   │   └── users.ts                       # ユーザー管理API
+│   │
+│   ├── security/                 # セキュリティユーティリティ
+│   │   └── sanitize.ts                    # XSS対策サニタイズ
+│   │
+│   ├── services/                 # サービス層
+│   │   └── tinyswallow.ts                 # TinySwallow WebLLM統合
+│   │
+│   ├── theme/                    # テーマ設定
+│   │   └── settingsTheme.ts               # 設定ページテーマ
+│   │
+│   ├── utils/                    # ユーティリティ関数
+│   │   └── detectLanguage.ts              # プログラミング言語検出
+│   │
+│   ├── validation/               # バリデーション
+│   │   └── schemas.ts                     # Zodスキーマ
+│   │
+│   ├── auth.ts                            # NextAuth設定
+│   └── constants.ts                       # 定数定義
+│
+├── types/                        # TypeScript型定義
+│   └── apiKey.ts                          # APIキー型定義
+│
+├── __tests__/                    # テストファイル
+│   └── lib/
+│       ├── api/
+│       │   └── users.test.ts
+│       └── security/
+│           └── sanitize.test.ts
+│
+├── e2e/                          # E2Eテスト（Playwright）
+├── public/                       # 静的ファイル
+├── next.config.ts                # Next.js設定
+├── tsconfig.json                 # TypeScript設定
+├── biome.json                    # Biomeフォーマッター設定
+└── package.json                  # 依存関係
 ```
 
-### バックエンド構成
+### バックエンド詳細構成（backend/）
 
 ```
-apps/backend/
-├── app/
-│   ├── api/v1/      # APIエンドポイント
-│   ├── core/        # コア機能
-│   ├── models/      # DBモデル
-│   ├── services/    # ビジネスロジック
-│   └── main.py
-├── alembic/         # マイグレーション
-└── requirements.txt
+backend/
+├── app/                          # FastAPI アプリケーション
+│   ├── __init__.py
+│   ├── main.py                   # FastAPI エントリーポイント
+│   │
+│   ├── api/                      # API レイヤー
+│   │   ├── __init__.py
+│   │   ├── deps.py               # 依存性注入（DB、認証等）
+│   │   │
+│   │   └── v1/                   # API v1
+│   │       ├── __init__.py
+│   │       │
+│   │       ├── api_keys/         # APIキー管理
+│   │       │   ├── __init__.py
+│   │       │   └── router.py     # POST /api-keys（登録・更新）
+│   │       │
+│   │       ├── reviews/          # コードレビュー
+│   │       │   ├── __init__.py
+│   │       │   ├── router.py     # POST /reviews（レビュー実行）
+│   │       │   └── schemas.py    # リクエスト・レスポンススキーマ
+│   │       │
+│   │       ├── sessions/         # セッション管理
+│   │       │   ├── __init__.py
+│   │       │   └── router.py     # GET /sessions（履歴取得）
+│   │       │
+│   │       └── users/            # ユーザー管理
+│   │           ├── __init__.py
+│   │           └── router.py     # GET /users/me（現在ユーザー）
+│   │
+│   ├── core/                     # コア機能
+│   │   ├── __init__.py
+│   │   ├── config.py             # 設定管理（環境変数）
+│   │   ├── database.py           # DB接続・セッション管理
+│   │   ├── exception_handlers.py # グローバルエラーハンドラー
+│   │   ├── output_filter.py      # 出力フィルタリング
+│   │   ├── prompt_injection_detector.py  # プロンプトインジェクション検出
+│   │   └── rate_limiter.py       # レート制限
+│   │
+│   ├── models/                   # SQLAlchemy モデル
+│   │   ├── __init__.py
+│   │   ├── base.py               # Base モデル
+│   │   ├── user.py               # User モデル
+│   │   ├── chat_session.py       # ChatSession モデル
+│   │   └── message.py            # Message モデル
+│   │
+│   ├── schemas/                  # Pydantic スキーマ（API入出力）
+│   │   ├── __init__.py
+│   │   ├── api_key.py            # APIキースキーマ
+│   │   ├── user.py               # ユーザースキーマ
+│   │   ├── chat_session.py       # セッションスキーマ
+│   │   └── message.py            # メッセージスキーマ
+│   │
+│   └── services/                 # ビジネスロジック層
+│       ├── __init__.py
+│       ├── kms_service.py        # Google Cloud KMS暗号化
+│       └── openai_service.py     # OpenAI API プロキシ
+│
+├── alembic/                      # DB マイグレーション
+│   ├── env.py                    # Alembic環境設定
+│   └── versions/                 # マイグレーションファイル
+│       ├── e1261ab658aa_create_users_chat_sessions_messages_.py
+│       ├── cca2cd39f645_add_openai_api_key_encrypted_column.py
+│       └── d5a3b2c8f123_remove_openai_api_key_column.py
+│
+├── tests/                        # テスト
+│   ├── __init__.py
+│   ├── test_api_keys.py          # APIキー管理テスト
+│   ├── test_database.py          # DB接続テスト
+│   ├── test_openai_service.py    # OpenAIサービステスト
+│   ├── test_output_filter.py     # 出力フィルタテスト
+│   ├── test_prompt_injection_detector.py  # プロンプトインジェクションテスト
+│   ├── test_rate_limit.py        # レート制限テスト
+│   ├── test_reviews_api.py       # レビューAPIテスト
+│   └── test_users_api.py         # ユーザーAPIテスト
+│
+├── alembic.ini                   # Alembic設定
+├── pyproject.toml                # Ruffフォーマッター設定
+├── requirements.txt              # 依存関係
+└── pytest.ini                    # pytest設定
 ```
+
+### ファイル配置の重要原則
+
+#### フロントエンド
+
+1. **ページ単位でコンポーネントを整理**
+   - `components/features/new/` - /newページ専用
+   - `components/features/settings/` - /settingsページ専用
+   - `components/features/shared/` - 複数ページで共有
+
+2. **Server/Client Componentの分離**
+   - `app/[page]/page.tsx` - Server Component（データ取得）
+   - `app/[page]/[Page]Client.tsx` - Client Component（インタラクション）
+
+3. **index.tsでエクスポート集約**
+   - 各featureディレクトリに`index.ts`を配置
+   - インポートパスを簡潔に: `@/components/features/new`
+
+#### バックエンド
+
+1. **レイヤードアーキテクチャ**
+   - `api/` - ルーティング・リクエスト処理
+   - `services/` - ビジネスロジック
+   - `models/` - データモデル
+   - `schemas/` - API入出力スキーマ
+   - `core/` - 共通機能
+
+2. **機能単位でディレクトリ分割**
+   - `api/v1/api_keys/` - APIキー管理
+   - `api/v1/reviews/` - レビュー機能
+   - `api/v1/sessions/` - セッション管理
+
+3. **テストファイルの命名規則**
+   - `test_[module_name].py` - モジュール名に対応
+   - テスト関数: `test_[機能名]`
 
 ---
 
 ## 🎨 フロントエンド開発
+
+### 重要な実装原則（必読）
+
+このプロジェクトのフロントエンド実装では、以下の原則を厳守してください：
+
+#### 1. SSRとServer Componentsを最大限活用
+
+**原則**: できる限りServer Componentsを使用し、必要な場合のみClient Componentsを使用する
+
+```typescript
+// ✅ 良い例: Server Componentでデータ取得
+// app/new/page.tsx
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import NewPageClient from './NewPageClient';
+
+export default async function NewPage() {
+  const session = await getServerSession(authOptions);
+  const user = session ? await getUser(session.user.id) : null;
+
+  return (
+    <NewPageClient
+      session={session}
+      hasApiKey={!!user?.openai_api_key_encrypted}
+    />
+  );
+}
+
+// ✅ 良い例: Client ComponentはインタラクションのみINFO
+// app/new/NewPageClient.tsx
+'use client';
+
+import { useState } from 'react';
+
+export default function NewPageClient({ session, hasApiKey }) {
+  const [messages, setMessages] = useState([]);
+  // クライアントサイドのインタラクション処理のみ
+  return (...)
+}
+```
+
+**Server/Client Component分離パターン**:
+- Server Component: データ取得、認証チェック、初期値設定
+- Client Component: ユーザーインタラクション、状態管理、イベントハンドリング
+
+#### 2. Styled Componentsを最大活用、SXは1プロパティまで
+
+**原則**: スタイリングはStyled Componentsを使用し、SXプロパティは単一プロパティの場合のみ許可
+
+```typescript
+// ✅ 良い例: Styled Componentsを使用
+const MessageCard = styled(Card)(({ theme }) => ({
+  maxWidth: '80%',
+  backgroundColor: theme.palette.background.paper,
+  borderRadius: '16px',
+  padding: theme.spacing(2),
+  wordBreak: 'break-word',
+}));
+
+// ✅ 許可: SXは1プロパティのみ
+<Box sx={{ mt: 2 }}>...</Box>
+
+// ❌ 悪い例: SXで複数プロパティ
+<Box sx={{ mt: 2, p: 3, borderRadius: '8px' }}>...</Box>
+// ↓ これをStyled Componentに変更:
+const StyledBox = styled(Box)(({ theme }) => ({
+  marginTop: theme.spacing(2),
+  padding: theme.spacing(3),
+  borderRadius: '8px',
+}));
+```
+
+**理由**:
+- Styled Componentsは型安全性が高い
+- パフォーマンスが向上（CSS-in-JSの最適化）
+- コンポーネントの再利用性が向上
+- テーマ一貫性の維持が容易
+
+#### 3. Styled Componentsの命名規則とコメント
+
+**原則**: 説明的な名前を使用し、機能的な特記事項がある場合のみコメントを記載
+
+```typescript
+// ✅ 良い例: 説明的な名前、コメント不要
+const HeaderBox = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  padding: theme.spacing(2),
+}));
+
+const KeyIcon = styled('span')({
+  fontSize: '24px',
+  marginRight: '8px',
+});
+
+const LoadingBox = styled(Box)({
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: '200px',
+}));
+
+// ✅ 良い例: 機能的な特記事項があるためコメント付き
+const StickyHeader = styled(Box)({
+  position: 'sticky',  // ページスクロール時も固定表示
+  top: 0,
+  zIndex: 1000,  // 他要素より前面に表示
+  backgroundColor: 'white',
+});
+
+const IndependentScrollArea = styled(Box)({
+  overflowY: 'auto',  // 独立したスクロール領域
+  maxHeight: '500px',
+});
+
+// ❌ 悪い例: 自明な内容のコメント
+const Container = styled(Box)({
+  padding: '16px',  // パディング16px
+  margin: '8px',    // マージン8px
+});
+```
+
+**コメントが必要なケース**:
+- sticky position、z-index制御
+- 独立スクロール領域
+- 特殊なレイアウト制御
+- パフォーマンス最適化のための特殊実装
+
+#### 4. コンポーネントファイルの構成順序
+
+**原則**: 以下の順序でコードを配置する
+
+```typescript
+// 1. import文
+import { useState } from 'react';
+import { styled, Box } from '@mui/material';
+
+// 2. アイコンコンポーネント（SVG等）
+const GoogleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18">
+    {/* SVG content */}
+  </svg>
+);
+
+// 3. メインコンポーネント（export default）
+const LoginPage = () => {
+  const [email, setEmail] = useState('');
+
+  return (
+    <Container>
+      <GoogleIcon />
+      <StyledButton>ログイン</StyledButton>
+    </Container>
+  );
+};
+
+export default LoginPage;
+
+// 4. Styled Components（メインコンポーネントの後）
+const Container = styled(Box)({
+  padding: '24px',
+});
+
+const StyledButton = styled('button')({
+  backgroundColor: '#3B82F6',
+  color: 'white',
+  padding: '12px 24px',
+});
+```
+
+#### 5. Provider集約ルール
+
+**原則**: 全てのProviderは`app/providers.tsx`に集約し、アプリ全体に適用する
+
+```typescript
+// ✅ 正しい: app/providers.tsx
+'use client';
+
+import { SessionProvider } from 'next-auth/react';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { theme } from '@/styles/theme';
+
+export const Providers = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SessionProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        {children}
+      </ThemeProvider>
+    </SessionProvider>
+  );
+};
+
+// app/layout.tsx
+import { Providers } from './providers';
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="ja">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}
+```
+
+#### 6. 関数定義はアロー関数を使用
+
+**原則**: 全ての関数定義はアロー関数を使用する
+
+```typescript
+// ✅ 正しい
+const handleSubmit = async (data: FormData) => {
+  // 処理
+};
+
+const calculateTotal = (items: Item[]): number => {
+  return items.reduce((sum, item) => sum + item.price, 0);
+};
+
+// ❌ 間違い
+function handleSubmit(data: FormData) {
+  // 処理
+}
+
+function calculateTotal(items: Item[]): number {
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+#### 7. try-finallyパターンでクリーンアップを保証
+
+**原則**: 非同期処理やリソース管理では必ずtry-finallyを使用してクリーンアップを保証する
+
+```typescript
+// ✅ 良い例: ストリーミング処理のクリーンアップ
+const handleSendMessage = async (content: string) => {
+  setIsGenerating(true);
+
+  try {
+    for await (const chunk of service.generateStreaming(messages)) {
+      fullResponse += chunk;
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: fullResponse }
+            : msg
+        )
+      );
+    }
+  } finally {
+    // ストリーミング完了後、必ず生成中フラグをfalseにする
+    setIsGenerating(false);
+  }
+};
+
+// ✅ 良い例: API呼び出しのクリーンアップ
+const fetchData = async () => {
+  setLoading(true);
+
+  try {
+    const data = await api.fetch();
+    setData(data);
+  } catch (error) {
+    setError(error);
+  } finally {
+    // エラーの有無に関わらず、必ずローディングフラグをfalseにする
+    setLoading(false);
+  }
+};
+```
 
 ### Next.js 15実装
 
@@ -295,11 +935,22 @@ export default function RootPage() {
 }
 
 // app/new/page.tsx - 新規レビューページ（Server Component）
-export default async function NewReviewPage() {
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import NewPageClient from './NewPageClient';
+
+export default async function NewPage() {
+  // Server Componentでデータ取得
+  const session = await getServerSession(authOptions);
+  const user = session ? await getUser(session.user.id) : null;
+
   return (
     <main>
       <Suspense fallback={<div>読み込み中...</div>}>
-        <CodeReviewClient />
+        <NewPageClient
+          session={session}
+          hasApiKey={!!user?.openai_api_key_encrypted}
+        />
       </Suspense>
     </main>
   );
@@ -307,13 +958,12 @@ export default async function NewReviewPage() {
 ```
 
 ```typescript
-// components/features/CodeReviewClient.tsx
+// components/features/new/NewPageClient.tsx
 'use client';
 
-export default function CodeReviewClient() {
+const NewPageClient = ({ session, hasApiKey }) => {
   const [code, setCode] = useState('');
-  const { user } = useAuth();
-  const maxLength = user ? 20000 : 1000;
+  const maxLength = session ? 20000 : 1000;
 
   const handleReview = async () => {
     if (!code || code.length > maxLength) {
@@ -328,12 +978,30 @@ export default function CodeReviewClient() {
   };
 
   return (
-    <div>
+    <Container>
       <CodeEditor value={code} onChange={setCode} maxLength={maxLength} />
-      <button onClick={handleReview}>レビュー実行</button>
-    </div>
+      <ReviewButton onClick={handleReview}>レビュー実行</ReviewButton>
+    </Container>
   );
-}
+};
+
+export default NewPageClient;
+
+// Styled Components
+const Container = styled('div')({
+  padding: '24px',
+  maxWidth: '1200px',
+  margin: '0 auto',
+});
+
+const ReviewButton = styled('button')({
+  backgroundColor: '#3B82F6',
+  color: 'white',
+  padding: '12px 24px',
+  borderRadius: '8px',
+  border: 'none',
+  cursor: 'pointer',
+});
 ```
 
 ### Material-UI v7 + Emotion
@@ -1365,12 +2033,12 @@ async def create_code_review(
     """
     コードレビュー実行エンドポイント
 
-    - ゲスト: TinySwallowのみ、最大1,000文字
-    - ログイン: TinySwallow/GPT-4o選択可、最大20,000文字
+    - ゲスト: TinySwallowのみ、入力1,000文字、プロンプト総量20,000文字
+    - ログイン: TinySwallow/GPT-4o選択可、入力10,000文字、プロンプト総量50,000文字
     """
 
-    # 文字数制限チェック
-    max_length = 20000 if current_user else 1000
+    # 文字数制限チェック（入力フォーム）
+    max_length = 10000 if current_user else 1000
     if len(request.code) > max_length:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -2414,7 +3082,7 @@ jobs:
 
 ### 重要ポイント
 - **シンプルさを優先** - MVP段階では複雑な実装は避ける
-- **仕様書に忠実** - 文字数制限は1,000文字/20,000文字で統一
+- **仕様書に忠実** - 文字数制限は入力フォーム（1,000/10,000文字）、プロンプト総量（20,000/50,000文字）で統一
 - **セキュリティライブラリ活用** - 自作せずDOMPurify、@edge-csrf、Zod等を使用
 - **コード品質** - Biome（JS/TS）、Ruff（Python）で自動化
 

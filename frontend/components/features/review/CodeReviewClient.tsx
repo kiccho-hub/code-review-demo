@@ -1,52 +1,39 @@
 /**
  * コードレビュークライアントコンポーネント
- *
- * 共通コンポーネント: /newと/history/[id]の両方で使用
- *
- * 使用箇所:
- * - /app/new/page.tsx - 新規コードレビューページ
- * - /app/history/[id]/page.tsx - 過去のレビュー詳細ページ
- *
- * Props:
- * - session: NextAuthセッション情報
- * - hasApiKey: OpenAI APIキー登録済みフラグ
- * - initialMessages: 初期メッセージ（履歴表示時のみ）
- * - sessionId: セッションID（履歴表示時のみ）
- *
- * 動作の違い:
- * - /new: initialMessages = [] (空の状態でスタート)
- * - /history/[id]: initialMessages = [過去のメッセージ] (SSRで初期表示)
+ * /newと/history/[id]の両方で使用される共通コンポーネント
  */
 'use client';
 
-import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
-import type { Session } from 'next-auth';
-import { useEffect, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
   EmptyState,
   InputArea,
-  OfflineBanner,
   type Message,
+  OfflineBanner,
 } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { useChatGeneration } from '@/hooks/useChatGeneration';
 import { useNetworkState } from '@/hooks/useNetworkState';
-import { useProcessingPattern } from '@/hooks/useProcessingPattern';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  getTinySwallowService,
+  SYSTEM_PROMPT_EXPLAIN,
+  SYSTEM_PROMPT_REVIEW,
+} from '@/lib/services/tinyswallow';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
+import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
+import type { Session } from 'next-auth';
+import { useEffect, useRef, useState } from 'react';
 
-// CodeReviewClientのProps
 interface CodeReviewClientProps {
   session: Session | null;
   hasApiKey: boolean;
-  // 履歴表示用の初期値（/history/[id]ページで使用）
   initialMessages?: Message[];
   sessionId?: string;
 }
-
-// モック履歴データ（10件）- history/[id]/page.tsxと完全同期
 const mockHistorySessions = [
   {
     id: '550e8400-e29b-41d4-a716-446655440001',
@@ -105,21 +92,41 @@ const CodeReviewClient = ({
   session,
   hasApiKey,
   initialMessages = [],
-  sessionId,
+  sessionId: _sessionId,
 }: CodeReviewClientProps) => {
   // モバイル判定（md未満をモバイルとする）
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [isGenerating, setIsGenerating] = useState(false);
+  // システムプロンプトを含むメッセージ配列で初期化
+  const [messages, setMessages] = useState<Message[]>(() => {
+    // 履歴表示時（initialMessagesがある場合）
+    if (initialMessages.length > 0) {
+      return initialMessages; // サーバーから取得した履歴をそのまま使用
+    }
+
+    // 新規会話時（システムプロンプトのみ）
+    return [
+      {
+        id: 'system-prompt',
+        role: 'system',
+        content: SYSTEM_PROMPT_REVIEW, // 初期値: review
+      },
+    ];
+  });
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
   );
   const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
     'review'
   );
+  const [isModelDownloaded, setIsModelDownloaded] = useState(false);
+  const [isCheckingModel, setIsCheckingModel] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(false); // 初期化中フラグを追加
+
+  // チャットエリアへのref（自動スクロール用）
+  const chatAreaRef = useRef<HTMLDivElement>(null);
 
   // ネットワーク状態を監視
   const isOnline = useNetworkState();
@@ -127,11 +134,89 @@ const CodeReviewClient = ({
   // Toast通知
   const { showToast } = useToast();
 
-  // 処理パターンを判定
-  const processingPattern = useProcessingPattern(hasApiKey, selectedModel);
-
   // 認証状態の判定
   const isAuthenticated = !!session;
+
+  // ストリーミングコンテンツ（一時データ）
+  const [streamingContent, setStreamingContent] = useState<string>('');
+
+  // 軽量スクロール関数（お手本アプリの実装を参考）
+  const scrollToBottom = () => {
+    if (chatAreaRef.current) {
+      chatAreaRef.current.scrollTo({
+        top: chatAreaRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  };
+
+  // チャット生成Hook使用
+  const { isGenerating, generateMessage, cleanup } = useChatGeneration({
+    selectedModel,
+    reviewStyle,
+    isAuthenticated,
+    onError: (error) => {
+      showToast(
+        error.message || 'レビュー生成中にエラーが発生しました',
+        'error'
+      );
+    },
+    onStreamChunk: (chunk) => {
+      // ストリーミング中のメッセージをリアルタイム更新（軽量）
+      setStreamingContent((prev) => prev + chunk);
+      // ストリーミング中も逐次スクロール（軽量実装）
+      scrollToBottom();
+    },
+  });
+
+  /**
+   * TinySwallowモデルのダウンロード状態をチェックし、
+   * ダウンロード済みの場合は自動的にエンジンを初期化
+   */
+  useEffect(() => {
+    const checkAndInitializeModel = async () => {
+      try {
+        const service = getTinySwallowService();
+
+        // モデルがダウンロード済みかチェック
+        const isDownloaded = await service.isModelDownloaded();
+        setIsModelDownloaded(isDownloaded);
+
+        // ダウンロード済みの場合、エンジンを初期化
+        if (isDownloaded) {
+          setIsInitializing(true); // 初期化開始
+          showToast('TinySwallowモデルを初期化中です...', 'info', {
+            autoHideDuration: null, // 自動で消えないようにする
+          });
+          await service.initializeEngine();
+          showToast('TinySwallowモデルの初期化が完了しました', 'success');
+          setIsInitializing(false); // 初期化完了
+        }
+      } catch (error) {
+        console.error('Error checking/initializing model:', error);
+        setIsModelDownloaded(false);
+        setIsInitializing(false); // エラー時も初期化フラグをリセット
+        showToast('モデルの初期化に失敗しました', 'error');
+      } finally {
+        setIsCheckingModel(false);
+      }
+    };
+
+    checkAndInitializeModel();
+  }, []); // 空の依存配列 - マウント時に1回だけ実行
+
+  /**
+   * ページ遷移時のクリーンアップ
+   * ストリーミング生成を停止し、状態をリセット
+   */
+  useEffect(() => {
+    return () => {
+      // useChatGenerationのクリーンアップ関数を呼び出す
+      cleanup();
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
+    };
+  }, [cleanup]);
 
   // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
   useEffect(() => {
@@ -161,10 +246,73 @@ const CodeReviewClient = ({
   // レビュースタイル変更処理
   const handleReviewStyleChange = (style: 'review' | 'explain') => {
     setReviewStyle(style);
+
+    // システムプロンプトを置き換え（常に配列の最初の要素）
+    setMessages((prev) => {
+      // 配列が空の場合（通常あり得ないが念のため）
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'system-prompt',
+            role: 'system',
+            content:
+              style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
+          },
+        ];
+      }
+
+      const newSystemPrompt: Message = {
+        id: 'system-prompt',
+        role: 'system',
+        content:
+          style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
+      };
+
+      // 最初の要素（システムプロンプト）を置き換え、残りは保持
+      const updatedMessages = [newSystemPrompt, ...prev.slice(1)];
+
+      return updatedMessages;
+    });
   };
 
-  // メッセージ送信処理（モック）
+  // TinySwallowダウンロード完了時の処理
+  const handleDownloadComplete = () => {
+    setIsModelDownloaded(true);
+    showToast('TinySwallowのダウンロードが完了しました！', 'success');
+  };
+
+  /**
+   * メッセージ送信処理
+   */
   const handleSendMessage = async (content: string) => {
+    // TinySwallow初期化チェック（送信制御）
+    if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
+      // モデル状態確認中または初期化中の場合
+      if (isCheckingModel || isInitializing) {
+        showToast('モデルを初期化中です。少々お待ちください。', 'info');
+        return;
+      }
+
+      // モデル未ダウンロードの場合
+      if (!isModelDownloaded) {
+        showToast('TinySwallowモデルをダウンロードしてください。', 'warning');
+        return;
+      }
+
+      // エンジン初期化状態をチェック
+      try {
+        const service = getTinySwallowService();
+        if (!service.isEngineInitialized()) {
+          showToast('モデルを初期化中です。少々お待ちください。', 'info');
+          return;
+        }
+      } catch (error) {
+        showToast('モデルの初期化に失敗しました。', 'error');
+        return;
+      }
+    }
+
+    // ユーザーメッセージを作成
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -175,39 +323,34 @@ const CodeReviewClient = ({
       }),
     };
 
-    setMessages([...messages, userMessage]);
-    setIsGenerating(true);
+    // ユーザーメッセージを追加
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
 
-    // モック: 1.5秒後にAIレスポンスを追加
-    setTimeout(() => {
-      const assistantMessage: Message = {
+    // スクロール（ユーザーメッセージ追加後）
+    setTimeout(() => scrollToBottom(), 100);
+
+    // 言語検出とメッセージ種別判定
+    const language = detectLanguage(content);
+    const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
+
+    // ストリーミングコンテンツリセット
+    setStreamingContent('');
+
+    try {
+      // Hookで生成（ストリーミング対応）
+      const fullResponse = await generateMessage(
+        updatedMessages,
+        content,
+        language,
+        isFirstMessage
+      );
+
+      // 完了後に確定したアシスタントメッセージを追加
+      const finalAssistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        content: `このコードは基本的な機能を正しく実装していますが、いくつかの改善点があります。
-
-#### 🔍 主な改善点
-
-- **reduceメソッドの活用:** \`for\`ループの代わりに\`reduce\`を使用することで、より簡潔で関数型プログラミングらしいコードになります。
-- **エラーハンドリング:** 空の配列や不正なデータに対する処理を追加すべきです。
-- **型チェック:** TypeScriptを使用するか、ランタイムでの型検証を追加することをお勧めします。
-
-#### ✨ 改善例
-
-\`\`\`javascript
-function calculateTotal(items) {
-  if (!Array.isArray(items) || items.length === 0) {
-    return 0;
-  }
-
-  return items.reduce((total, item) => {
-    const price = Number(item?.price) || 0;
-    const quantity = Number(item?.quantity) || 0;
-    return total + (price * quantity);
-  }, 0);
-}
-\`\`\`
-
-この実装により、エラーハンドリングとパフォーマンスの両方が改善されます。`,
+        content: fullResponse,
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -215,20 +358,39 @@ function calculateTotal(items) {
         modelName: selectedModel,
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
-      setIsGenerating(false);
-    }, 1500);
-  };
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        finalAssistantMessage,
+      ]);
 
-  // 生成停止処理
-  const handleStopGenerating = () => {
-    setIsGenerating(false);
-    console.log('生成を停止しました');
+      // 最終スクロール
+      setTimeout(() => scrollToBottom(), 100);
+    } catch (error: any) {
+      console.error('Error in handleSendMessage:', error);
+      showToast(error.message || 'エラーが発生しました', 'error');
+
+      // エラー時もエラーメッセージをアシスタントメッセージとして追加
+      const errorMessage: Message = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: `エラーが発生しました: ${error.message}`,
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        modelName: selectedModel,
+        isAborted: true,
+      };
+      setMessages((currentMessages) => [...currentMessages, errorMessage]);
+    } finally {
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
+    }
   };
 
   // コピーボタン処理
   const handleCopy = () => {
-    console.log('コピー処理');
+    // TODO: クリップボードへのコピー実装
   };
 
   return (
@@ -260,9 +422,16 @@ function calculateTotal(items) {
           {isAuthenticated && !hasApiKey && isOnline && <ApiKeyBanner />}
 
           {/* チャットエリア */}
-          <ChatArea data-testid="chat-area">
-            {messages.length === 0 ? (
-              <EmptyState />
+          <ChatArea ref={chatAreaRef} data-testid="chat-area">
+            {messages.length === 1 ? ( // システムプロンプトのみ = 空の状態
+              <EmptyState
+                showDownloader={
+                  !isModelDownloaded &&
+                  !isCheckingModel &&
+                  selectedModel === MODEL_NAMES.TINYSWALLOW
+                }
+                onDownloadComplete={handleDownloadComplete}
+              />
             ) : (
               <ChatMessages
                 messages={messages}
@@ -270,6 +439,8 @@ function calculateTotal(items) {
                 isGenerating={isGenerating}
                 reviewStyle={reviewStyle}
                 onCopy={handleCopy}
+                streamingContent={streamingContent}
+                selectedModel={selectedModel}
               />
             )}
           </ChatArea>
@@ -285,7 +456,7 @@ function calculateTotal(items) {
             onModelChange={handleModelChange}
             reviewStyle={reviewStyle}
             onReviewStyleChange={handleReviewStyleChange}
-            onStopGenerating={handleStopGenerating}
+            isInitializing={isInitializing} // 初期化フラグを渡す
           />
         </MainContent>
       </AppLayout>
@@ -331,6 +502,7 @@ const ChatArea = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
   padding: theme.spacing(2, 3, 3, 3), // デスクトップ: 24px
+  paddingBottom: '180px', // 入力エリアのスペース確保（固定表示のため）
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2.5),
@@ -342,5 +514,6 @@ const ChatArea = styled(Box)(({ theme }) => ({
       3,
       LAYOUT_CONSTANTS.CHAT_AREA_PADDING.xs / 8
     ), // モバイル: 8px（左右のみ）
+    paddingBottom: '200px', // モバイル用の入力エリアスペース
   },
 }));

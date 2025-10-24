@@ -68,10 +68,9 @@ const LoginPage = () => {
 
   /**
    * ゲストアクセスボタンのクリックハンドラー
-   * セッションストレージにゲスト状態を保存
+   * ゲストとしてリダイレクト（SessionStorageは使用しない）
    */
   const handleGuestAccess = () => {
-    sessionStorage.setItem('guestMode', 'true');
     router.push(ROUTES.NEW);
   };
 

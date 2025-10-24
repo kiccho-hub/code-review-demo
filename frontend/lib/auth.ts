@@ -1,7 +1,7 @@
 import type { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import { ROUTES } from '@/lib/constants';
 import { createUser, getUser } from '@/lib/api/users';
+import { ROUTES } from '@/lib/constants';
 
 export const authOptions: NextAuthOptions = {
   providers: [

@@ -1,2 +1,3 @@
-export { CodeEditor } from './CodeEditor';
-export { CustomSelect, type SelectOption } from './CustomSelect';
+export { default as CodeEditor } from './CodeEditor';
+export type { SelectOption } from './CustomSelect';
+export { default as CustomSelect } from './CustomSelect';

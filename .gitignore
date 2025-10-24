@@ -89,6 +89,9 @@ temp/
 # Design mockups (implementation reference only, not for version control)
 mockups/
 
+# UI change experiments (temporary UI prototypes)
+ui-change/
+
 # Test reports (stored in test agent context)
 TEST-EXECUTION-REPORT-*.md
 

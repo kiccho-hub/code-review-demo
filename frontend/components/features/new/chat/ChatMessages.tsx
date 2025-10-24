@@ -3,6 +3,7 @@
 import { MODEL_NAMES } from '@/lib/constants';
 import type { Message } from '@/types/message';
 import { Box, styled } from '@mui/material';
+import Image from 'next/image';
 import type { Session } from 'next-auth';
 import ReviewResult from './ReviewResult';
 
@@ -40,7 +41,13 @@ const ChatMessages = ({
               <MessageTimestamp>{message.timestamp}</MessageTimestamp>
               <UserAvatar>
                 {session?.user?.image ? (
-                  <UserImage src={session.user.image} alt="User avatar" />
+                  <Image
+                    src={session.user.image}
+                    alt="User avatar"
+                    width={36}
+                    height={36}
+                    style={{ borderRadius: '50%', objectFit: 'cover' }}
+                  />
                 ) : session?.user?.name ? (
                   session.user.name.substring(0, 2).toUpperCase()
                 ) : (
@@ -65,11 +72,11 @@ const ChatMessages = ({
         )
       )}
 
-      {/* ストリーミング中の仮メッセージを表示 */}
-      {isGenerating && streamingContent && (
+      {/* ストリーミング中の仮メッセージを表示（空の場合は「回答を検討中」） */}
+      {isGenerating && (
         <ReviewResult
           key="streaming-message"
-          content={streamingContent}
+          content={streamingContent || ''} // 空の場合ReviewResultで「回答を検討中」表示
           modelName={selectedModel}
           timestamp={new Date().toLocaleTimeString('ja-JP', {
             hour: '2-digit',
@@ -133,11 +140,7 @@ const UserAvatar = styled(Box)(({ theme }) => ({
   overflow: 'hidden',
 }));
 
-const UserImage = styled('img')({
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
-});
+// UserImage コンポーネントは削除（next/imageのImageコンポーネントを直接使用）
 
 const MessageTimestamp = styled('span')(({ theme }) => ({
   ...theme.typography.caption,

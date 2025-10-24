@@ -3,8 +3,16 @@
 import { createContext, type ReactNode, useState } from 'react';
 import Toast, { type ToastSeverity } from '@/components/ui/Toast';
 
+interface ToastOptions {
+  autoHideDuration?: number | null; // nullで自動非表示を無効化
+}
+
 interface ToastContextValue {
-  showToast: (message: string, severity: ToastSeverity) => void;
+  showToast: (
+    message: string,
+    severity: ToastSeverity,
+    options?: ToastOptions
+  ) => void;
 }
 
 export const ToastContext = createContext<ToastContextValue | undefined>(
@@ -23,11 +31,19 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [severity, setSeverity] = useState<ToastSeverity>('info');
+  const [autoHideDuration, setAutoHideDuration] = useState<number | null>(6000);
 
   // Toast通知を表示する関数
-  const showToast = (message: string, severity: ToastSeverity) => {
+  const showToast = (
+    message: string,
+    severity: ToastSeverity,
+    options?: ToastOptions
+  ) => {
     setMessage(message);
     setSeverity(severity);
+    setAutoHideDuration(
+      options?.autoHideDuration !== undefined ? options.autoHideDuration : 6000
+    );
     setOpen(true);
   };
 
@@ -43,6 +59,7 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
         open={open}
         message={message}
         severity={severity}
+        autoHideDuration={autoHideDuration}
         onClose={handleClose}
       />
     </ToastContext.Provider>

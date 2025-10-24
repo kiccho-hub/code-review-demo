@@ -123,6 +123,7 @@ const CodeReviewClient = ({
   );
   const [isModelDownloaded, setIsModelDownloaded] = useState(false);
   const [isCheckingModel, setIsCheckingModel] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(false); // 初期化中フラグを追加
 
   // チャットエリアへのref（自動スクロール用）
   const chatAreaRef = useRef<HTMLDivElement>(null);
@@ -139,8 +140,18 @@ const CodeReviewClient = ({
   // ストリーミングコンテンツ（一時データ）
   const [streamingContent, setStreamingContent] = useState<string>('');
 
-  // チャット生成Hookを使用
-  const { isGenerating, generateMessage } = useChatGeneration({
+  // 軽量スクロール関数（お手本アプリの実装を参考）
+  const scrollToBottom = () => {
+    if (chatAreaRef.current) {
+      chatAreaRef.current.scrollTo({
+        top: chatAreaRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  };
+
+  // チャット生成Hook使用
+  const { isGenerating, generateMessage, cleanup } = useChatGeneration({
     selectedModel,
     reviewStyle,
     isAuthenticated,
@@ -153,15 +164,14 @@ const CodeReviewClient = ({
     onStreamChunk: (chunk) => {
       // ストリーミング中のメッセージをリアルタイム更新（軽量）
       setStreamingContent((prev) => prev + chunk);
+      // ストリーミング中も逐次スクロール（軽量実装）
+      scrollToBottom();
     },
   });
 
   /**
    * TinySwallowモデルのダウンロード状態をチェックし、
    * ダウンロード済みの場合は自動的にエンジンを初期化
-   *
-   * 重要: 依存配列は空 - マウント時に1回だけ実行される
-   * showToastは依存配列に含めなくてもクロージャで参照可能
    */
   useEffect(() => {
     const checkAndInitializeModel = async () => {
@@ -174,13 +184,18 @@ const CodeReviewClient = ({
 
         // ダウンロード済みの場合、エンジンを初期化
         if (isDownloaded) {
-          showToast('TinySwallowモデルを初期化中です...', 'info');
+          setIsInitializing(true); // 初期化開始
+          showToast('TinySwallowモデルを初期化中です...', 'info', {
+            autoHideDuration: null, // 自動で消えないようにする
+          });
           await service.initializeEngine();
           showToast('TinySwallowモデルの初期化が完了しました', 'success');
+          setIsInitializing(false); // 初期化完了
         }
       } catch (error) {
         console.error('Error checking/initializing model:', error);
         setIsModelDownloaded(false);
+        setIsInitializing(false); // エラー時も初期化フラグをリセット
         showToast('モデルの初期化に失敗しました', 'error');
       } finally {
         setIsCheckingModel(false);
@@ -189,6 +204,19 @@ const CodeReviewClient = ({
 
     checkAndInitializeModel();
   }, []); // 空の依存配列 - マウント時に1回だけ実行
+
+  /**
+   * ページ遷移時のクリーンアップ
+   * ストリーミング生成を停止し、状態をリセット
+   */
+  useEffect(() => {
+    return () => {
+      // useChatGenerationのクリーンアップ関数を呼び出す
+      cleanup();
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
+    };
+  }, [cleanup]);
 
   // Pattern 6: オフライン時にGPT-4oが選択されている場合、TinySwallowに自動切り替え + Toast通知
   useEffect(() => {
@@ -200,8 +228,6 @@ const CodeReviewClient = ({
       );
     }
   }, [isOnline, selectedModel, showToast]);
-
-  // 自動スクロール削除: 入力エリアを固定表示にするため
 
   // サイドバートグル
   const handleToggleSidebar = () => {
@@ -257,16 +283,13 @@ const CodeReviewClient = ({
 
   /**
    * メッセージ送信処理
-   *
-   * チャット生成ロジックはuseChatGenerationに移譲
-   * UI制御のみに専念
    */
   const handleSendMessage = async (content: string) => {
     // TinySwallow初期化チェック（送信制御）
     if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
-      // モデル状態確認中の場合
-      if (isCheckingModel) {
-        showToast('モデルの状態を確認中です。少々お待ちください。', 'info');
+      // モデル状態確認中または初期化中の場合
+      if (isCheckingModel || isInitializing) {
+        showToast('モデルを初期化中です。少々お待ちください。', 'info');
         return;
       }
 
@@ -300,9 +323,12 @@ const CodeReviewClient = ({
       }),
     };
 
-    // ユーザーメッセージのみを追加
+    // ユーザーメッセージを追加
     const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
+
+    // スクロール（ユーザーメッセージ追加後）
+    setTimeout(() => scrollToBottom(), 100);
 
     // 言語検出とメッセージ種別判定
     const language = detectLanguage(content);
@@ -321,7 +347,7 @@ const CodeReviewClient = ({
       );
 
       // 完了後に確定したアシスタントメッセージを追加
-      const assistantMessage: Message = {
+      const finalAssistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: fullResponse,
@@ -332,7 +358,13 @@ const CodeReviewClient = ({
         modelName: selectedModel,
       };
 
-      setMessages((currentMessages) => [...currentMessages, assistantMessage]);
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        finalAssistantMessage,
+      ]);
+
+      // 最終スクロール
+      setTimeout(() => scrollToBottom(), 100);
     } catch (error: any) {
       console.error('Error in handleSendMessage:', error);
       showToast(error.message || 'エラーが発生しました', 'error');
@@ -355,7 +387,6 @@ const CodeReviewClient = ({
       setStreamingContent('');
     }
   };
-
 
   // コピーボタン処理
   const handleCopy = () => {
@@ -425,6 +456,7 @@ const CodeReviewClient = ({
             onModelChange={handleModelChange}
             reviewStyle={reviewStyle}
             onReviewStyleChange={handleReviewStyleChange}
+            isInitializing={isInitializing} // 初期化フラグを渡す
           />
         </MainContent>
       </AppLayout>

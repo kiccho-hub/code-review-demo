@@ -11,7 +11,7 @@ import {
   SYSTEM_PROMPT_EXPLAIN,
   SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
@@ -51,7 +51,7 @@ export const useChatGeneration = ({
       try {
         if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
           // TinySwallow生成（ストリーミング対応）
-          const res  = await generateWithTinySwallow(
+          const res = await generateWithTinySwallow(
             messages,
             userInput,
             language,
@@ -59,10 +59,10 @@ export const useChatGeneration = ({
             reviewStyle,
             isAuthenticated,
             onStreamChunk
-          )
-        setIsGenerating(false);
+          );
+          setIsGenerating(false);
 
-return res
+          return res;
         } else if (selectedModel === MODEL_NAMES.GPT4O) {
           // GPT-4o生成（将来実装）
           throw new Error('GPT-4o is not implemented yet');
@@ -80,9 +80,22 @@ return res
     [selectedModel, reviewStyle, isAuthenticated, onError, onStreamChunk]
   );
 
+  /**
+   * クリーンアップ関数
+   * ページ遷移時にストリーミングを停止し、状態をリセット
+   */
+  const cleanup = useCallback(() => {
+    if (isGenerating) {
+      const service = getTinySwallowService();
+      service.stopGeneration();
+      setIsGenerating(false);
+    }
+  }, [isGenerating]);
+
   return {
     isGenerating,
     generateMessage,
+    cleanup,
   };
 };
 
@@ -129,8 +142,7 @@ ${messages
   .slice(1) // システムプロンプトを除く
   .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
   .map(
-    (msg) =>
-      `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
+    (msg) => `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
   )
   .join('\n\n')}
 

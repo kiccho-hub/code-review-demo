@@ -15,6 +15,7 @@ interface InputAreaProps {
   onModelChange: (model: ModelName) => void;
   reviewStyle: 'review' | 'explain';
   onReviewStyleChange: (style: 'review' | 'explain') => void;
+  isInitializing?: boolean; // 初期化中フラグを追加
 }
 
 /**
@@ -30,6 +31,7 @@ const InputArea = ({
   onModelChange,
   reviewStyle,
   onReviewStyleChange,
+  isInitializing = false, // 初期化中フラグを受け取る
 }: InputAreaProps) => {
   return (
     <InputAreaContainer>
@@ -38,6 +40,7 @@ const InputArea = ({
           onSend={onSend}
           isGenerating={isGenerating}
           isAuthenticated={isAuthenticated}
+          isInitializing={isInitializing} // CodeInputに渡す
         />
 
         <SelectorsRow>

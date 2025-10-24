@@ -9,6 +9,7 @@ interface ToastProps {
   open: boolean;
   message: string;
   severity: ToastSeverity;
+  autoHideDuration?: number | null;
   onClose: () => void;
 }
 
@@ -17,11 +18,17 @@ interface ToastProps {
  * Material-UI Snackbar + Alertを使用
  * Headerの下、チャットゾーンの右端に合わせて表示
  */
-const Toast = ({ open, message, severity, onClose }: ToastProps) => {
+const Toast = ({
+  open,
+  message,
+  severity,
+  autoHideDuration = 5000,
+  onClose,
+}: ToastProps) => {
   return (
     <Snackbar
       open={open}
-      autoHideDuration={5000}
+      autoHideDuration={autoHideDuration}
       onClose={onClose}
       anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       sx={{

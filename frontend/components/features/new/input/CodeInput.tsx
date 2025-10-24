@@ -8,6 +8,7 @@ interface CodeInputProps {
   onSend: (message: string) => void;
   isGenerating?: boolean;
   isAuthenticated?: boolean;
+  isInitializing?: boolean; // 初期化中フラグを追加
   maxLength?: number;
 }
 
@@ -18,6 +19,7 @@ const CodeInput = ({
   onSend,
   isGenerating = false,
   isAuthenticated = false,
+  isInitializing = false, // 初期化中フラグを受け取る
   maxLength,
 }: CodeInputProps) => {
   const [value, setValue] = useState('');
@@ -80,7 +82,8 @@ const CodeInput = ({
    * メッセージ送信処理
    */
   const handleSend = () => {
-    if (isGenerating || !value.trim() || isOverLimit) return;
+    // 初期化中、生成中、空欄、文字数オーバーの場合は送信しない
+    if (isInitializing || isGenerating || !value.trim() || isOverLimit) return;
 
     onSend(value.trim());
     setValue('');
@@ -109,7 +112,9 @@ const CodeInput = ({
         {/* 送信ボタン */}
         <SendButton
           onClick={handleSend}
-          disabled={isGenerating || !value.trim() || isOverLimit}
+          disabled={
+            isInitializing || isGenerating || !value.trim() || isOverLimit
+          }
           isGenerating={isGenerating}
           data-testid="send-button"
         >

@@ -263,7 +263,7 @@ export class TinySwallowService {
 
       for await (const chunk of completion) {
         if (this.generationAbortController === null) {
-        console.log('Generation intercepted');
+          console.log('Generation intercepted');
 
           return fullResponse; // 停止時も途中までのレスポンスを返す
         }
@@ -302,11 +302,15 @@ export class TinySwallowService {
    *
    * エンジンは保持し、AbortControllerのみをnull化
    * 次回の生成でエンジンを再利用可能
+   *
+   * ページ遷移時やユーザー操作による停止に使用
    */
   stopGeneration(): void {
     if (this.generationAbortController) {
+      console.log('🛑 Stopping generation...');
       this.generationAbortController.abort();
       this.generationAbortController = null;
+      console.log('✅ Generation stopped');
     }
   }
 

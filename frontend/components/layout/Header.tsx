@@ -2,6 +2,7 @@
 
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ROUTES } from '@/lib/constants';
 
 const LogoIcon = () => (
@@ -76,7 +77,13 @@ export const Header = ({
         <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
             {user?.image ? (
-              <AvatarImage src={user.image} alt={user.name || 'User'} />
+              <Image
+                src={user.image}
+                alt={user.name || 'User'}
+                width={36}
+                height={36}
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
             ) : (
               initials
             )}
@@ -185,11 +192,7 @@ const UserAvatar = styled(Box)(({ theme }) => ({
   overflow: 'hidden',
 }));
 
-const AvatarImage = styled('img')({
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
-});
+// AvatarImage コンポーネントは削除（next/imageのImageコンポーネントを直接使用）
 
 const UserName = styled(Typography)(({ theme }) => ({
   ...theme.typography.body1, // theme.typographyを使用（16px）

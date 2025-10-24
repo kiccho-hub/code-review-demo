@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-20 00:00 JST
+**最終更新**: 2025-10-24 02:30 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -36,7 +36,7 @@
 - **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
 - **1日の開発時間**: 2.5時間
 - **総開発時間**: 31.5時間
-- **進捗率**: 50% (10/20 Issues完了)
+- **進捗率**: 55% (11/20 Issues完了)
 
 ### Phase別進捗管理表
 
@@ -52,7 +52,7 @@
 | Phase 7 | [#20](https://github.com/kiccho-hub/code-review-demo/issues/20) | フロントエンド基盤 | 10/19-20 | 3.5h | ✅ Closed | 2025-10-17 | [#45](https://github.com/kiccho-hub/code-review-demo/pull/45) |
 | Phase 8 | [#21](https://github.com/kiccho-hub/code-review-demo/issues/21) | ページ実装 | 10/20 (日) | 2.0h | ✅ Closed | 2025-10-18 | [#46](https://github.com/kiccho-hub/code-review-demo/pull/46) |
 | Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 10/21 (月) | 1.5h | ✅ Closed | 2025-10-19 | [#47](https://github.com/kiccho-hub/code-review-demo/pull/47) |
-| Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 10/21-22 | 2.5h | 🔵 Open | - | - |
+| Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 10/21-22 | 2.5h | ✅ Closed | 2025-10-19 | [#48](https://github.com/kiccho-hub/code-review-demo/pull/48) |
 | Phase 11 | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | TinySwallow統合 | 10/22-23 | 2.5h | 🔵 Open | - | - |
 | Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | 🔵 Open | - | - |
 | Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 10/24 (木) | 1.0h | 🔵 Open | - | - |
@@ -62,7 +62,7 @@
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
-| **合計** | **20 Issues** | - | - | **31.5h** | **10 Closed / 10 Open** | - | **10 PRs** |
+| **合計** | **20 Issues** | - | - | **31.5h** | **11 Closed / 9 Open** | - | **11 PRs** |
 
 ### PR マージ後の同期手順
 
@@ -282,15 +282,23 @@ git push
 
 ---
 
-### Phase 10: レビュー機能実装
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #23 | 🔵 Open | 10/21-22 | 2.5h | [Phase 10: レビュー機能実装](https://github.com/kiccho-hub/code-review-demo/issues/23) |
+### Phase 10: レビュー機能実装 ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #23 | ✅ Closed | 10/21-22 | 2.5h | 2025-10-19 | [Phase 10: レビュー機能実装](https://github.com/kiccho-hub/code-review-demo/issues/23) |
 
 **タスク概要**:
 - レビュースタイル選択（解説/レビューモード）
 - 文字数制限、言語自動判定
 - Markdownレンダリング、改善案生成、Diff Viewer
+
+**完了内容**:
+- PR #48でマージ完了
+- 言語自動判定機能（detectLanguage.ts - 6言語対応）
+- レビュースタイル選択機能（ReviewStyleSelector.tsx - review/explain切替）
+- CustomSelectパターン統一（ModelSelector、ReviewStyleSelector）
+- コード削減: 311行（42%削減）
+- モバイルUX最適化（サイドバーデフォルト閉、入力フォーム高さ調整）
 
 ---
 
@@ -439,16 +447,17 @@ git push
 - ✅ Phase 7完了（Issue #20 Closed: 2025-10-17）
 - ✅ Phase 8完了（Issue #21 Closed: 2025-10-18）
 - ✅ Phase 9完了（Issue #22 Closed: 2025-10-19）
-- 🎯 **次: Phase 10 - レビュー機能実装（Issue #23）**
+- ✅ Phase 10完了（Issue #23 Closed: 2025-10-19）
+- 🎯 **次: Phase 11 - TinySwallow統合（Issue #24）**
 
-### Phase 10 開始手順
+### Phase 11 開始手順
 
-1. **Issue確認**: [Phase 10: レビュー機能実装 (#23)](https://github.com/kiccho-hub/code-review-demo/issues/23)
-2. **タスク実施**: レビュースタイル選択、文字数制限、言語自動判定、Markdownレンダリング、改善案生成、Diff Viewer実装
+1. **Issue確認**: [Phase 11: TinySwallow統合 (#24)](https://github.com/kiccho-hub/code-review-demo/issues/24)
+2. **タスク実施**: WebAssemblyライブラリ選定、モデルダウンロードUI、IndexedDB保存、ブラウザ内推論、ストリーミング表示実装
 3. **PR作成・マージ**: フィーチャーブランチ → main
-4. **GitHub IssueをClose**: `gh issue close 23 --comment "Phase完了: PR #XX でマージ済み"`
-5. **TASKS.md更新**: Phase別進捗管理表のPhase 10行を更新
-6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 10 completed"`
+4. **GitHub IssueをClose**: `gh issue close 24 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 11行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 11 completed"`
 
 ---
 

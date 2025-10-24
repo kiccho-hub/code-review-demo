@@ -40,14 +40,8 @@ export const breakpoints = {
 
 // 文字数制限（lib/constants.ts）
 export const CHARACTER_LIMITS = {
-  INPUT: {
-    GUEST: 1000,         // ゲストユーザー
-    AUTHENTICATED: 20000, // ログインユーザー
-  },
-  PROMPT_TOTAL: {
-    GUEST: 20000,        // ゲスト総量
-    AUTHENTICATED: 50000, // ログイン総量
-  },
+  INPUT: 20000,         // 全ユーザー共通
+  PROMPT_TOTAL: 50000,  // 全ユーザー共通
 } as const;
 
 // モデル定義
@@ -692,6 +686,6 @@ terraform apply         # インフラ適用
 
 常に以下を確認：
 - モデル名: **TinySwallow-1.5B**, **GPT-4o**
-- 文字数制限: ゲスト**1,000**文字, ログイン**20,000**文字
+- 文字数制限: 全ユーザー**20,000**文字
 - ブレークポイント: xs:0, sm:480, md:768, lg:1024, xl:1280
 - components/features/: **Phase 11でページ単位に再編成済み**

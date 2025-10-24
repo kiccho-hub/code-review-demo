@@ -19,6 +19,9 @@ interface TinySwallowDownloaderProps {
   onDownloadComplete: () => void;
 }
 
+/**
+ * TinySwallowモデルダウンローダーコンポーネント
+ */
 const TinySwallowDownloader = ({
   onDownloadComplete,
 }: TinySwallowDownloaderProps) => {
@@ -30,7 +33,6 @@ const TinySwallowDownloader = ({
 
   const tinySwallowService = getTinySwallowService();
 
-  // ネットワーク状態の監視
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
@@ -46,7 +48,6 @@ const TinySwallowDownloader = ({
     };
   }, []);
 
-  // ダウンロード処理
   const handleDownload = async () => {
     if (!isOnline) {
       setError('オンライン接続が必要です');
@@ -76,7 +77,6 @@ const TinySwallowDownloader = ({
     }
   };
 
-  // キャンセル処理
   const handleCancel = () => {
     tinySwallowService.cancelDownload();
     setIsDownloading(false);

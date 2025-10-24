@@ -3,17 +3,18 @@
 import { Box, IconButton, styled } from '@mui/material';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
-// レビュー結果のProps
 interface ReviewResultProps {
   content: string;
   modelName: string;
   timestamp: string;
   reviewStyle?: 'review' | 'explain';
   onCopy?: () => void;
-  isGenerating?: boolean; // 生成中フラグ
+  isGenerating?: boolean;
 }
 
-// ReviewResultコンポーネント
+/**
+ * レビュー結果表示コンポーネント
+ */
 const ReviewResult = ({
   content,
   modelName,
@@ -22,29 +23,24 @@ const ReviewResult = ({
   onCopy,
   isGenerating = false,
 }: ReviewResultProps) => {
-  // コードブロックのコピー処理
   const handleCopyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      // onCopy はToast通知用（親コンポーネントで実装）
       onCopy?.();
     } catch (error) {
       console.error('Failed to copy code:', error);
     }
   };
 
-  // ReactMarkdownのカスタムコンポーネント（コードブロックにコピーボタンを追加）
   const components: Components = {
     code: ({ node, className, children, ...props }) => {
       const isCodeBlock = className?.startsWith('language-');
 
       if (isCodeBlock) {
-        // コードブロック内のコード文字列を取得（末尾の改行を削除）
         const codeString = String(children).replace(/\n$/, '');
 
         return (
           <CodeBlockContainer>
-            {/* コピーボタン（右上に配置） */}
             <CopyButton
               onClick={() => handleCopyCode(codeString)}
               size="small"
@@ -63,7 +59,6 @@ const ReviewResult = ({
         );
       }
 
-      // インラインコードの場合
       return (
         <code className={className} {...props}>
           {children}
@@ -74,14 +69,11 @@ const ReviewResult = ({
 
   return (
     <MessageContainer data-testid="review-result">
-      {/* AIアバター + モデル名・時間の横並びヘッダー */}
       <SystemAvatarRow>
-        {/* AIアバター（Sparkles SVGアイコン） */}
         <MessageAvatar>
           <SparklesIcon />
         </MessageAvatar>
 
-        {/* モデル名・タイムスタンプ・生成中バッジ */}
         <MessageMeta>
           <span>{modelName}</span>
           <span>•</span>
@@ -90,7 +82,6 @@ const ReviewResult = ({
         </MessageMeta>
       </SystemAvatarRow>
 
-      {/* メッセージコンテンツ */}
       <MessageContent>
         <MessageBubble>
           {content === '' ? (

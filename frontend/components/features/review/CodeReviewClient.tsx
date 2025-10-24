@@ -1,21 +1,6 @@
 /**
  * コードレビュークライアントコンポーネント
- *
- * 共通コンポーネント: /newと/history/[id]の両方で使用
- *
- * 使用箇所:
- * - /app/new/page.tsx - 新規コードレビューページ
- * - /app/history/[id]/page.tsx - 過去のレビュー詳細ページ
- *
- * Props:
- * - session: NextAuthセッション情報
- * - hasApiKey: OpenAI APIキー登録済みフラグ
- * - initialMessages: 初期メッセージ（履歴表示時のみ）
- * - sessionId: セッションID（履歴表示時のみ）
- *
- * 動作の違い:
- * - /new: initialMessages = [] (空の状態でスタート)
- * - /history/[id]: initialMessages = [過去のメッセージ] (SSRで初期表示)
+ * /newと/history/[id]の両方で使用される共通コンポーネント
  */
 'use client';
 
@@ -43,16 +28,12 @@ import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useEffect, useRef, useState } from 'react';
 
-// CodeReviewClientのProps
 interface CodeReviewClientProps {
   session: Session | null;
   hasApiKey: boolean;
-  // 履歴表示用の初期値（/history/[id]ページで使用）
   initialMessages?: Message[];
   sessionId?: string;
 }
-
-// モック履歴データ（10件）- history/[id]/page.tsxと完全同期
 const mockHistorySessions = [
   {
     id: '550e8400-e29b-41d4-a716-446655440001',

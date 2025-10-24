@@ -4,7 +4,6 @@ import { Box, styled } from '@mui/material';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { CHARACTER_LIMITS } from '@/lib/constants';
 
-// コード入力のProps
 interface CodeInputProps {
   onSend: (message: string) => void;
   isGenerating?: boolean;
@@ -12,7 +11,9 @@ interface CodeInputProps {
   maxLength?: number;
 }
 
-// CodeInputコンポーネント
+/**
+ * コード入力コンポーネント
+ */
 const CodeInput = ({
   onSend,
   isGenerating = false,
@@ -20,10 +21,9 @@ const CodeInput = ({
   maxLength,
 }: CodeInputProps) => {
   const [value, setValue] = useState('');
-  const [isComposing, setIsComposing] = useState(false); // IME入力中かどうか
+  const [isComposing, setIsComposing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 認証状態に応じて入力制限を変更
   const maxChars =
     maxLength ||
     (isAuthenticated
@@ -32,30 +32,24 @@ const CodeInput = ({
   const charCount = value.length;
   const isOverLimit = charCount > maxChars;
 
-  // テキストエリアの高さ自動調整
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // デスクトップ: 48px、モバイル: 40px
     const minHeight = window.innerWidth < 600 ? 40 : 48;
 
-    // 空の場合はminHeightに設定
     if (!value) {
       textarea.style.height = `${minHeight}px`;
       return;
     }
 
-    // 内容がある場合は自動リサイズ
-    // 現在の高さを保持したまま、scrollHeightを測定するためにheight: autoを一時的に設定
+    // scrollHeightを測定するために一時的にautoに設定
     const previousHeight = textarea.style.height;
     textarea.style.height = 'auto';
     const scrollHeight = textarea.scrollHeight;
 
-    // 新しい高さを計算（minHeight以上、200px以下）
     const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
 
-    // 高さが変わらない場合は元に戻す（ちらつき防止）
     if (parseInt(previousHeight, 10) === newHeight) {
       textarea.style.height = previousHeight;
     } else {
@@ -63,17 +57,18 @@ const CodeInput = ({
     }
   }, [value]);
 
-  // IME入力開始
   const handleCompositionStart = () => {
     setIsComposing(true);
   };
 
-  // IME入力確定
   const handleCompositionEnd = () => {
     setIsComposing(false);
   };
 
-  // Enterキーで送信、Shift+Enterで改行、IME入力中は送信しない
+  /**
+   * キーボードイベントハンドラ
+   * Enterキーで送信、Shift+Enterで改行
+   */
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
       e.preventDefault();
@@ -81,9 +76,10 @@ const CodeInput = ({
     }
   };
 
-  // 送信処理
+  /**
+   * メッセージ送信処理
+   */
   const handleSend = () => {
-    // 生成中または入力が無効な場合は送信しない
     if (isGenerating || !value.trim() || isOverLimit) return;
 
     onSend(value.trim());

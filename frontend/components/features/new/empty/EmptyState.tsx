@@ -8,7 +8,9 @@ interface EmptyStateProps {
   onDownloadComplete?: () => void;
 }
 
-// 空状態表示コンポーネント
+/**
+ * 空状態表示コンポーネント
+ */
 const EmptyState = ({
   showDownloader = false,
   onDownloadComplete,
@@ -34,8 +36,6 @@ const EmptyState = ({
 
 export default EmptyState;
 
-// Styled Components
-
 const EmptyStateContainer = styled(Box)(({ theme }) => ({
   flex: 1,
   display: 'flex',
@@ -52,14 +52,14 @@ const EmptyIcon = styled('div')({
 });
 
 const EmptyTitle = styled('h2')(({ theme }) => ({
-  ...theme.typography.h3, // theme.typographyを使用（30px）
+  ...theme.typography.h3,
   fontWeight: 700,
   color: theme.palette.text.primary,
   marginBottom: '8px',
 }));
 
 const EmptyDescription = styled('p')(({ theme }) => ({
-  ...theme.typography.body1, // theme.typographyを使用（16px）
+  ...theme.typography.body1,
   color: theme.palette.text.secondary,
   lineHeight: 1.6,
   maxWidth: '500px',

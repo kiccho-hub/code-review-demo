@@ -5,7 +5,6 @@ import type { ModelName } from '@/lib/constants';
 import { ModelSelector, ReviewStyleSelector } from '../model';
 import { CodeInput } from './';
 
-// InputAreaのProps
 interface InputAreaProps {
   onSend: (message: string) => void;
   isGenerating: boolean;
@@ -18,7 +17,9 @@ interface InputAreaProps {
   onReviewStyleChange: (style: 'review' | 'explain') => void;
 }
 
-// InputAreaコンポーネント
+/**
+ * 入力エリアコンポーネント
+ */
 const InputArea = ({
   onSend,
   isGenerating,
@@ -33,16 +34,13 @@ const InputArea = ({
   return (
     <InputAreaContainer>
       <InputContainer>
-        {/* 入力フィールド */}
         <CodeInput
           onSend={onSend}
           isGenerating={isGenerating}
           isAuthenticated={isAuthenticated}
         />
 
-        {/* モデル選択とレビュースタイル選択（横並び） */}
         <SelectorsRow>
-          {/* ゲスト時はModelSelectorを非表示 */}
           {isAuthenticated && (
             <SelectorWrapper>
               <ModelSelector
@@ -55,7 +53,6 @@ const InputArea = ({
             </SelectorWrapper>
           )}
 
-          {/* レビュースタイル選択 */}
           <SelectorWrapper>
             <ReviewStyleSelector
               value={reviewStyle}

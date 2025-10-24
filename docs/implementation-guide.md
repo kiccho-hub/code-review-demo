@@ -34,6 +34,50 @@ AIコードレビューアプリケーションのMVP実装ガイド。**シン�
 
 ### コーディング規約
 
+#### コメント記載ルール
+
+**TypeScript/JavaScript:**
+- **関数レベル**: JSDoc形式で記載（パラメータ、戻り値、説明）
+- **インラインコメント**: 複雑なロジックや重要な処理のみ
+- **不要なコメント**: 自明な処理、冗長な説明、参照元の説明は削除
+
+```typescript
+/**
+ * コードレビューを生成
+ * @param code レビュー対象のコード
+ * @param language プログラミング言語
+ * @returns レビュー結果
+ */
+const generateReview = async (code: string, language: string): Promise<string> => {
+  // 複雑なロジックのみコメント
+  const tokens = code.length * 1.5; // トークン数の概算（文字数の1.5倍）
+
+  return await callAPI(code, language);
+};
+```
+
+**Python:**
+- **関数レベル**: docstring形式で記載
+- **インラインコメント**: 複雑なロジックのみ
+
+```python
+async def generate_review(code: str, language: str) -> str:
+    """
+    コードレビューを生成
+
+    Args:
+        code: レビュー対象のコード
+        language: プログラミング言語
+
+    Returns:
+        str: レビュー結果
+    """
+    tokens = len(code) * 1.5  # トークン数の概算
+    return await call_api(code, language)
+```
+
+### データ型定義
+
 ```typescript
 // TypeScript/JavaScript
 // 文字数制限定数（lib/constants.tsで一元管理）

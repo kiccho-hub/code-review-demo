@@ -90,7 +90,7 @@ temp/
 mockups/
 
 # UI change experiments (temporary UI prototypes)
-ui-change/
+ui-change.md
 
 # Test reports (stored in test agent context)
 TEST-EXECUTION-REPORT-*.md

@@ -3,7 +3,9 @@
 import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
 import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
-// APIキーバナーコンポーネント
+/**
+ * APIキーバナーコンポーネント
+ */
 const ApiKeyBanner = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -30,8 +32,6 @@ const ApiKeyBanner = () => {
 
 export default ApiKeyBanner;
 
-// Styled Components
-
 const Banner = styled(Box)(({ theme }) => ({
   padding: theme.spacing(1.5, 3),
   background: `linear-gradient(90deg, ${theme.palette.warning.light} 0%, #FEF3C7 100%)`,
@@ -41,7 +41,6 @@ const Banner = styled(Box)(({ theme }) => ({
   justifyContent: 'space-between',
   gap: theme.spacing(2),
 
-  // モバイル対応（横並びを維持、左右に配置）
   [theme.breakpoints.down('sm')]: {
     gap: theme.spacing(1),
     padding: theme.spacing(1.5, 2),

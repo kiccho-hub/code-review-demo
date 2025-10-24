@@ -5,26 +5,26 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
-// サイドバーのPropsインターフェース
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
-  isAuthenticated: boolean; // 認証状態
-  hideHistory?: boolean; // 履歴セクションを非表示にするかどうか
-  showSearchFilter?: boolean; // 検索・フィルター機能を表示するかどうか
+  isAuthenticated: boolean;
+  hideHistory?: boolean;
+  showSearchFilter?: boolean;
   recentSessions?: Array<{
-    // 最近のセッション履歴（オプショナル）
     id: string;
     title: string;
     created_at: string;
   }>;
-  onSearchChange?: (value: string) => void; // 検索文字列変更時のコールバック
-  onModelChange?: (value: string) => void; // モデルフィルター変更時のコールバック
-  onLanguageChange?: (value: string) => void; // 言語フィルター変更時のコールバック
-  onPeriodChange?: (value: string) => void; // 期間フィルター変更時のコールバック
+  onSearchChange?: (value: string) => void;
+  onModelChange?: (value: string) => void;
+  onLanguageChange?: (value: string) => void;
+  onPeriodChange?: (value: string) => void;
 }
 
-// 相対時間フォーマット関数
+/**
+ * 相対時間フォーマット関数
+ */
 const formatRelativeTime = (dateString: string): string => {
   const now = new Date();
   const past = new Date(dateString);
@@ -40,7 +40,9 @@ const formatRelativeTime = (dateString: string): string => {
   return `${diffDays}日前`;
 };
 
-// サイドバーコンポーネント
+/**
+ * サイドバーコンポーネント
+ */
 const Sidebar = ({
   isOpen,
   onToggle,

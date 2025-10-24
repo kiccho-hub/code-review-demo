@@ -1,10 +1,5 @@
 'use client';
 
-/**
- * カスタムセレクトコンポーネント（Client Component）
- * MUIスタイルのドロップダウン、アニメーション、チェックアイコン付き
- */
-
 import CheckIcon from '@mui/icons-material/Check';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { Box, styled, Typography } from '@mui/material';
@@ -21,9 +16,12 @@ interface CustomSelectProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  label?: string; // ドロップダウン内部のラベル
+  label?: string;
 }
 
+/**
+ * カスタムセレクトコンポーネント
+ */
 const CustomSelect = ({
   options,
   value,
@@ -34,11 +32,9 @@ const CustomSelect = ({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // 選択されたオプションのラベル取得
   const selectedOption = options.find((opt) => opt.value === value);
   const displayValue = selectedOption?.label || placeholder;
 
-  // 外部クリックでドロップダウンを閉じる
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (

@@ -9,6 +9,9 @@ interface HistoryListProps {
   onDelete: (sessionId: string) => void;
 }
 
+/**
+ * 履歴リストコンポーネント
+ */
 const HistoryList = ({ sessions, onDelete }: HistoryListProps) => {
   return (
     <HistoryListContainer data-testid="history-list">
@@ -21,12 +24,10 @@ const HistoryList = ({ sessions, onDelete }: HistoryListProps) => {
 
 export default HistoryList;
 
-// Styled Components
-
 const HistoryListContainer = styled('ul')(({ theme }) => ({
   listStyle: 'none',
   backgroundColor: 'white',
-  borderRadius: '16px', // radius-xl (theme.shape.borderRadius * 4)
+  borderRadius: '16px',
   boxShadow: theme.shadows[1],
   overflow: 'hidden',
   padding: 0,

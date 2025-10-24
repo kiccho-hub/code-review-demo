@@ -1,10 +1,5 @@
 'use client';
 
-/**
- * APIキー登録・更新フォームコンポーネント
- * モックアップデザインに準拠したUI実装
- */
-
 import CheckIcon from '@mui/icons-material/Check';
 import { Box, CircularProgress, styled, TextField } from '@mui/material';
 import { useState } from 'react';
@@ -12,12 +7,13 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 
 interface ApiKeyFormProps {
-  /** フォーム送信時のコールバック */
   onSubmit: (apiKey: string) => Promise<void>;
-  /** キャンセル時のコールバック */
   onCancel?: () => void;
 }
 
+/**
+ * APIキー登録・更新フォームコンポーネント
+ */
 const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
   const [apiKey, setApiKey] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -27,7 +23,6 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
    * APIキーのバリデーション
    */
   const validateApiKey = (key: string): boolean => {
-    // OpenAI APIキーの基本的な形式チェック
     if (!key.startsWith('sk-')) {
       setError('APIキーは "sk-" で始まる必要があります');
       return false;

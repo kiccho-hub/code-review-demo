@@ -4,6 +4,9 @@ import { Box, styled } from '@mui/material';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/constants';
 
+/**
+ * 履歴空状態表示コンポーネント
+ */
 const EmptyState = () => {
   return (
     <EmptyStateContainer data-testid="empty-state">
@@ -22,7 +25,6 @@ const EmptyState = () => {
 
 export default EmptyState;
 
-// PlusアイコンSVG
 const PlusIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
     <path
@@ -34,30 +36,28 @@ const PlusIcon = () => (
   </svg>
 );
 
-// Styled Components
-
 const EmptyStateContainer = styled(Box)(({ theme }) => ({
   textAlign: 'center',
   padding: theme.spacing(16, 6),
   backgroundColor: 'white',
-  borderRadius: '16px', // radius-xl (theme.shape.borderRadius * 4)
+  borderRadius: '16px',
   boxShadow: theme.shadows[1],
 }));
 
 const EmptyStateIcon = styled('div')(({ theme }) => ({
-  fontSize: '80px', // 絵文字専用の大きなサイズ（themeに該当なし）
+  fontSize: '80px',
   marginBottom: theme.spacing(4),
   opacity: 0.5,
 }));
 
 const EmptyStateTitle = styled('h2')(({ theme }) => ({
-  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
+  ...theme.typography.h3,
   color: theme.palette.text.primary,
   marginBottom: theme.spacing(2),
 }));
 
 const EmptyStateDescription = styled('p')(({ theme }) => ({
-  ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
+  ...theme.typography.body1,
   color: theme.palette.text.secondary,
   marginBottom: theme.spacing(6),
 }));
@@ -71,7 +71,7 @@ const NewReviewButton = styled(Link)(({ theme }) => ({
   color: 'white',
   border: 'none',
   borderRadius: theme.shape.borderRadius,
-  ...theme.typography.body1, // theme.typographyを使用（16px）
+  ...theme.typography.body1,
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'background-color 0.2s ease',

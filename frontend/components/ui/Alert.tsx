@@ -1,21 +1,12 @@
-/**
- * 汎用Alertコンポーネント
- * Success/Error/Warning/Info の統一デザインアラート
- */
-
 import { type AlertProps, Alert as MuiAlert } from '@mui/material';
 import { styled } from '@mui/material/styles';
 
-/**
- * ベースアラートスタイル
- * デザイントークン準拠、レスポンシブ対応
- */
 const StyledAlert = styled(MuiAlert)(({ theme }) => ({
-  borderRadius: theme.spacing(1.5), // 12px
-  padding: theme.spacing(2), // 16px
-  ...theme.typography.body1, // theme.typographyを使用（16px）
+  borderRadius: theme.spacing(1.5),
+  padding: theme.spacing(2),
+  ...theme.typography.body1,
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(1.5), // 12px（モバイル）
+    padding: theme.spacing(1.5),
   },
 }));
 

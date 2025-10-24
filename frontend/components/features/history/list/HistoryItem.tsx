@@ -10,15 +10,16 @@ interface HistoryItemProps {
   onDelete: (sessionId: string) => void;
 }
 
+/**
+ * 履歴アイテムコンポーネント
+ */
 const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
-  // 削除ボタンクリック時（親コンポーネントのダイアログを呼び出す）
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     onDelete(session.id);
   };
 
-  // 日時フォーマット
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleString('ja-JP', {

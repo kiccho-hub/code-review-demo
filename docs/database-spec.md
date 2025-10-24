@@ -40,10 +40,11 @@
 
 **想定規模**:
 - ユーザー数: 最大100人
-- データ量: 
+- データ量:
   - ユーザー: ~100行
   - チャットセッション: ~1,000行
   - メッセージ: ~10,000行
+  - コード履歴: ~20,000行
 - 月間リクエスト: ~100件
 
 **判断**:
@@ -56,7 +57,8 @@
 **データの関係性が明確**:
 - ユーザー → チャットセッション: 1対多
 - チャットセッション → メッセージ: 1対多
-- ユーザー → アカウント: 1対多
+- チャットセッション → コード: 1対多
+- ユーザー → カスタムレビュー観点: 1対多
 
 **RDBが最適な理由**:
 - このような明確なリレーションシップはRDBで自然に表現可能
@@ -67,13 +69,61 @@
 
 ## 🗂 ER図
 
-![ER図](assets/images/ERD.png)
+```mermaid
+erDiagram
+    users ||--o{ chat_sessions : has
+    users ||--o{ user_custom_perspectives : has
+    chat_sessions ||--o{ messages : contains
+
+    users {
+        uuid id PK
+        varchar email UK
+        varchar name
+        text image
+        text openai_api_key_encrypted
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    chat_sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar title
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    messages {
+        uuid id PK
+        uuid chat_session_id FK
+        varchar role
+        text content
+        text original_code
+        text improved_code
+        varchar language
+        varchar review_perspective
+        varchar model_name
+        integer tokens_used
+        timestamp created_at
+    }
+
+    user_custom_perspectives {
+        uuid id PK
+        uuid user_id FK
+        varchar title
+        text prompt
+        integer display_order
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+```
 
 ---
 
 ## 📋 テーブル設計
-
-テーブル詳細はER図を参照してください。以下、主要テーブルの説明のみ記載します。
 
 ### 主要テーブル概要
 
@@ -88,15 +138,23 @@
 **2. chat_sessions**
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
-- プログラミング言語別のフィルタリングに対応
-
-> 📖 **処理フロー仕様書**: セッションの作成タイミングとデータベース保存パターンについては、[処理フロー仕様書](processing-flow-spec.md)を参照してください。
+- タイトルは最初のオリジナルコードから自動生成
 
 **3. messages**
-- 個々のメッセージ（コード入力とレビュー結果）を管理
-- role: 'user'（ユーザーが入力したコード）、'assistant'（LLMが生成したレビュー）
-- model_name: 使用したLLMモデル（TinySwallow-1.5B / gpt-4o）
-- tokens_used: コスト計算や統計分析に使用
+- 個々のメッセージ（ユーザー入力とAIレスポンス）を管理
+- role: 'user'（ユーザーの質問）、'assistant'（AIのレビュー結果）
+- content: レビュー結果のテキスト（ChatUIに表示）
+- original_code: その時点でのオリジナルコード（ユーザーが変更する可能性あり）
+- improved_code: AIが生成した改善コード
+- language: その時点での言語設定
+- review_perspective: 使用したレビュー観点
+- model_name: 使用したLLMモデル（TinySwallow-1.5B / GPT-4o）
+
+**4. user_custom_perspectives（新規）**
+- ユーザーごとのカスタムレビュー観点
+- title: ドロップダウン表示用（最大10文字）
+- prompt: カスタムプロンプト（最大1000文字）
+- 最大3個まで登録可能
 
 ---
 
@@ -110,20 +168,10 @@
 | `email` | VARCHAR(255) | NOT NULL, UK | ユーザーのメールアドレス（一意） |
 | `name` | VARCHAR(255) | NULL | ユーザー名 |
 | `image` | TEXT | NULL | プロフィール画像URL |
-| `openai_api_key_encrypted` | TEXT | NULL | OpenAI APIキー（**ローカル**: 平文、**本番**: Google Cloud KMSで暗号化） |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
+| `openai_api_key_encrypted` | TEXT | NULL | OpenAI APIキー |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
-
-**制約**:
-- `email`は有効なメールアドレス形式（CHECK制約）
-- `email`はシステム全体で一意（UNIQUE制約）
-
-**セキュリティ**:
-- **ローカル環境（MVP）**: `openai_api_key_encrypted`に平文で保存（暗号化なし）
-- **デプロイ環境（本番）**: Google Cloud KMS (対称暗号) で暗号化して保存
-  - 暗号化キーはKMS内部に隔離
-  - アクセス権限: Cloud Runのサービスアカウントのみ
 
 ---
 
@@ -132,16 +180,11 @@
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
-| `user_id` | UUID | FK, NOT NULL | ユーザーID（usersテーブルへの外部キー） |
-| `title` | VARCHAR(500) | NULL | セッションタイトル（コードの最初の行から自動生成） |
-| `language` | VARCHAR(50) | NULL | プログラミング言語（例: 'python', 'javascript', 'java'） |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時（デフォルト: CURRENT_TIMESTAMP） |
-| `deleted_at` | TIMESTAMP | NULL | 削除日時（ソフトデリート） |
-
-**制約**:
-- `user_id`はusersテーブルに存在する必要がある（FK制約）
-- ユーザー削除時はCASCADE削除
+| `user_id` | UUID | FK, NOT NULL | ユーザーID |
+| `title` | VARCHAR(500) | NULL | セッションタイトル |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+| `deleted_at` | TIMESTAMP | NULL | 削除日時 |
 
 ---
 
@@ -150,19 +193,40 @@
 | カラム名 | データ型 | NULL可否 | 説明 |
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
-| `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID（chat_sessionsテーブルへの外部キー） |
-| `role` | VARCHAR(20) | NOT NULL | メッセージの役割（'user' または 'assistant'） |
-| `content` | TEXT | NOT NULL | メッセージ内容（コードまたはレビュー、最大20,000文字） |
-| `model_name` | VARCHAR(50) | NULL | 使用したLLMモデル（'TinySwallow-1.5B' または 'GPT-4o'） |
-| `tokens_used` | INTEGER | NULL | 使用したトークン数（GPT-4oの場合のみ記録） |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時（デフォルト: CURRENT_TIMESTAMP） |
+| `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID |
+| `role` | VARCHAR(20) | NOT NULL | 'user' または 'assistant' |
+| `content` | TEXT | NOT NULL | メッセージ内容（レビュー結果/ユーザー入力） |
+| `original_code` | TEXT | NULL | その時点のオリジナルコード |
+| `improved_code` | TEXT | NULL | AIが生成した改善コード |
+| `language` | VARCHAR(50) | NULL | その時点の言語設定 |
+| `review_perspective` | VARCHAR(100) | NULL | レビュー観点 |
+| `model_name` | VARCHAR(50) | NULL | 使用モデル |
+| `tokens_used` | INTEGER | NULL | 使用トークン数 |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
 
 **制約**:
-- `chat_session_id`はchat_sessionsテーブルに存在する必要がある（FK制約）
-- `role`は'user'または'assistant'のみ許可（CHECK制約）
-- `model_name`は'TinySwallow-1.5B'または'GPT-4o'のみ許可（CHECK制約）
-- `tokens_used`は0以上の値のみ許可（CHECK制約）
+- `role`は'user'または'assistant'のみ（CHECK制約）
 - セッション削除時はCASCADE削除
+
+---
+
+#### user_custom_perspectivesテーブル（新規）
+
+| カラム名 | データ型 | NULL可否 | 説明 |
+|---------|---------|---------|------|
+| `id` | UUID | PK | 主キー |
+| `user_id` | UUID | FK, NOT NULL | ユーザーID |
+| `title` | VARCHAR(10) | NOT NULL | 観点名（最大10文字） |
+| `prompt` | TEXT | NOT NULL | カスタムプロンプト（最大1000文字） |
+| `display_order` | INTEGER | DEFAULT 0 | 表示順 |
+| `is_active` | BOOLEAN | DEFAULT true | 有効フラグ |
+| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
+
+**制約**:
+- `(user_id, title)`の組み合わせは一意（UNIQUE制約）
+- ユーザー削除時はCASCADE削除
+- 1ユーザーあたり最大3個まで（アプリケーション層で制御）
 
 ---
 
@@ -186,6 +250,11 @@
 **messagesテーブル**:
 - `idx_messages_session_id` (chat_session_id) - FK、セッション内メッセージ取得
 - `idx_messages_session_created` (chat_session_id, created_at ASC) - メッセージの時系列表示
+- `idx_messages_session_role` (chat_session_id, role) - ユーザー/AIメッセージの絞り込み
+
+**user_custom_perspectivesテーブル**:
+- `idx_custom_perspectives_user_id` (user_id) - FK、ユーザー別観点取得
+- `idx_custom_perspectives_user_active` (user_id, is_active, display_order) - 有効な観点の順序取得
 
 ---
 
@@ -200,9 +269,15 @@
 - **接続プール**: PgBouncerで接続管理（本番環境）
 - **定期Vacuum**: ストレージ効率化のため自動実行
 
+### メッセージデータの最適化
+
+- 最新のoriginal_codeをセッションレベルでキャッシュ
+- 改善コードは各メッセージに保存し、時系列で追跡
+- 古いセッションの自動アーカイブ（将来実装）
+
 ---
 
-## 🔮 将来の拡張と本番環境仕様
+## 🔮 将来の拡張
 
 ### 本番環境で追加する機能
 
@@ -220,15 +295,7 @@
 - 目的: 任意時点へのデータ復旧
 - 効果: データ損失リスクの最小化
 
-**4. High Availability (HA) 構成**
-- 目的: 自動フェイルオーバー
-- 効果: 可用性の向上
-
-**5. Materialized View（マテリアライズドビュー）**
-- 目的: 統計データの事前計算（DBレベルで分析データを提供するかはユースケース次第）
-- 用途: ダッシュボード、レポート生成
-
-**6. Row Level Security (RLS)**
+**4. Row Level Security (RLS)**
 - 目的: データベース行レベルでのアクセス制御
 - 効果: アプリケーション層のバグがあっても、DB層で他ユーザーのデータへのアクセスを防止
 
@@ -236,38 +303,19 @@
 
 ### 将来追加するテーブル
 
-#### Phase 1: セキュリティ強化（⚠️ MVP版では実装しない）
+#### Phase 2: 機能拡張
 
-**sessions テーブル**
-- 目的: NextAuth.js DBセッション戦略
-- メリット: セッション強制無効化、複数デバイス管理
-- **MVP版スコープ**: アクセストークンの保持にデータベースは利用しない（JWTのみ）
+**code_reviews テーブル**
+- 目的: レビュー結果の構造化保存
+- メリット: 詳細な分析、統計機能
 
-#### Phase 2: 機能拡張（⚠️ MVP版では実装しない）
+**review_comments テーブル**
+- 目的: 行単位のコメント管理
+- メリット: 差分の部分適用機能
 
-**shared_sessions テーブル**
-- 目的: セッション共有機能
-- メリット: チーム協業、ナレッジ共有
-
-**prompt_templates テーブル**
-- 目的: カスタムプロンプト保存
-- メリット: 効率化、ベストプラクティス共有
-
-**teams テーブル**
-- 目的: チーム機能
-- メリット: 複数ユーザーでの履歴共有
-
----
-
-### スケールアップ戦略
-
-パフォーマンスを見ながら順次以下のような機能追加を実施を検討：
-
-- Read Replica追加
-- Connection Pooling
-- Indexing最適化
-- スペックアップ
-- NoSQLへの部分移行（履歴データなど）
+**team_perspectives テーブル**
+- 目的: チーム共通のレビュー観点
+- メリット: チーム全体の品質基準統一
 
 ---
 
@@ -279,6 +327,7 @@
 |-----------|-----------|-------------|
 | chat_sessions | users | CASCADE |
 | messages | chat_sessions | CASCADE |
+| user_custom_perspectives | users | CASCADE |
 
 ### CASCADE DELETEの利点
 
@@ -286,52 +335,22 @@
 - 孤立レコード防止
 - アプリケーションロジックの簡潔化
 
-### 本番環境
-
-- CASCADE DELETEまたはバッチ処理で関連データも削除
-- 定期クリーンアップジョブ（削除から30日後に物理削除）
-- 本番環境のデータ保持期間はポリシーに沿って設定（1年等）
-
 ---
 
 ## 📏 命名規則
 
 ### テーブル名
-
-- 小文字、スネークケース、複数形（`users`, `messages`）
+- 複数形のスネークケース（例: `users`, `chat_sessions`）
 
 ### カラム名
-
-- 小文字、スネークケース
-- 主キー: `id`
-- 外部キー: `{テーブル名}_id`
-- タイムスタンプ: `created_at`, `updated_at`, `deleted_at`
+- スネークケース（例: `created_at`, `user_id`）
 
 ### インデックス名
+- `idx_<テーブル名>_<カラム名>`（例: `idx_users_email`）
 
-- 単一: `idx_{テーブル名}_{カラム名}`
-- 複合: `idx_{テーブル名}_{カラム1}_{カラム2}`
+### 制約名
+- FK: `fk_<子テーブル>_<親テーブル>`
+- UK: `uk_<テーブル>_<カラム>`
+- CK: `ck_<テーブル>_<カラム>`
 
 ---
-
-## 🔧 マイグレーション
-
-### Alembicの使用
-
-```bash
-# 新規マイグレーション作成
-alembic revision --autogenerate -m "Add users table"
-
-# マイグレーション実行
-alembic upgrade head
-
-# ロールバック
-alembic downgrade -1
-```
-
-### マイグレーション方針
-
-- DDL変更は必ずマイグレーションで管理
-- 本番環境では必ずバックアップ取得後に実行
-- ダウンタイムが発生する変更は段階的に実施
-

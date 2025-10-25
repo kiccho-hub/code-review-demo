@@ -89,7 +89,7 @@ const CodeEditor = ({
           fontSize: 14,
           lineNumbers: 'on',
           scrollBeyondLastLine: false,
-          wordWrap: 'on',
+          wordWrap: 'off', // 横スクロール可能にする
           automaticLayout: true,
           tabSize: 2,
           insertSpaces: true,

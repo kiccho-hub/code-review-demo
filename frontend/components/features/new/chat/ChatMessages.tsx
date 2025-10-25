@@ -11,7 +11,6 @@ interface ChatMessagesProps {
   messages: Message[];
   session: Session | null;
   isGenerating: boolean;
-  reviewStyle: 'review' | 'explain';
   onCopy: () => void;
   streamingContent: string;
   selectedModel: string;
@@ -24,7 +23,6 @@ const ChatMessages = ({
   messages,
   session,
   isGenerating,
-  reviewStyle,
   onCopy,
   streamingContent,
   selectedModel,
@@ -65,7 +63,6 @@ const ChatMessages = ({
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp || ''}
-            reviewStyle={reviewStyle}
             onCopy={onCopy}
             isGenerating={false}
           />
@@ -82,7 +79,6 @@ const ChatMessages = ({
             hour: '2-digit',
             minute: '2-digit',
           })}
-          reviewStyle={reviewStyle}
           onCopy={onCopy}
           isGenerating={true}
         />

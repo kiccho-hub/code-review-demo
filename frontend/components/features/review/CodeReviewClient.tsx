@@ -18,13 +18,13 @@ import { useChatGeneration } from '@/hooks/useChatGeneration';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { useDeviceType } from '@/lib/constants/breakpoints';
 import {
   getTinySwallowService,
-  SYSTEM_PROMPT_EXPLAIN,
   SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
 import { detectLanguage } from '@/lib/utils/detectLanguage';
-import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
+import { Box, styled } from '@mui/material';
 import type { Session } from 'next-auth';
 import { useEffect, useRef, useState } from 'react';
 
@@ -94,9 +94,8 @@ const CodeReviewClient = ({
   initialMessages = [],
   sessionId: _sessionId,
 }: CodeReviewClientProps) => {
-  // モバイル判定（md未満をモバイルとする）
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  // デバイスタイプ判定（統一されたブレークポイント）
+  const { isMobile, canShowChat, isVerticalLayout } = useDeviceType();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   // システムプロンプトを含むメッセージ配列で初期化
@@ -111,15 +110,12 @@ const CodeReviewClient = ({
       {
         id: 'system-prompt',
         role: 'system',
-        content: SYSTEM_PROMPT_REVIEW, // 初期値: review
+        content: SYSTEM_PROMPT_REVIEW, // 常にレビューモード
       },
     ];
   });
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
-  );
-  const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
-    'review'
   );
   const [isModelDownloaded, setIsModelDownloaded] = useState(false);
   const [isCheckingModel, setIsCheckingModel] = useState(true);
@@ -153,7 +149,6 @@ const CodeReviewClient = ({
   // チャット生成Hook使用
   const { isGenerating, generateMessage, cleanup } = useChatGeneration({
     selectedModel,
-    reviewStyle,
     isAuthenticated,
     onError: (error) => {
       showToast(
@@ -241,38 +236,6 @@ const CodeReviewClient = ({
       return;
     }
     setSelectedModel(model);
-  };
-
-  // レビュースタイル変更処理
-  const handleReviewStyleChange = (style: 'review' | 'explain') => {
-    setReviewStyle(style);
-
-    // システムプロンプトを置き換え（常に配列の最初の要素）
-    setMessages((prev) => {
-      // 配列が空の場合（通常あり得ないが念のため）
-      if (prev.length === 0) {
-        return [
-          {
-            id: 'system-prompt',
-            role: 'system',
-            content:
-              style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
-          },
-        ];
-      }
-
-      const newSystemPrompt: Message = {
-        id: 'system-prompt',
-        role: 'system',
-        content:
-          style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
-      };
-
-      // 最初の要素（システムプロンプト）を置き換え、残りは保持
-      const updatedMessages = [newSystemPrompt, ...prev.slice(1)];
-
-      return updatedMessages;
-    });
   };
 
   // TinySwallowダウンロード完了時の処理
@@ -437,7 +400,6 @@ const CodeReviewClient = ({
                 messages={messages}
                 session={session}
                 isGenerating={isGenerating}
-                reviewStyle={reviewStyle}
                 onCopy={handleCopy}
                 streamingContent={streamingContent}
                 selectedModel={selectedModel}
@@ -454,8 +416,6 @@ const CodeReviewClient = ({
             isOnline={isOnline}
             selectedModel={selectedModel}
             onModelChange={handleModelChange}
-            reviewStyle={reviewStyle}
-            onReviewStyleChange={handleReviewStyleChange}
             isInitializing={isInitializing} // 初期化フラグを渡す
           />
         </MainContent>

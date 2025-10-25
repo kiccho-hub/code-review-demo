@@ -7,7 +7,6 @@ interface ReviewResultProps {
   content: string;
   modelName: string;
   timestamp: string;
-  reviewStyle?: 'review' | 'explain';
   onCopy?: () => void;
   isGenerating?: boolean;
 }
@@ -19,7 +18,6 @@ const ReviewResult = ({
   content,
   modelName,
   timestamp,
-  reviewStyle = 'review',
   onCopy,
   isGenerating = false,
 }: ReviewResultProps) => {

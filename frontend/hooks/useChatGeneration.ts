@@ -8,14 +8,12 @@ import type { Message } from '@/components/features/new';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
   getTinySwallowService,
-  SYSTEM_PROMPT_EXPLAIN,
   SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
-  reviewStyle: 'review' | 'explain';
   isAuthenticated: boolean;
   onError?: (error: Error) => void;
   onStreamChunk?: (chunk: string) => void; // ストリーミング時のチャンクコールバック
@@ -23,7 +21,6 @@ interface UseChatGenerationOptions {
 
 export const useChatGeneration = ({
   selectedModel,
-  reviewStyle,
   isAuthenticated,
   onError,
   onStreamChunk,
@@ -56,7 +53,6 @@ export const useChatGeneration = ({
             userInput,
             language,
             isFirstMessage,
-            reviewStyle,
             isAuthenticated,
             onStreamChunk
           );
@@ -77,7 +73,7 @@ export const useChatGeneration = ({
       } finally {
       }
     },
-    [selectedModel, reviewStyle, isAuthenticated, onError, onStreamChunk]
+    [selectedModel, isAuthenticated, onError, onStreamChunk]
   );
 
   /**
@@ -107,15 +103,13 @@ async function generateWithTinySwallow(
   userInput: string,
   language: string,
   isFirstMessage: boolean,
-  reviewStyle: 'review' | 'explain',
   isAuthenticated: boolean,
   onStreamChunk?: (chunk: string) => void
 ): Promise<string> {
   const service = getTinySwallowService();
 
-  // プロンプト構築
-  const systemPrompt =
-    reviewStyle === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN;
+  // プロンプト構築（常にレビューモード）
+  const systemPrompt = SYSTEM_PROMPT_REVIEW;
 
   // AIリクエスト用のメッセージを準備
   // messages[0]がシステムプロンプトであることを前提
@@ -160,9 +154,7 @@ ${userInput}
       ? [
           {
             role: 'user' as const,
-            content: `以下の${language}コードを${
-              reviewStyle === 'review' ? 'レビュー' : '解説'
-            }してください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``,
+            content: `以下の${language}コードをレビューしてください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``,
           },
         ]
       : []),

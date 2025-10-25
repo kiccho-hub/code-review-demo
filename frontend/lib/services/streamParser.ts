@@ -75,6 +75,27 @@ export class StreamParser {
   }
 
   /**
+   * 完全なレスポンスを解析（非ストリーミング用）
+   */
+  public parseComplete(response: string): {
+    content: string;
+    code?: string;
+    isComplete: boolean;
+  } {
+    // ==CONTENT==と==CODE==のセクションを抽出
+    const contentMatch = response.match(
+      /==CONTENT==([\s\S]*?)(?:==CODE==|==END==|$)/
+    );
+    const codeMatch = response.match(/==CODE==([\s\S]*?)(?:==END==|$)/);
+
+    return {
+      content: contentMatch ? contentMatch[1].trim() : response,
+      code: codeMatch ? codeMatch[1].trim() : undefined,
+      isComplete: true,
+    };
+  }
+
+  /**
    * 現在の状態を取得（デバッグ用）
    */
   public getState() {

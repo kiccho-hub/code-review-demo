@@ -27,6 +27,9 @@ interface HeaderProps {
   showSidebarToggle?: boolean;
   isSidebarOpen?: boolean;
   onToggleSidebar?: () => void;
+  displayMode?: 'full-screen' | 'chat';
+  onDisplayModeChange?: (mode: 'full-screen' | 'chat') => void;
+  showDisplayModeToggle?: boolean;
 }
 
 /**
@@ -51,6 +54,9 @@ export const Header = ({
   showSidebarToggle = false,
   isSidebarOpen = true,
   onToggleSidebar,
+  displayMode = 'full-screen',
+  onDisplayModeChange,
+  showDisplayModeToggle = false,
 }: HeaderProps) => {
   const initials = getInitials(user?.name);
 
@@ -72,6 +78,26 @@ export const Header = ({
           <span>AI Code Reviewer</span>
         </LogoLink>
       </HeaderLeft>
+
+      {/* Display Mode Toggle（中央配置） */}
+      {showDisplayModeToggle && (
+        <HeaderCenter>
+          <DisplayModeToggle>
+            <DisplayModeButton
+              className={displayMode === 'full-screen' ? 'active' : ''}
+              onClick={() => onDisplayModeChange?.('full-screen')}
+            >
+              フルスクリーン
+            </DisplayModeButton>
+            <DisplayModeButton
+              className={displayMode === 'chat' ? 'active' : ''}
+              onClick={() => onDisplayModeChange?.('chat')}
+            >
+              Chatモード
+            </DisplayModeButton>
+          </DisplayModeToggle>
+        </HeaderCenter>
+      )}
 
       <HeaderRight>
         <UserMenu href={ROUTES.SETTINGS}>
@@ -120,6 +146,41 @@ const HeaderLeft = styled(Box)({
   alignItems: 'center',
   gap: '16px',
 });
+
+const HeaderCenter = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flex: 1,
+});
+
+const DisplayModeToggle = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  borderRadius: theme.shape.borderRadius,
+  padding: '2px',
+}));
+
+const DisplayModeButton = styled('button')(({ theme }) => ({
+  padding: '6px 12px',
+  background: 'transparent',
+  border: 'none',
+  color: 'rgba(255, 255, 255, 0.7)',
+  cursor: 'pointer',
+  borderRadius: '6px',
+  fontSize: '0.875rem',
+  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  whiteSpace: 'nowrap',
+
+  '&.active': {
+    background: theme.palette.primary.main,
+    color: 'white',
+  },
+
+  '&:hover:not(.active)': {
+    background: 'rgba(255, 255, 255, 0.15)',
+  },
+}));
 
 const SidebarToggleButton = styled('button')(({ theme }) => ({
   width: '40px',

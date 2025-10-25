@@ -9,17 +9,13 @@ interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   isAuthenticated: boolean;
-  hideHistory?: boolean;
-  showSearchFilter?: boolean;
+  session?: any; // Session型は別途定義
   recentSessions?: Array<{
     id: string;
     title: string;
     created_at: string;
+    language?: string;
   }>;
-  onSearchChange?: (value: string) => void;
-  onModelChange?: (value: string) => void;
-  onLanguageChange?: (value: string) => void;
-  onPeriodChange?: (value: string) => void;
 }
 
 /**
@@ -47,32 +43,31 @@ const Sidebar = ({
   isOpen,
   onToggle,
   isAuthenticated,
-  hideHistory = false,
-  showSearchFilter = false,
+  session,
   recentSessions,
-  onSearchChange,
-  onModelChange,
-  onLanguageChange,
-  onPeriodChange,
 }: SidebarProps) => {
+  const hideHistory = false;
+  const showSearchFilter = false;
   const [searchValue, setSearchValue] = useState('');
 
   const handleSearchInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchValue(value);
-    onSearchChange?.(value);
   };
 
   const handleModelSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onModelChange?.(e.target.value);
+    // 検索フィルタリング（将来実装）
+    console.log('Model filter:', e.target.value);
   };
 
   const handleLanguageSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onLanguageChange?.(e.target.value);
+    // 検索フィルタリング（将来実装）
+    console.log('Language filter:', e.target.value);
   };
 
   const handlePeriodSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onPeriodChange?.(e.target.value);
+    // 検索フィルタリング（将来実装）
+    console.log('Period filter:', e.target.value);
   };
 
   return (

@@ -14,7 +14,6 @@
 
 import {
   Box,
-  Button,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -25,7 +24,11 @@ import {
 import dynamic from 'next/dynamic';
 import type { Session } from 'next-auth';
 import { useEffect, useState } from 'react';
-import { ApiKeyBanner, OfflineBanner } from '@/components/features/new';
+import {
+  ApiKeyBanner,
+  OfflineBanner,
+  TinySwallowDownloadBanner,
+} from '@/components/features/new';
 import { ModelSelector } from '@/components/features/new/model';
 import { CustomSelect } from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
@@ -160,13 +163,18 @@ const CodeReviewClientNew = ({
           // エンジンが初期化されていなければ初期化
           if (!service.isEngineInitialized()) {
             try {
-              setDownloadStatus('モデルを初期化中...');
+              // 初期化開始のToast
+              showToast('TinySwallowを初期化中...', 'info');
+
               await service.initializeEngine((progress: ProgressReport) => {
                 setDownloadProgress(progress.progress * 100);
                 setDownloadStatus(progress.text);
               });
+
               setTinySwallowReady(true);
               setDownloadStatus('');
+
+              // 初期化完了のToast
               showToast('TinySwallowの準備ができました', 'success');
             } catch (error) {
               console.error('Failed to initialize TinySwallow:', error);
@@ -354,20 +362,7 @@ const CodeReviewClientNew = ({
           {selectedModel === MODEL_NAMES.TINYSWALLOW &&
             !tinySwallowReady &&
             !isDownloading && (
-              <TinySwallowBanner onClick={handleTinySwallowDownload}>
-                <BannerIcon>🐦</BannerIcon>
-                <BannerText>
-                  <Typography variant="body1" fontWeight={600}>
-                    TinySwallow-1.5Bを使用するには
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    モデルのダウンロードが必要です（約900MB）
-                  </Typography>
-                </BannerText>
-                <DownloadButton variant="contained" size="small">
-                  ダウンロード
-                </DownloadButton>
-              </TinySwallowBanner>
+              <TinySwallowDownloadBanner onClick={handleTinySwallowDownload} />
             )}
 
           {/* Control Bar（フルスクリーンモードのみ） */}
@@ -885,40 +880,4 @@ const LoadingBox = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   color: theme.palette.text.secondary,
-}));
-
-// TinySwallowバナー関連のスタイル
-const TinySwallowBanner = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  padding: theme.spacing(2),
-  backgroundColor: '#FFF4E6',
-  borderLeft: `4px solid #FF9800`,
-  marginBottom: theme.spacing(2),
-  cursor: 'pointer',
-  transition: 'all 0.2s',
-  '&:hover': {
-    backgroundColor: '#FFE0B2',
-  },
-}));
-
-const BannerIcon = styled('span')({
-  fontSize: '32px',
-  flexShrink: 0,
-});
-
-const BannerText = styled(Box)({
-  flex: 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-});
-
-const DownloadButton = styled(Button)(() => ({
-  backgroundColor: '#FF9800',
-  color: 'white',
-  '&:hover': {
-    backgroundColor: '#F57C00',
-  },
 }));

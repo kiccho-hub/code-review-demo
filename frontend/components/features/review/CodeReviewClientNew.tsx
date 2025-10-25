@@ -12,27 +12,39 @@
  * - モバイル対応（2x2グリッド）
  */
 
-import { Box, styled } from '@mui/material';
-import { useState, useCallback, useEffect } from 'react';
-import type { Session } from 'next-auth';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  LinearProgress,
+  styled,
+  Typography,
+} from '@mui/material';
 import dynamic from 'next/dynamic';
-
-import { Header } from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
-import { MODEL_NAMES, type ModelName, ROUTES } from '@/lib/constants';
-import { useDeviceType } from '@/lib/constants/breakpoints';
+import type { Session } from 'next-auth';
+import { useEffect, useState } from 'react';
 import { ApiKeyBanner, OfflineBanner } from '@/components/features/new';
 import { ModelSelector } from '@/components/features/new/model';
 import { CustomSelect } from '@/components/features/shared';
-import { useNetworkState } from '@/hooks/useNetworkState';
+import { Header } from '@/components/layout/Header';
+import Sidebar from '@/components/layout/Sidebar';
 import { useChatGeneration } from '@/hooks/useChatGeneration';
+import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
-import { detectLanguage } from '@/lib/utils/detectLanguage';
+import { MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { useDeviceType } from '@/lib/constants/breakpoints';
 import {
-  REVIEW_PROMPTS,
   generateReviewPrompt,
+  type REVIEW_PROMPTS,
 } from '@/lib/prompts/reviewPrompts';
 import { StreamParser } from '@/lib/services/streamParser';
+import {
+  getTinySwallowService,
+  type ProgressReport,
+} from '@/lib/services/tinyswallow';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
 import type { Message } from '@/types/message';
 
 // Monaco Editorの動的インポート（SSR無効化）
@@ -80,7 +92,6 @@ const CodeReviewClientNew = ({
   session,
   hasApiKey,
   initialMessages = [],
-  sessionId,
 }: CodeReviewClientProps) => {
   // デバイスタイプ
   const { isMobile } = useDeviceType();
@@ -90,8 +101,9 @@ const CodeReviewClientNew = ({
   const [displayMode, setDisplayMode] = useState<'full-screen' | 'chat'>(
     'full-screen'
   );
+  // モデルの自動初期化: ゲストまたはAPIキー未登録の場合はTinySwallow
   const [selectedModel, setSelectedModel] = useState<ModelName>(
-    MODEL_NAMES.TINYSWALLOW
+    !session || !hasApiKey ? MODEL_NAMES.TINYSWALLOW : 'GPT-4o'
   );
   const [perspective, setPerspective] = useState('overall');
   const [language, setLanguage] = useState(''); // 初期値は未選択
@@ -99,6 +111,12 @@ const CodeReviewClientNew = ({
   const [improvedCode, setImprovedCode] = useState('');
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [streamingContent, setStreamingContent] = useState('');
+
+  // TinySwallow関連の状態
+  const [tinySwallowReady, setTinySwallowReady] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [downloadStatus, setDownloadStatus] = useState('');
 
   // ネットワーク状態
   const isOnline = useNetworkState();
@@ -129,6 +147,89 @@ const CodeReviewClientNew = ({
     },
   });
 
+  // TinySwallowの初期化とモデル切り替え
+  useEffect(() => {
+    const initializeTinySwallow = async () => {
+      if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
+        const service = getTinySwallowService();
+
+        // モデルがダウンロード済みかチェック
+        const isDownloaded = await service.isModelDownloaded();
+
+        if (isDownloaded) {
+          // エンジンが初期化されていなければ初期化
+          if (!service.isEngineInitialized()) {
+            try {
+              setDownloadStatus('モデルを初期化中...');
+              await service.initializeEngine((progress: ProgressReport) => {
+                setDownloadProgress(progress.progress * 100);
+                setDownloadStatus(progress.text);
+              });
+              setTinySwallowReady(true);
+              setDownloadStatus('');
+              showToast('TinySwallowの準備ができました', 'success');
+            } catch (error) {
+              console.error('Failed to initialize TinySwallow:', error);
+              showToast('TinySwallowの初期化に失敗しました', 'error');
+            }
+          } else {
+            setTinySwallowReady(true);
+          }
+        } else {
+          // モデルがダウンロードされていない
+          setTinySwallowReady(false);
+        }
+      }
+    };
+
+    initializeTinySwallow();
+  }, [selectedModel, showToast]);
+
+  // 言語自動判定（コードが変更された時）
+  useEffect(() => {
+    if (originalCode) {
+      const detectedLang = detectLanguage(originalCode);
+      // 言語オプションに含まれている場合のみ設定
+      const supportedLanguages = [
+        'javascript',
+        'typescript',
+        'python',
+        'java',
+        'go',
+        'rust',
+      ];
+      if (supportedLanguages.includes(detectedLang)) {
+        setLanguage(detectedLang);
+      }
+    } else {
+      // コードが空の場合は言語も未選択に
+      setLanguage('');
+    }
+  }, [originalCode]);
+
+  // TinySwallowダウンロードハンドラー
+  const handleTinySwallowDownload = async () => {
+    const service = getTinySwallowService();
+    setIsDownloading(true);
+    setDownloadProgress(0);
+    setDownloadStatus('ダウンロード準備中...');
+
+    try {
+      await service.downloadModel((progress: ProgressReport) => {
+        setDownloadProgress(progress.progress * 100);
+        setDownloadStatus(progress.text);
+      });
+
+      setTinySwallowReady(true);
+      setIsDownloading(false);
+      showToast('TinySwallowのダウンロードが完了しました', 'success');
+    } catch (error) {
+      console.error('Failed to download TinySwallow:', error);
+      setIsDownloading(false);
+      showToast('TinySwallowのダウンロードに失敗しました', 'error');
+    }
+  };
+
   // レビュー実行
   const handleReview = async () => {
     if (!originalCode || originalCode.trim() === '') {
@@ -136,15 +237,21 @@ const CodeReviewClientNew = ({
       return;
     }
 
-    // 言語を自動検出
-    const detectedLanguage = detectLanguage(originalCode);
-    setLanguage(detectedLanguage);
+    // TinySwallowが選択されていて、まだ準備できていない場合
+    if (selectedModel === MODEL_NAMES.TINYSWALLOW && !tinySwallowReady) {
+      showToast('TinySwallowをダウンロードしてください', 'warning');
+      return;
+    }
+
+    // レビュー実行時は言語やperspectiveの値を変更しない
+    // （現在選択されている値をそのまま使用）
+    const currentLanguage = language || detectLanguage(originalCode);
 
     // プロンプト生成（perspectiveを適切な型に変換）
     const perspectiveKey = perspective as keyof typeof REVIEW_PROMPTS;
     const prompt = generateReviewPrompt(
       originalCode,
-      detectedLanguage,
+      currentLanguage,
       perspectiveKey
     );
 
@@ -153,7 +260,7 @@ const CodeReviewClientNew = ({
       const response = await generateMessage(
         messages,
         prompt,
-        detectedLanguage,
+        currentLanguage,
         true
       );
 
@@ -244,6 +351,24 @@ const CodeReviewClientNew = ({
           {/* Banners */}
           {isAuthenticated && !hasApiKey && <ApiKeyBanner />}
           {!isOnline && <OfflineBanner />}
+          {selectedModel === MODEL_NAMES.TINYSWALLOW &&
+            !tinySwallowReady &&
+            !isDownloading && (
+              <TinySwallowBanner onClick={handleTinySwallowDownload}>
+                <BannerIcon>🐦</BannerIcon>
+                <BannerText>
+                  <Typography variant="body1" fontWeight={600}>
+                    TinySwallow-1.5Bを使用するには
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    モデルのダウンロードが必要です（約900MB）
+                  </Typography>
+                </BannerText>
+                <DownloadButton variant="contained" size="small">
+                  ダウンロード
+                </DownloadButton>
+              </TinySwallowBanner>
+            )}
 
           {/* Control Bar（フルスクリーンモードのみ） */}
           {displayMode === 'full-screen' && (
@@ -425,6 +550,46 @@ const CodeReviewClientNew = ({
           </EditorContainer>
         </MainContent>
       </AppLayout>
+
+      {/* TinySwallowダウンロード進捗モーダル */}
+      <Dialog
+        open={isDownloading}
+        onClose={() => {}} // モーダルを閉じられないようにする
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box display="flex" alignItems="center" gap={1}>
+            <Typography component="span" fontSize={24}>
+              🐦
+            </Typography>
+            <Typography>TinySwallow-1.5Bをダウンロード中</Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Box mb={2}>
+            <LinearProgress
+              variant="determinate"
+              value={downloadProgress}
+              sx={{ height: 8, borderRadius: 4 }}
+            />
+          </Box>
+          <Typography variant="body2" color="text.secondary" textAlign="center">
+            {downloadStatus || `${Math.round(downloadProgress)}%`}
+          </Typography>
+          {downloadProgress > 0 && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              display="block"
+              textAlign="center"
+              mt={1}
+            >
+              ダウンロード完了後はオフラインでも利用可能です
+            </Typography>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
@@ -491,7 +656,6 @@ const ControlLabel = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
   fontWeight: 500,
 }));
-
 
 const SubmitButton = styled('button')(({ theme }) => ({
   marginLeft: 'auto',
@@ -637,26 +801,38 @@ const ActionButton = styled('button')(({ theme }) => ({
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
 
   '&:hover': {
-    background: theme.palette.primary.light + '14',
+    background: `${theme.palette.primary.light}14`,
     borderColor: theme.palette.primary.main,
   },
 }));
 
-const MonacoEditorContainer = styled(Box)({
+const MonacoEditorContainer = styled(Box)(({ theme }) => ({
   flex: 1,
   position: 'relative',
   width: '100%',
   height: '100%',
-  minHeight: '400px', // Monaco Editorに最小高さを設定
+  minHeight: '400px',
   overflow: 'hidden',
-});
+  border: `2px solid ${theme.palette.grey[300]}`, // エディタ領域の境界線
+  borderRadius: theme.spacing(1), // 角を丸くする
+  backgroundColor: '#fafafa', // 薄いグレーの背景色
+  padding: '2px', // 内側の余白
+  transition: 'border-color 0.2s',
+  '&:hover': {
+    borderColor: theme.palette.primary[400], // ホバー時に境界線の色を変更
+  },
+  '&:focus-within': {
+    borderColor: theme.palette.primary[500], // フォーカス時に境界線を強調
+    boxShadow: `0 0 0 3px ${theme.palette.primary[100]}`, // フォーカスリング
+  },
+}));
 
-const ChatPanel = styled(Box)(({ theme }) => ({
+const ChatPanel = styled(Box)({
   display: 'none',
   flexDirection: 'column',
   background: 'white',
   className: 'chat-panel',
-}));
+});
 
 const ChatHeader = styled(Box)(({ theme }) => ({
   padding: theme.spacing(1.5, 2),
@@ -709,4 +885,40 @@ const LoadingBox = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   color: theme.palette.text.secondary,
+}));
+
+// TinySwallowバナー関連のスタイル
+const TinySwallowBanner = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(2),
+  padding: theme.spacing(2),
+  backgroundColor: '#FFF4E6',
+  borderLeft: `4px solid #FF9800`,
+  marginBottom: theme.spacing(2),
+  cursor: 'pointer',
+  transition: 'all 0.2s',
+  '&:hover': {
+    backgroundColor: '#FFE0B2',
+  },
+}));
+
+const BannerIcon = styled('span')({
+  fontSize: '32px',
+  flexShrink: 0,
+});
+
+const BannerText = styled(Box)({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '4px',
+});
+
+const DownloadButton = styled(Button)(() => ({
+  backgroundColor: '#FF9800',
+  color: 'white',
+  '&:hover': {
+    backgroundColor: '#F57C00',
+  },
 }));

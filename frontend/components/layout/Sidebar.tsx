@@ -1,5 +1,6 @@
 'use client';
 
+import { History, Layers, Settings } from '@mui/icons-material';
 import {
   Box,
   styled,
@@ -7,18 +8,17 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { Settings, History, Layers } from '@mui/icons-material';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import type { Session } from 'next-auth';
 import { signOut } from 'next-auth/react';
-import { ROUTES } from '@/lib/constants';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
+import { ROUTES } from '@/lib/constants';
 
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   isAuthenticated: boolean;
-  session?: any;
+  session?: Session | null;
   recentSessions?: ChatSessionResponse[];
 }
 
@@ -78,9 +78,7 @@ const Sidebar = ({
   return (
     <>
       {/* モバイル用オーバーレイ */}
-      {isMobile && isOpen && (
-        <Overlay onClick={onToggle} />
-      )}
+      {isMobile && isOpen && <Overlay onClick={onToggle} />}
 
       {/* サイドバー本体 */}
       <SidebarContainer isOpen={isOpen} isMobile={isMobile}>
@@ -137,9 +135,7 @@ const Sidebar = ({
         {/* フッター（ログイン/ログアウトボタンのみ） */}
         <SidebarFooter>
           {isAuthenticated ? (
-            <AuthButton onClick={handleLogout}>
-              ログアウト
-            </AuthButton>
+            <AuthButton onClick={handleLogout}>ログアウト</AuthButton>
           ) : (
             <AuthButton onClick={() => router.push(ROUTES.LOGIN)}>
               ログイン
@@ -162,23 +158,23 @@ const Overlay = styled(Box)({
   zIndex: 1199,
 });
 
-const SidebarContainer = styled(Box)<{ isOpen: boolean; isMobile: boolean }>(
-  ({ isOpen, isMobile }) => ({
-    position: 'fixed',
-    top: '64px',
-    left: 0,
-    width: '280px',
-    height: 'calc(100vh - 64px)',
-    backgroundColor: 'white',
-    borderRight: '1px solid #E2E8F0',
-    transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
-    transition: 'transform 200ms ease-in-out',
-    zIndex: isMobile ? 1200 : 1100,
-    display: 'flex',
-    flexDirection: 'column',
-    overflowY: 'auto',
-  })
-);
+const SidebarContainer = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'isOpen' && prop !== 'isMobile',
+})<{ isOpen: boolean; isMobile: boolean }>(({ isOpen, isMobile }) => ({
+  position: 'fixed',
+  top: '64px',
+  left: 0,
+  width: '280px',
+  height: 'calc(100vh - 64px)',
+  backgroundColor: 'white',
+  borderRight: '1px solid #E2E8F0',
+  transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
+  transition: 'transform 200ms ease-in-out',
+  zIndex: isMobile ? 1200 : 1100,
+  display: 'flex',
+  flexDirection: 'column',
+  overflowY: 'auto',
+}));
 
 const SidebarNav = styled(Box)({
   padding: '12px',
@@ -188,7 +184,7 @@ const SidebarNav = styled(Box)({
   borderBottom: '1px solid #E2E8F0',
 });
 
-const NavButton = styled('button')(({ theme }) => ({
+const NavButton = styled('button')(() => ({
   display: 'flex',
   alignItems: 'center',
   gap: '12px',
@@ -275,7 +271,7 @@ const SidebarFooter = styled(Box)({
   borderTop: '1px solid #E2E8F0',
 });
 
-const AuthButton = styled('button')(({ theme }) => ({
+const AuthButton = styled('button')(() => ({
   width: '100%',
   padding: '12px',
   border: '1px solid #3B82F6',

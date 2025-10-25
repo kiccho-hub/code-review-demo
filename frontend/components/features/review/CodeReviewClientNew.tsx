@@ -338,9 +338,10 @@ const CodeReviewClientNew = ({
                 </EditorPaneHeader>
                 <MonacoEditorContainer>
                   <MonacoEditor
+                    height="100%"
                     value={originalCode}
                     onChange={(value) => setOriginalCode(value || '')}
-                    language={language.toLowerCase()}
+                    language={language ? language.toLowerCase() : 'plaintext'}
                     theme="vs-light"
                     options={{
                       minimap: { enabled: false },
@@ -374,8 +375,9 @@ const CodeReviewClientNew = ({
                 </EditorPaneHeader>
                 <MonacoEditorContainer>
                   <MonacoEditor
+                    height="100%"
                     value={improvedCode || streamingContent}
-                    language={language.toLowerCase()}
+                    language={language ? language.toLowerCase() : 'plaintext'}
                     theme="vs-light"
                     options={{
                       readOnly: true,
@@ -644,6 +646,8 @@ const MonacoEditorContainer = styled(Box)({
   flex: 1,
   position: 'relative',
   width: '100%',
+  height: '100%',
+  minHeight: '400px', // Monaco Editorに最小高さを設定
   overflow: 'hidden',
 });
 

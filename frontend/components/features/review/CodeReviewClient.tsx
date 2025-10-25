@@ -37,53 +37,73 @@ interface CodeReviewClientProps {
 const mockHistorySessions = [
   {
     id: '550e8400-e29b-41d4-a716-446655440001',
+    user_id: 'mock-user-id',
     title: 'React Hooksのエラーハンドリング改善',
     created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30分前
+    updated_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440002',
+    user_id: 'mock-user-id',
     title: 'TypeScript型定義の最適化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2時間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440003',
+    user_id: 'mock-user-id',
     title: 'APIエンドポイントのリファクタリング',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5時間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440004',
+    user_id: 'mock-user-id',
     title: 'Zodスキーマのバリデーション強化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440005',
+    user_id: 'mock-user-id',
     title: 'Next.js App Routerのキャッシュ戦略',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), // 2日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440006',
+    user_id: 'mock-user-id',
     title: 'FastAPI依存性注入パターン改善',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), // 3日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440007',
+    user_id: 'mock-user-id',
     title: 'SQLAlchemy N+1問題の解消',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), // 5日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440008',
+    user_id: 'mock-user-id',
     title: 'Material-UI Themeカスタマイズ',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), // 1週間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440009',
+    user_id: 'mock-user-id',
     title: 'JWTトークンのリフレッシュロジック',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), // 10日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-44665544000a',
+    user_id: 'mock-user-id',
     title: 'Playwright E2Eテストの安定化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), // 2週間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
   },
 ];
 

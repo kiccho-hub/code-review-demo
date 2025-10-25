@@ -48,24 +48,30 @@ interface CodeReviewClientProps {
   sessionId?: string;
 }
 
-// モック履歴データ
+// モック履歴データ（ChatSessionResponse型に適合）
 const mockHistory = [
   {
     id: '1',
+    user_id: 'mock-user-id',
     title: '認証システムのレビュー',
     created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     language: 'TypeScript',
   },
   {
     id: '2',
+    user_id: 'mock-user-id',
     title: 'APIエンドポイントの最適化',
     created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    updated_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
     language: 'Python',
   },
   {
     id: '3',
+    user_id: 'mock-user-id',
     title: 'Reactコンポーネントのリファクタリング',
     created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    updated_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     language: 'JavaScript',
   },
 ];

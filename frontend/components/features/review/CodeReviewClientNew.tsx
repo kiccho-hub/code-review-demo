@@ -86,7 +86,7 @@ const CodeReviewClientNew = ({
   const { isMobile } = useDeviceType();
 
   // State
-  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // デフォルトは閉じた状態
   const [displayMode, setDisplayMode] = useState<'full-screen' | 'chat'>(
     'full-screen'
   );
@@ -94,7 +94,7 @@ const CodeReviewClientNew = ({
     MODEL_NAMES.TINYSWALLOW
   );
   const [perspective, setPerspective] = useState('overall');
-  const [language, setLanguage] = useState('TypeScript');
+  const [language, setLanguage] = useState(''); // 初期値は未選択
   const [originalCode, setOriginalCode] = useState('');
   const [improvedCode, setImprovedCode] = useState('');
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -201,6 +201,20 @@ const CodeReviewClientNew = ({
     { value: 'readability', label: '可読性' },
   ];
 
+  // 言語オプション（未選択は選択肢に含めない）
+  const languageOptions = [
+    { value: 'javascript', label: 'JavaScript' },
+    { value: 'typescript', label: 'TypeScript' },
+    { value: 'python', label: 'Python' },
+    { value: 'java', label: 'Java' },
+    { value: 'go', label: 'Go' },
+    { value: 'rust', label: 'Rust' },
+    { value: 'cpp', label: 'C++' },
+    { value: 'csharp', label: 'C#' },
+    { value: 'php', label: 'PHP' },
+    { value: 'ruby', label: 'Ruby' },
+  ];
+
   return (
     <>
       {/* Header with Display Mode Toggle */}
@@ -257,11 +271,11 @@ const CodeReviewClientNew = ({
                   </ControlGroup>
                   <ControlGroup>
                     <ControlLabel>言語:</ControlLabel>
-                    <LanguageInput
-                      type="text"
+                    <CustomSelect
                       value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      placeholder="TypeScript"
+                      options={languageOptions}
+                      onChange={setLanguage}
+                      placeholder="未選択"
                     />
                   </ControlGroup>
                   <SubmitButton onClick={handleReview} disabled={isGenerating}>
@@ -288,11 +302,11 @@ const CodeReviewClientNew = ({
                     />
                   </GridItem>
                   <GridItem>
-                    <LanguageInput
-                      type="text"
+                    <CustomSelect
                       value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      placeholder="言語"
+                      options={languageOptions}
+                      onChange={setLanguage}
+                      placeholder="未選択"
                     />
                   </GridItem>
                   <GridItem>
@@ -464,7 +478,10 @@ const GridItem = styled(Box)({
 const ControlGroup = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(1.5),
+  gap: theme.spacing(1),
+  whiteSpace: 'nowrap', // ラベルとドロップダウンを1行に保つ
+  minWidth: 0,
+  flex: '0 1 auto',
 }));
 
 const ControlLabel = styled('span')(({ theme }) => ({
@@ -473,19 +490,6 @@ const ControlLabel = styled('span')(({ theme }) => ({
   fontWeight: 500,
 }));
 
-const LanguageInput = styled('input')(({ theme }) => ({
-  padding: '8px 12px',
-  border: `1px solid ${theme.palette.grey[300]}`,
-  borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
-  width: '150px',
-
-  '&:focus': {
-    outline: 'none',
-    borderColor: theme.palette.primary.main,
-    boxShadow: `0 0 0 3px ${theme.palette.primary.main}1A`,
-  },
-}));
 
 const SubmitButton = styled('button')(({ theme }) => ({
   marginLeft: 'auto',

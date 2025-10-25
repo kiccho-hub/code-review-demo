@@ -3,3 +3,4 @@
  */
 
 export { default as CodeReviewClient } from './CodeReviewClient';
+export { default as CodeReviewClientNew } from './CodeReviewClientNew';

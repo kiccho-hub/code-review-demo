@@ -4,6 +4,9 @@
  */
 'use client';
 
+import { Box, styled } from '@mui/material';
+import type { Session } from 'next-auth';
+import { useEffect, useRef, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
@@ -24,9 +27,6 @@ import {
   SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
 import { detectLanguage } from '@/lib/utils/detectLanguage';
-import { Box, styled } from '@mui/material';
-import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
 
 interface CodeReviewClientProps {
   session: Session | null;
@@ -131,6 +131,8 @@ const CodeReviewClient = ({
         id: 'system-prompt',
         role: 'system',
         content: SYSTEM_PROMPT_REVIEW, // 常にレビューモード
+        originalCode: '',
+        improvedCode: '',
       },
     ];
   });
@@ -300,6 +302,8 @@ const CodeReviewClient = ({
       id: `user-${Date.now()}`,
       role: 'user',
       content,
+      originalCode: '',
+      improvedCode: '',
       timestamp: new Date().toLocaleTimeString('ja-JP', {
         hour: '2-digit',
         minute: '2-digit',
@@ -314,7 +318,7 @@ const CodeReviewClient = ({
     setTimeout(() => scrollToBottom(), 100);
 
     // 言語検出とメッセージ種別判定
-    const language = detectLanguage(content);
+    const language = await detectLanguage(content);
     const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
 
     // ストリーミングコンテンツリセット
@@ -326,7 +330,8 @@ const CodeReviewClient = ({
         updatedMessages,
         content,
         language,
-        isFirstMessage
+        isFirstMessage,
+        'chat' // mode: チャットモード
       );
 
       // 完了後に確定したアシスタントメッセージを追加
@@ -334,6 +339,8 @@ const CodeReviewClient = ({
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: fullResponse,
+        originalCode: '',
+        improvedCode: '',
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -357,6 +364,8 @@ const CodeReviewClient = ({
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: `エラーが発生しました: ${error.message}`,
+        originalCode: '',
+        improvedCode: '',
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',

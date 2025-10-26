@@ -45,20 +45,34 @@ export class StreamParser {
         this.contentBuffer += content;
       }
 
-      return {
+      const result = {
         content: this.contentBuffer.trim(),
         code: this.codeBuffer.trim() || undefined,
         isComplete: true,
       };
+
+      return result;
     }
 
     // バッファに蓄積（まだ完了していない）
     if (this.mode === 'content') {
+      // contentBufferに今回のバッファを追加
+      this.contentBuffer += this.buffer;
+      this.buffer = ''; // バッファをクリア
+
       // リアルタイム表示用にcontentの途中経過を返す
       return {
-        content: this.contentBuffer + this.buffer,
+        content: this.contentBuffer,
         isComplete: false,
       };
+    }
+
+    // codeモードの場合、ストリーミング停止（完了まで何も返さない）
+    if (this.mode === 'code') {
+      this.codeBuffer += this.buffer;
+      this.buffer = '';
+      // CODEセクションはリアルタイム表示しない
+      return { isComplete: false };
     }
 
     return { isComplete: false };
@@ -88,11 +102,13 @@ export class StreamParser {
     );
     const codeMatch = response.match(/==CODE==([\s\S]*?)(?:==END==|$)/);
 
-    return {
+    const result = {
       content: contentMatch ? contentMatch[1].trim() : response,
       code: codeMatch ? codeMatch[1].trim() : undefined,
       isComplete: true,
     };
+
+    return result;
   }
 
   /**
@@ -104,6 +120,20 @@ export class StreamParser {
       hasContent: !!this.contentBuffer,
       hasCode: !!this.codeBuffer,
     };
+  }
+
+  /**
+   * 蓄積されたContentを取得
+   */
+  public getContent(): string {
+    return this.contentBuffer.trim();
+  }
+
+  /**
+   * 蓄積されたCodeを取得
+   */
+  public getCode(): string | undefined {
+    return this.codeBuffer.trim() || undefined;
   }
 }
 

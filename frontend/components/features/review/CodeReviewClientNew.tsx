@@ -12,15 +12,13 @@
  * - モバイル対応（2x2グリッド）
  */
 
-import { Box, styled } from '@mui/material';
-import dynamic from 'next/dynamic';
-import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
 import {
   ApiKeyBanner,
   OfflineBanner,
   TinySwallowDownloadBanner,
 } from '@/components/features/new';
+import { ChatMessages } from '@/components/features/new/chat';
+import { InputArea } from '@/components/features/new/input';
 import { ModelSelector } from '@/components/features/new/model';
 import { CustomSelect } from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
@@ -30,10 +28,7 @@ import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { MODEL_NAMES, type ModelName } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
-import {
-  generateReviewPrompt,
-  type REVIEW_PROMPTS,
-} from '@/lib/prompts/reviewPrompts';
+import { type ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 import { StreamParser } from '@/lib/services/streamParser';
 import { getTinySwallowService } from '@/lib/services/tinyswallow';
 import {
@@ -41,6 +36,10 @@ import {
   preloadLanguageDetectionModel,
 } from '@/lib/utils/detectLanguage';
 import type { Message } from '@/types/message';
+import { Box, CircularProgress, styled } from '@mui/material';
+import type { Session } from 'next-auth';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
 
 // Monaco Editorの動的インポート（SSR無効化）
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -125,8 +124,9 @@ const CodeReviewClientNew = ({
   const editorRef = useRef<any>(null);
   const isTruncatingRef = useRef(false);
 
-  // Stream Parser
-  const streamParser = new StreamParser();
+  // Stream Parser（useRefで永続化し、再レンダリング時に状態を保持）
+  const streamParserRef = useRef(new StreamParser());
+  const streamParser = streamParserRef.current;
 
   // チャット生成Hook
   const { isGenerating, generateMessage, cleanup } = useChatGeneration({
@@ -136,14 +136,16 @@ const CodeReviewClientNew = ({
       showToast(error.message || 'エラーが発生しました', 'error');
     },
     onStreamChunk: (chunk) => {
-      // ストリーミングパース
+      // ストリーミングパース: Contentのみリアルタイム表示
       const result = streamParser.parseChunk(chunk);
+
+      // ContentセクションのみstreamingContentに設定（Chat UIに表示）
       if (result.content) {
-        setStreamingContent((prev) => prev + result.content);
+        setStreamingContent(result.content);
       }
-      if (result.code) {
-        setImprovedCode(result.code);
-      }
+
+      // ストリーミング中はImproved Codeを更新しない
+      // 完了後にgetContent/getCodeでバッファから直接取得する
     },
   });
 
@@ -172,7 +174,6 @@ const CodeReviewClientNew = ({
           setIsInitializing(false); // 初期化完了
         }
       } catch (error) {
-        console.error('Error checking/initializing model:', error);
         setIsModelDownloaded(false);
         setIsInitializing(false); // エラー時も初期化フラグをリセット
         showToast('モデルの初期化に失敗しました', 'error');
@@ -220,7 +221,6 @@ const CodeReviewClientNew = ({
         } else {
           // サポートされていない言語の場合、デフォルトでjavascriptに設定
           if (language !== 'javascript') {
-            console.log('🔍 Unsupported language, falling back to JavaScript');
             setLanguage('javascript');
           }
         }
@@ -242,7 +242,6 @@ const CodeReviewClientNew = ({
   const handleLanguageChange = (newLanguage: string) => {
     setLanguage(newLanguage);
     setIsLanguageManuallySet(true); // 手動変更フラグを立てる
-    console.log(`👤 Language manually set to: ${newLanguage}`);
   };
 
   /**
@@ -331,14 +330,13 @@ const CodeReviewClientNew = ({
       setIsInitializing(false);
       setIsModelDownloaded(true);
     } catch (error) {
-      console.error('Failed to download/initialize TinySwallow:', error);
       setIsDownloading(false);
       setIsInitializing(false);
       showToast('TinySwallowのダウンロードまたは初期化に失敗しました', 'error');
     }
   };
 
-  // レビュー実行
+  // レビュー実行（フルスクリーンモード用）
   const handleReview = async () => {
     if (!originalCode || originalCode.trim() === '') {
       showToast('コードを入力してください', 'warning');
@@ -358,51 +356,78 @@ const CodeReviewClientNew = ({
       return;
     }
 
-    // レビュー実行時は言語やperspectiveの値を変更しない
-    // （現在選択されている値をそのまま使用）
     const currentLanguage = language || (await detectLanguage(originalCode));
+    const perspectiveKey = perspective as ReviewPerspective;
 
-    // プロンプト生成（perspectiveを適切な型に変換）
-    const perspectiveKey = perspective as keyof typeof REVIEW_PROMPTS;
-    const prompt = generateReviewPrompt(
-      originalCode,
-      currentLanguage,
-      perspectiveKey
-    );
+    // ユーザーメッセージを作成（固定文 + 全フィールド）
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: `以下の${currentLanguage}コードをレビューしてください（観点: ${perspectiveKey}）`,
+      originalCode: originalCode,
+      improvedCode: '', // ユーザーメッセージは空文字
+      timestamp: new Date().toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      language: currentLanguage,
+      review_perspective: perspectiveKey,
+    };
+
+    // ユーザーメッセージを追加
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
+
+    // StreamParserをリセット
+    streamParser.reset();
+    setStreamingContent('');
+    setImprovedCode('');
 
     try {
-      setStreamingContent('');
-      const response = await generateMessage(
-        messages,
-        prompt,
+      showToast('レビューを開始しました', 'info');
+
+      // レビューモードで生成（Original Codeと観点を渡す）
+      await generateMessage(
+        updatedMessages,
+        originalCode, // userInput: Original Code
         currentLanguage,
-        true
+        messages.length === 0, // 初回かどうかを正確に判定
+        'review', // mode: レビューモード
+        perspectiveKey // perspective: レビュー観点
       );
 
-      // レスポンスをパース
-      const finalResult = streamParser.parseComplete(response);
+      // StreamParserの内部バッファから直接取得（parseComplete不要）
+      const content = streamParser.getContent();
+      const code = streamParser.getCode();
 
-      // メッセージ追加
-      const newMessage: Message = {
-        id: Date.now().toString(),
+      // アシスタントメッセージを追加（全フィールド）
+      const assistantMessage: Message = {
+        id: `assistant-${Date.now()}`,
         role: 'assistant',
-        content: finalResult.content || response,
+        content: content,
+        originalCode: originalCode, // 元のコードを保持
+        improvedCode: code || '', // 改善後のコード（なければ空文字）
         modelName: selectedModel,
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
         }),
+        language: currentLanguage,
+        review_perspective: perspectiveKey,
       };
 
-      setMessages((prev) => [...prev, newMessage]);
+      setMessages((prev) => [...prev, assistantMessage]);
 
-      if (finalResult.code) {
-        setImprovedCode(finalResult.code);
+      // Improved Codeの更新
+      if (code) {
+        setImprovedCode(code);
       }
+
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
     } catch (error) {
-      console.error('Review error:', error);
       showToast('レビュー中にエラーが発生しました', 'error');
     }
   };
@@ -413,6 +438,101 @@ const CodeReviewClientNew = ({
       cleanup();
     };
   }, [cleanup]);
+
+  /**
+   * Chatモードでのメッセージ送信処理
+   * InputAreaから呼び出される
+   */
+  const handleSendMessage = async (content: string) => {
+    if (!content || content.trim() === '') {
+      showToast('メッセージを入力してください', 'warning');
+      return;
+    }
+
+    // TinySwallowが選択されていて、まだ初期化できていない場合
+    if (
+      selectedModel === MODEL_NAMES.TINYSWALLOW &&
+      (!isModelDownloaded || isInitializing)
+    ) {
+      if (!isModelDownloaded) {
+        showToast('TinySwallowをダウンロードしてください', 'warning');
+      } else if (isInitializing) {
+        showToast('TinySwallowを初期化中です。しばらくお待ちください', 'info');
+      }
+      return;
+    }
+
+    // ユーザーメッセージを作成（全フィールド）
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content,
+      originalCode: originalCode, // 現在のOriginal Code
+      improvedCode: '', // ユーザーメッセージは空文字
+      timestamp: new Date().toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      language: language || 'javascript',
+      review_perspective: undefined, // ChatモードではNULL
+    };
+
+    // ユーザーメッセージを追加
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
+
+    // StreamParserをリセット
+    streamParser.reset();
+    setStreamingContent('');
+    setImprovedCode(''); // Improved Codeをクリア
+
+    try {
+      showToast('レビューを開始しました', 'info');
+
+      // チャットモードで生成（ユーザーの質問を渡す）
+      await generateMessage(
+        updatedMessages,
+        content, // userInput: ユーザーの質問
+        language || 'javascript',
+        messages.length === 0, // 初回メッセージかどうかを正しく判定
+        'chat' // mode: チャットモード（perspectiveは不要）
+      );
+
+      // StreamParserの内部バッファから直接取得（parseComplete不要）
+      const responseContent = streamParser.getContent();
+      const responseCode = streamParser.getCode();
+
+      // メッセージ追加（全フィールド）
+      const newMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: responseContent,
+        originalCode: originalCode, // 元のコードを保持
+        improvedCode: responseCode || '', // 改善後のコード（なければ空文字）
+        modelName: selectedModel,
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        language: language || 'javascript',
+        review_perspective: undefined, // ChatモードではNULL
+      };
+
+      setMessages((prev) => [...prev, newMessage]);
+
+      // Improved Codeの更新
+      if (responseCode) {
+        setImprovedCode(responseCode);
+      }
+
+      // ストリーミングコンテンツをクリア
+      setStreamingContent('');
+
+      showToast('レビューが完了しました', 'success');
+    } catch (error) {
+      showToast('レビュー中にエラーが発生しました', 'error');
+    }
+  };
 
   // 観点オプション
   const perspectiveOptions = [
@@ -477,7 +597,7 @@ const CodeReviewClientNew = ({
 
           {/* Control Bar（フルスクリーンモードのみ） */}
           {displayMode === 'full-screen' && (
-            <ControlBar>
+            <ControlBar data-testid="control-bar">
               {/* デスクトップレイアウト */}
               {!isMobile ? (
                 <ControlBarDesktop>
@@ -509,7 +629,14 @@ const CodeReviewClientNew = ({
                     />
                   </ControlGroup>
                   <SubmitButton onClick={handleReview} disabled={isGenerating}>
-                    レビューを実行
+                    {isGenerating ? (
+                      <>
+                        <LoadingIndicator size={16} />
+                        生成中...
+                      </>
+                    ) : (
+                      'レビューを実行'
+                    )}
                   </SubmitButton>
                 </ControlBarDesktop>
               ) : (
@@ -544,7 +671,14 @@ const CodeReviewClientNew = ({
                       onClick={handleReview}
                       disabled={isGenerating}
                     >
-                      レビューを実行
+                      {isGenerating ? (
+                        <>
+                          <LoadingIndicator size={14} />
+                          生成中...
+                        </>
+                      ) : (
+                        'レビューを実行'
+                      )}
                     </SubmitButtonMobile>
                   </GridItem>
                 </ControlBarMobile>
@@ -555,7 +689,7 @@ const CodeReviewClientNew = ({
           {/* Editor Container */}
           <EditorContainer className={displayMode}>
             {/* Editor Wrapper（2ペイン） */}
-            <EditorWrapper>
+            <EditorWrapper className="editor-wrapper">
               {/* Original Code Editor */}
               <EditorPane>
                 <EditorPaneHeader>
@@ -612,7 +746,7 @@ const CodeReviewClientNew = ({
                 <MonacoEditorContainer>
                   <MonacoEditor
                     height="100%"
-                    value={improvedCode || streamingContent}
+                    value={improvedCode}
                     language={language ? language.toLowerCase() : 'javascript'}
                     theme="vs-light"
                     options={{
@@ -636,31 +770,31 @@ const CodeReviewClientNew = ({
 
             {/* Chat Panel（Chatモードのみ） */}
             {displayMode === 'chat' && (
-              <ChatPanel>
+              <ChatPanel className="chat-panel">
                 <ChatHeader>
                   <ChatTitle>レビュー結果</ChatTitle>
                 </ChatHeader>
-                <ChatMessages>
-                  {messages.length > 0 ? (
-                    messages
-                      .filter((m) => m.role !== 'system')
-                      .map((message) => (
-                        <MessageCard key={message.id}>
-                          <MessageContent>{message.content}</MessageContent>
-                        </MessageCard>
-                      ))
-                  ) : (
-                    <EmptyMessage>
-                      レビューを実行すると結果がここに表示されます
-                    </EmptyMessage>
-                  )}
-                  {isGenerating && streamingContent && (
-                    <MessageCard>
-                      <MessageContent>{streamingContent}</MessageContent>
-                    </MessageCard>
-                  )}
-                </ChatMessages>
-                {/* Chat入力エリア（将来実装） */}
+                <ChatMessagesContainer>
+                  <ChatMessages
+                    messages={messages}
+                    session={session}
+                    isGenerating={isGenerating}
+                    onCopy={() => showToast('コピーしました', 'success')}
+                    streamingContent={streamingContent}
+                    selectedModel={selectedModel}
+                  />
+                </ChatMessagesContainer>
+                {/* 入力エリア */}
+                <InputArea
+                  onSend={handleSendMessage}
+                  isGenerating={isGenerating}
+                  isAuthenticated={isAuthenticated}
+                  hasApiKey={hasApiKey}
+                  isOnline={isOnline}
+                  selectedModel={selectedModel}
+                  onModelChange={setSelectedModel}
+                  isInitializing={isInitializing}
+                />
               </ChatPanel>
             )}
           </EditorContainer>
@@ -676,7 +810,7 @@ export default CodeReviewClientNew;
 
 const AppLayout = styled(Box)({
   display: 'flex',
-  height: '100vh', // 固定高さで画面いっぱいに
+  height: 'calc(100vh - 64px)', // Headerの高さを引いた残りの高さ
   width: '100%',
   overflow: 'hidden', // 全体のスクロールを防ぐ
   position: 'relative',
@@ -770,7 +904,7 @@ const EditorContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   overflow: 'hidden',
   background: 'white',
-  height: 0, // flexboxで高さを正しく計算させるため
+  minHeight: 0, // flexboxで高さを正しく計算させるため（height: 0の代わり）
 
   '&.full-screen': {
     flexDirection: 'row',
@@ -787,6 +921,8 @@ const EditorContainer = styled(Box)(({ theme }) => ({
     '& .editor-wrapper': {
       width: '50%',
       borderRight: `1px solid ${theme.palette.grey[200]}`,
+      display: 'flex', // flexコンテナとして機能させる
+      flexDirection: 'row', // 子要素を横並びに
     },
 
     '& .chat-panel': {
@@ -804,6 +940,7 @@ const EditorContainer = styled(Box)(({ theme }) => ({
         width: '100%',
         borderRight: 'none',
         borderBottom: `1px solid ${theme.palette.grey[200]}`,
+        flexDirection: 'column', // モバイルでは縦並び
       },
 
       '& .chat-panel': {
@@ -818,7 +955,8 @@ const EditorWrapper = styled(Box)(({ theme }) => ({
   flex: 1,
   width: '100%',
   flexDirection: 'row',
-  className: 'editor-wrapper',
+  minHeight: 0, // flexboxでの高さ計算を正しく行う
+  overflow: 'hidden', // 子要素がはみ出さないようにする
 
   // モバイル縦並び
   [theme.breakpoints.down('md')]: {
@@ -832,6 +970,7 @@ const EditorPane = styled(Box)(({ theme }) => ({
   flexDirection: 'column',
   borderRight: `1px solid ${theme.palette.grey[200]}`,
   overflow: 'hidden',
+  minHeight: 0, // flexboxでの高さ計算を正しく行う
 
   '&:last-child': {
     borderRight: 'none',
@@ -907,10 +1046,12 @@ const MonacoEditorContainer = styled(Box)(({ theme }) => ({
 }));
 
 const ChatPanel = styled(Box)({
-  display: 'none',
+  display: 'flex',
   flexDirection: 'column',
   background: 'white',
-  className: 'chat-panel',
+  overflow: 'hidden',
+  minHeight: 0, // flexboxでの高さ計算を正しく行う
+  height: '100%', // 親の高さいっぱいに
 });
 
 const ChatHeader = styled(Box)(({ theme }) => ({
@@ -928,34 +1069,14 @@ const ChatTitle = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
 }));
 
-const ChatMessages = styled(Box)(({ theme }) => ({
+const ChatMessagesContainer = styled(Box)(({ theme }) => ({
   flex: 1,
   overflowY: 'auto',
   padding: theme.spacing(2),
-}));
-
-const MessageCard = styled(Box)(({ theme }) => ({
-  marginBottom: theme.spacing(2),
-  padding: theme.spacing(2),
-  background: theme.palette.grey[50],
-  borderRadius: theme.shape.borderRadius,
-  border: `1px solid ${theme.palette.grey[200]}`,
-}));
-
-const MessageContent = styled('div')(({ theme }) => ({
-  fontSize: '0.875rem',
-  lineHeight: 1.6,
-  color: theme.palette.text.primary,
-  whiteSpace: 'pre-wrap',
-}));
-
-const EmptyMessage = styled('div')(({ theme }) => ({
-  flex: 1,
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: theme.palette.text.secondary,
-  fontSize: '0.875rem',
+  flexDirection: 'column',
+  gap: theme.spacing(2),
+  minHeight: 0, // flexboxでの高さ計算を正しく行う
 }));
 
 const LoadingBox = styled(Box)(({ theme }) => ({
@@ -965,3 +1086,7 @@ const LoadingBox = styled(Box)(({ theme }) => ({
   justifyContent: 'center',
   color: theme.palette.text.secondary,
 }));
+
+const LoadingIndicator = styled(CircularProgress)({
+  marginRight: '8px',
+});

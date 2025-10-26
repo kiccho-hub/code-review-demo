@@ -400,21 +400,30 @@ const CodeReviewClientNew = ({
       showToast('レビューを開始しました', 'info');
 
       // レビューモードで生成（Original Codeと観点を渡す）
-      await generateMessage(
-        updatedMessages,
-        originalCode, // userInput: Original Code
+      const fullResponse = await generateMessage(
+        originalCode, // 常に現在のoriginalCodeステートを使用
+        originalCode, // userInput: レビューモードでは未使用
         currentLanguage,
-        messages.length === 0, // 初回かどうかを正確に判定
         'review', // mode: レビューモード
         perspectiveKey // perspective: レビュー観点
       );
 
-      // パース結果を取得（onStreamChunkで設定済み）
-      if (!parsedResult) {
-        throw new Error('パース結果が取得できませんでした');
-      }
+      // パース結果を取得（==END==がある場合はonStreamChunkで設定済み）
+      // ==END==がない場合はfullResponseから一度だけパース
+      let content: string;
+      let code: string | undefined;
 
-      const { content, code } = parsedResult;
+      if (parsedResult) {
+        // ==END==が検出された場合（正常終了）
+        content = parsedResult.content;
+        code = parsedResult.code;
+      } else {
+        // ==END==がない場合（ストリーミング途中終了）
+        // fullResponseから一度だけパース
+        const result = streamParser.parseComplete(fullResponse);
+        content = result.content;
+        code = result.code;
+      }
 
       // アシスタントメッセージを追加（全フィールド）
       const assistantMessage: Message = {
@@ -444,7 +453,13 @@ const CodeReviewClientNew = ({
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
-    } catch (error) {
+    } catch (error: any) {
+      console.error('❌ handleReview エラーが発生:', error);
+      console.error('エラー詳細:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      });
       showToast('レビュー中にエラーが発生しました', 'error');
     }
   };
@@ -507,20 +522,29 @@ const CodeReviewClientNew = ({
       showToast('レビューを開始しました', 'info');
 
       // チャットモードで生成（ユーザーの質問を渡す）
-      await generateMessage(
-        updatedMessages,
+      const fullResponse = await generateMessage(
+        originalCode, // 常に現在のoriginalCodeステートを使用
         content, // userInput: ユーザーの質問
         language || 'javascript',
-        messages.length === 0, // 初回メッセージかどうかを正しく判定
         'chat' // mode: チャットモード（perspectiveは不要）
       );
 
-      // パース結果を取得（onStreamChunkで設定済み）
-      if (!parsedResult) {
-        throw new Error('パース結果が取得できませんでした');
-      }
+      // パース結果を取得（==END==がある場合はonStreamChunkで設定済み）
+      // ==END==がない場合はfullResponseから一度だけパース
+      let responseContent: string;
+      let responseCode: string | undefined;
 
-      const { content: responseContent, code: responseCode } = parsedResult;
+      if (parsedResult) {
+        // ==END==が検出された場合（正常終了）
+        responseContent = parsedResult.content;
+        responseCode = parsedResult.code;
+      } else {
+        // ==END==がない場合（ストリーミング途中終了）
+        // fullResponseから一度だけパース
+        const result = streamParser.parseComplete(fullResponse);
+        responseContent = result.content;
+        responseCode = result.code;
+      }
 
       // メッセージ追加（全フィールド）
       const newMessage: Message = {
@@ -550,7 +574,13 @@ const CodeReviewClientNew = ({
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
-    } catch (error) {
+    } catch (error: any) {
+      console.error('❌ handleSendMessage エラーが発生:', error);
+      console.error('エラー詳細:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      });
       showToast('レビュー中にエラーが発生しました', 'error');
     }
   };

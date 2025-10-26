@@ -3,11 +3,6 @@
  */
 import * as webllm from '@mlc-ai/web-llm';
 
-// システムプロンプト定数（エクスポート）
-export const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーです。今回の質問に対してOriginal Codeをレビューしてください。今回の質問の回答に必要であれば会話履歴を参照してください。`;
-
-export const SYSTEM_PROMPT_EXPLAIN = `あなたは優秀なプログラミング講師です。今回の質問に対してOriginal Codeを解説してください。今回の質問の回答に必要であれば会話履歴を参照してください。`;
-
 // ダウンロード状態の型定義
 export type DownloadStatus =
   | 'idle' // 未ダウンロード
@@ -229,6 +224,9 @@ export class TinySwallowService {
     try {
       let fullResponse = '';
 
+      console.log('🔧 WebLLM chat.completions.create 呼び出し開始');
+      console.log('📨 Messages:', JSON.stringify(messages, null, 2));
+
       const completion = await this.engine.chat.completions.create({
         stream: true,
         messages: messages.map((msg) => ({
@@ -239,6 +237,8 @@ export class TinySwallowService {
         top_p: options.top_p ?? 0.95,
         logit_bias: { '14444': -100 },
       });
+
+      console.log('✅ WebLLM chat.completions.create 成功、ストリーミング開始');
 
       for await (const chunk of completion) {
         if (this.generationAbortController === null) {
@@ -261,6 +261,12 @@ export class TinySwallowService {
         console.log('Generation aborted');
         return ''; // エラー時は空文字を返す
       }
+      console.error('❌ WebLLM generateReviewStreaming エラー:', error);
+      console.error('エラー詳細:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      });
       throw error;
     } finally {
       this.generationAbortController = null;

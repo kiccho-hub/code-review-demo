@@ -106,6 +106,10 @@ const CodeReviewClientNew = ({
   const [improvedCode, setImprovedCode] = useState('');
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [streamingContent, setStreamingContent] = useState('');
+  const [parsedResult, setParsedResult] = useState<{
+    content: string;
+    code?: string;
+  } | null>(null); // ストリーミング完了時のパース結果
 
   // TinySwallow関連の状態
   const [isModelDownloaded, setIsModelDownloaded] = useState(false); // モデルダウンロード済みフラグ
@@ -136,16 +140,25 @@ const CodeReviewClientNew = ({
       showToast(error.message || 'エラーが発生しました', 'error');
     },
     onStreamChunk: (chunk) => {
-      // ストリーミングパース: Contentのみリアルタイム表示
+      // ストリーミングパース: ==CODE==までをリアルタイム表示
       const result = streamParser.parseChunk(chunk);
 
-      // ContentセクションのみstreamingContentに設定（Chat UIに表示）
+      // 完了検出: パース結果を保存
+      if (result.isComplete) {
+        setParsedResult({
+          content: result.content || '',
+          code: result.code,
+        });
+        // ストリーミング表示をクリア（完了後はmessagesから表示）
+        setStreamingContent('');
+        return;
+      }
+
+      // ==CODE==検出前: contentをリアルタイム表示（マーカー含む許容）
+      // ==CODE==検出後: 何も表示しない
       if (result.content) {
         setStreamingContent(result.content);
       }
-
-      // ストリーミング中はImproved Codeを更新しない
-      // 完了後にgetContent/getCodeでバッファから直接取得する
     },
   });
 
@@ -396,9 +409,12 @@ const CodeReviewClientNew = ({
         perspectiveKey // perspective: レビュー観点
       );
 
-      // StreamParserの内部バッファから直接取得（parseComplete不要）
-      const content = streamParser.getContent();
-      const code = streamParser.getCode();
+      // パース結果を取得（onStreamChunkで設定済み）
+      if (!parsedResult) {
+        throw new Error('パース結果が取得できませんでした');
+      }
+
+      const { content, code } = parsedResult;
 
       // アシスタントメッセージを追加（全フィールド）
       const assistantMessage: Message = {
@@ -423,7 +439,8 @@ const CodeReviewClientNew = ({
         setImprovedCode(code);
       }
 
-      // ストリーミングコンテンツをクリア
+      // パース結果とストリーミングコンテンツをクリア
+      setParsedResult(null);
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
@@ -498,9 +515,12 @@ const CodeReviewClientNew = ({
         'chat' // mode: チャットモード（perspectiveは不要）
       );
 
-      // StreamParserの内部バッファから直接取得（parseComplete不要）
-      const responseContent = streamParser.getContent();
-      const responseCode = streamParser.getCode();
+      // パース結果を取得（onStreamChunkで設定済み）
+      if (!parsedResult) {
+        throw new Error('パース結果が取得できませんでした');
+      }
+
+      const { content: responseContent, code: responseCode } = parsedResult;
 
       // メッセージ追加（全フィールド）
       const newMessage: Message = {
@@ -525,7 +545,8 @@ const CodeReviewClientNew = ({
         setImprovedCode(responseCode);
       }
 
-      // ストリーミングコンテンツをクリア
+      // パース結果とストリーミングコンテンツをクリア
+      setParsedResult(null);
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');

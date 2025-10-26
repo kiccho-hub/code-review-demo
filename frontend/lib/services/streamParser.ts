@@ -1,16 +1,15 @@
 /**
- * ストリーミングレスポンスパーサー
- * AIレスポンスをCONTENTとCODEに分離
+ * ストリーミングレスポンスパーサー（最適化版）
+ * - ストリーミング中: ==CONTENT==から==CODE==までをリアルタイム表示
+ * - 完了後: buffer全体から一度だけパース
  */
 
 export class StreamParser {
   private buffer = '';
-  private mode: 'idle' | 'content' | 'code' = 'idle';
-  private contentBuffer = '';
-  private codeBuffer = '';
+  private inCodeSection = false;
 
   /**
-   * ストリーミングチャンクをパース
+   * ストリーミングチャンクをパース（高速版）
    */
   public parseChunk(chunk: string): {
     content?: string;
@@ -19,62 +18,26 @@ export class StreamParser {
   } {
     this.buffer += chunk;
 
-    // ==CONTENT== マーカーを検出
-    if (this.mode === 'idle' && this.buffer.includes('==CONTENT==')) {
-      this.mode = 'content';
-      const parts = this.buffer.split('==CONTENT==');
-      this.buffer = parts[1] || '';
+    // ==CODE== を検出したらリアルタイム表示を停止
+    if (!this.inCodeSection && this.buffer.includes('==CODE==')) {
+      this.inCodeSection = true;
     }
 
-    // ==CODE== マーカーを検出（contentモードから遷移）
-    if (this.mode === 'content' && this.buffer.includes('==CODE==')) {
-      const [content, remaining] = this.buffer.split('==CODE==');
-      this.contentBuffer += content;
-      this.mode = 'code';
-      this.buffer = remaining || '';
-    }
-
-    // ==END== マーカーを検出（完了）
+    // ==END== を検出したら完了処理
     if (this.buffer.includes('==END==')) {
-      if (this.mode === 'code') {
-        const [code] = this.buffer.split('==END==');
-        this.codeBuffer += code;
-      } else if (this.mode === 'content') {
-        // CODEセクションがない場合
-        const [content] = this.buffer.split('==END==');
-        this.contentBuffer += content;
-      }
-
-      const result = {
-        content: this.contentBuffer.trim(),
-        code: this.codeBuffer.trim() || undefined,
-        isComplete: true,
-      };
-
-      return result;
+      return this.parseComplete(this.buffer);
     }
 
-    // バッファに蓄積（まだ完了していない）
-    if (this.mode === 'content') {
-      // contentBufferに今回のバッファを追加
-      this.contentBuffer += this.buffer;
-      this.buffer = ''; // バッファをクリア
-
-      // リアルタイム表示用にcontentの途中経過を返す
+    // リアルタイム表示: ==CODE== までの内容を返す
+    if (!this.inCodeSection) {
+      // マーカーが含まれていても許容（完了後に削除される）
       return {
-        content: this.contentBuffer,
+        content: this.buffer,
         isComplete: false,
       };
     }
 
-    // codeモードの場合、ストリーミング停止（完了まで何も返さない）
-    if (this.mode === 'code') {
-      this.codeBuffer += this.buffer;
-      this.buffer = '';
-      // CODEセクションはリアルタイム表示しない
-      return { isComplete: false };
-    }
-
+    // ==CODE== 以降は何も返さない
     return { isComplete: false };
   }
 
@@ -83,32 +46,30 @@ export class StreamParser {
    */
   public reset(): void {
     this.buffer = '';
-    this.mode = 'idle';
-    this.contentBuffer = '';
-    this.codeBuffer = '';
+    this.inCodeSection = false;
   }
 
   /**
-   * 完全なレスポンスを解析（非ストリーミング用）
+   * 完全なレスポンスを解析（完了後の一括パース）
    */
   public parseComplete(response: string): {
     content: string;
     code?: string;
     isComplete: boolean;
   } {
-    // ==CONTENT==と==CODE==のセクションを抽出
+    // ==CONTENT== から ==CODE== または ==END== までを抽出
     const contentMatch = response.match(
       /==CONTENT==([\s\S]*?)(?:==CODE==|==END==|$)/
     );
+
+    // ==CODE== から ==END== までを抽出
     const codeMatch = response.match(/==CODE==([\s\S]*?)(?:==END==|$)/);
 
-    const result = {
-      content: contentMatch ? contentMatch[1].trim() : response,
+    return {
+      content: contentMatch ? contentMatch[1].trim() : response.trim(),
       code: codeMatch ? codeMatch[1].trim() : undefined,
       isComplete: true,
     };
-
-    return result;
   }
 
   /**
@@ -116,24 +77,9 @@ export class StreamParser {
    */
   public getState() {
     return {
-      mode: this.mode,
-      hasContent: !!this.contentBuffer,
-      hasCode: !!this.codeBuffer,
+      bufferLength: this.buffer.length,
+      inCodeSection: this.inCodeSection,
     };
-  }
-
-  /**
-   * 蓄積されたContentを取得
-   */
-  public getContent(): string {
-    return this.contentBuffer.trim();
-  }
-
-  /**
-   * 蓄積されたCodeを取得
-   */
-  public getCode(): string | undefined {
-    return this.codeBuffer.trim() || undefined;
   }
 }
 

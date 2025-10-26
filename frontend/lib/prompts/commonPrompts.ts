@@ -8,6 +8,8 @@
  */
 export const OUTPUT_FORMAT = `
 必ず以下のフォーマットで回答してください：
+＊重要
+[コード改善例は==CONTENT==に含めず、==CODE==に記述すること]
 
 ==CONTENT==
 # レビュー結果（Chat UI用）

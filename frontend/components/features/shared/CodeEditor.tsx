@@ -18,6 +18,13 @@ import { useRef } from 'react';
 import type { Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 
+// Monaco Editorのローダーを完全にローカルバンドルに設定（CDN無効化）
+import { loader } from '@monaco-editor/react';
+import * as monaco from 'monaco-editor';
+
+// CDNを使用せず、npmパッケージからMonacoを読み込む設定（オフライン対応）
+loader.config({ monaco });
+
 // Monaco EditorをSSRなしで動的インポート（ブラウザでのみ実行）
 // SSR時のモジュール解決エラーを回避し、クライアントサイドでのみMonaco Editorを読み込む
 const Editor = dynamic(
@@ -70,13 +77,73 @@ const CodeEditor = ({
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const isTruncatingRef = useRef(false); // 切り捨て処理中フラグ
 
+  // Monaco EditorのWorker設定（beforeMountで実行、オフライン対応）
+  const handleEditorWillMount = (_monaco: Monaco) => {
+    console.log('🔧 [Monaco] Configuring worker environment...');
+
+    // Monaco EditorのWorkerをローカルバンドルから読み込む設定
+    if (typeof window !== 'undefined') {
+      // @ts-ignore - Monaco Editorの内部API
+      window.MonacoEnvironment = {
+        getWorker(_: unknown, label: string) {
+          // TypeScript/JavaScript用のWorker
+          if (label === 'typescript' || label === 'javascript') {
+            return new Worker(
+              new URL(
+                'monaco-editor/esm/vs/language/typescript/ts.worker',
+                import.meta.url
+              )
+            );
+          }
+          // JSON用のWorker
+          if (label === 'json') {
+            return new Worker(
+              new URL(
+                'monaco-editor/esm/vs/language/json/json.worker',
+                import.meta.url
+              )
+            );
+          }
+          // CSS用のWorker
+          if (label === 'css' || label === 'scss' || label === 'less') {
+            return new Worker(
+              new URL(
+                'monaco-editor/esm/vs/language/css/css.worker',
+                import.meta.url
+              )
+            );
+          }
+          // HTML用のWorker
+          if (label === 'html' || label === 'handlebars' || label === 'razor') {
+            return new Worker(
+              new URL(
+                'monaco-editor/esm/vs/language/html/html.worker',
+                import.meta.url
+              )
+            );
+          }
+          // デフォルトのEditor Worker
+          return new Worker(
+            new URL(
+              'monaco-editor/esm/vs/editor/editor.worker',
+              import.meta.url
+            )
+          );
+        },
+      };
+    }
+
+    console.log(
+      '✅ [Monaco] Worker environment configured (local bundle, offline-ready)'
+    );
+  };
+
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,
     _monaco: Monaco
   ) => {
     editorRef.current = editor;
-
-    console.log('🔍 [Monaco] Editor mounted successfully');
+    console.log('✅ [Monaco] Editor mounted successfully');
 
     // 文字数制限のバリデーション
     editor.onDidChangeModelContent(() => {
@@ -137,6 +204,7 @@ const CodeEditor = ({
         language={language}
         value={value}
         onChange={(val) => onChange(val || '')}
+        beforeMount={handleEditorWillMount}
         onMount={handleEditorDidMount}
         theme="vs-light"
         options={{

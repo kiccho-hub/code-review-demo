@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Providers } from './providers';
+import { MonacoErrorHandler } from '@/components/shared/MonacoErrorHandler';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
+        <MonacoErrorHandler />
         <Providers>{children}</Providers>
       </body>
     </html>

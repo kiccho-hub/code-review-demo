@@ -1,8 +1,8 @@
 'use client';
 
 import { Box, styled, Typography } from '@mui/material';
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ROUTES } from '@/lib/constants';
 
 const LogoIcon = () => (

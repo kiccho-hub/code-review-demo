@@ -1,10 +1,10 @@
 'use client';
 
-import { MODEL_NAMES } from '@/lib/constants';
-import type { Message } from '@/types/message';
 import { Box, styled } from '@mui/material';
 import Image from 'next/image';
 import type { Session } from 'next-auth';
+import { MODEL_NAMES } from '@/lib/constants';
+import type { Message } from '@/types/message';
 import ReviewResult from './ReviewResult';
 
 interface ChatMessagesProps {

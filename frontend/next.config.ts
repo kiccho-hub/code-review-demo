@@ -3,6 +3,19 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // Webpack設定: @vscode/vscode-languagedetectionのNode.js依存関係を無視
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        path: false,
+        crypto: false,
+      };
+    }
+    return config;
+  },
+
   // Google OAuth プロフィール画像の外部ドメインを許可
   images: {
     remotePatterns: [

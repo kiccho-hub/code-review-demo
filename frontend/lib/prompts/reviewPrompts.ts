@@ -46,52 +46,16 @@ export interface CustomPerspective {
 }
 
 /**
- * レビュープロンプトを生成
+ * レビュー観点別プロンプトを取得
+ * 観点の指示文のみを返す（出力フォーマットは含まない）
  */
-export const generateReviewPrompt = (
-  code: string,
-  language: string,
+export const getReviewPrompt = (
   perspective: ReviewPerspective | CustomPerspective
 ): string => {
-  // 基本情報
-  const baseInfo = `
-言語: ${language}
-タスク: コードレビューと改善提案
-`;
-
-  // 観点別プロンプト取得
-  const perspectivePrompt =
-    typeof perspective === 'string'
-      ? REVIEW_PROMPTS[perspective].prompt
-      : perspective.prompt;
-
-  // 出力フォーマット指定（仕様書準拠）
-  const outputFormat = `
-必ず以下のフォーマットで回答してください：
-
-==CONTENT==
-# コードレビュー結果
-
-${perspectivePrompt}
-
-レビュー結果をMarkdown形式で詳細に記述してください。
-問題点、改善提案、良い点を含めてください。
-
-==CODE==
-// 改善後の完全なコード
-// 元のコードを改善したものを記述してください
-==END==
-`;
-
-  return `
-${baseInfo}
-
-\`\`\`${language}
-${code}
-\`\`\`
-
-${outputFormat}
-`;
+  if (typeof perspective === 'string') {
+    return REVIEW_PROMPTS[perspective].prompt;
+  }
+  return perspective.prompt;
 };
 
 /**

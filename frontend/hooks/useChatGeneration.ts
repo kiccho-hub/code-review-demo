@@ -4,13 +4,26 @@
  * モデル別（TinySwallow / GPT-4o）のメッセージ生成ロジックを提供
  * CodeReviewClientから生成ロジックを分離し、再利用可能にする
  */
+
 import type { Message } from '@/components/features/new';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  OUTPUT_FORMAT,
+  RESPONSE_INSTRUCTION,
+} from '@/lib/prompts/commonPrompts';
+import {
+  getReviewPrompt,
+  type CustomPerspective,
+  type ReviewPerspective,
+} from '@/lib/prompts/reviewPrompts';
 import {
   getTinySwallowService,
   SYSTEM_PROMPT_REVIEW,
 } from '@/lib/services/tinyswallow';
 import { useCallback, useState } from 'react';
+
+// 生成モード（レビューモード or チャットモード）
+type GenerationMode = 'review' | 'chat';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
@@ -31,9 +44,11 @@ export const useChatGeneration = ({
    * メッセージ生成（ストリーミング対応）
    *
    * @param messages - 会話履歴を含む全メッセージ
-   * @param userInput - ユーザーの新しい入力
+   * @param userInput - ユーザーの新しい入力（レビューモード時はOriginal Code、チャットモード時は質問文）
    * @param language - プログラミング言語
    * @param isFirstMessage - 最初のメッセージかどうか
+   * @param mode - 生成モード（'review' | 'chat'）
+   * @param perspective - レビュー観点（レビューモード時のみ必須）
    * @returns 生成されたAIレスポンス
    */
   const generateMessage = useCallback(
@@ -41,7 +56,9 @@ export const useChatGeneration = ({
       messages: Message[],
       userInput: string,
       language: string,
-      isFirstMessage: boolean
+      isFirstMessage: boolean,
+      mode: GenerationMode,
+      perspective?: ReviewPerspective | CustomPerspective
     ): Promise<string> => {
       setIsGenerating(true);
 
@@ -54,6 +71,8 @@ export const useChatGeneration = ({
             language,
             isFirstMessage,
             isAuthenticated,
+            mode,
+            perspective,
             onStreamChunk
           );
           setIsGenerating(false);
@@ -104,15 +123,48 @@ async function generateWithTinySwallow(
   language: string,
   isFirstMessage: boolean,
   isAuthenticated: boolean,
+  mode: GenerationMode,
+  perspective: ReviewPerspective | CustomPerspective | undefined,
   onStreamChunk?: (chunk: string) => void
 ): Promise<string> {
   const service = getTinySwallowService();
 
-  // プロンプト構築（常にレビューモード）
+  // プロンプト構築
   const systemPrompt = SYSTEM_PROMPT_REVIEW;
 
+  // モード別プロンプトを取得
+  let modeSpecificPrompt = '';
+  if (mode === 'review') {
+    // レビューモード: reviewPrompts.tsから観点別プロンプトを取得
+    if (!perspective) {
+      throw new Error('Review mode requires perspective parameter');
+    }
+    modeSpecificPrompt = getReviewPrompt(perspective);
+  } else {
+    // チャットモード: userInputをそのまま使用（ユーザーの質問）
+    modeSpecificPrompt = userInput;
+  }
+
+  // Original Codeを取得
+  let originalCode = '';
+  if (mode === 'review') {
+    // レビューモード: userInputがOriginal Code
+    originalCode = userInput;
+  } else {
+    // チャットモード: 会話履歴から最初のユーザーメッセージ内のOriginal Codeを抽出
+    originalCode = getOriginalCodeFromMessages(messages);
+  }
+
+  // ユーザープロンプトを構築
+  const userPrompt = buildUserPrompt(
+    modeSpecificPrompt,
+    originalCode,
+    language,
+    isFirstMessage,
+    messages
+  );
+
   // AIリクエスト用のメッセージを準備
-  // messages[0]がシステムプロンプトであることを前提
   const messagesForAI = [
     // 1. システムプロンプト
     {
@@ -120,44 +172,11 @@ async function generateWithTinySwallow(
       content: systemPrompt,
     },
 
-    // 2. 会話履歴と今回の質問を統合（2回目以降）
-    ...(messages.length > 1 && !isFirstMessage
-      ? [
-          {
-            role: 'user' as const,
-            content: `【重要な指示】
-以下に会話履歴と今回の新しい質問を示します。
-- 会話履歴は文脈理解のための参考情報です
-- 必ず「今回の質問」セクションに記載された内容にのみ回答してください
-- 会話履歴の内容を再度説明する必要はありません
-
-===== 会話履歴（参考情報） =====
-${messages
-  .slice(1) // システムプロンプトを除く
-  .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
-  .map(
-    (msg) => `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
-  )
-  .join('\n\n')}
-
-===== 今回の質問（これに回答してください） =====
-${userInput}
-
-【回答方法】
-上記の「今回の質問」に対してのみ回答してください。会話履歴は文脈理解のために使用し、履歴の内容を繰り返す必要はありません。`,
-          },
-        ]
-      : []),
-
-    // 3. 初回の質問（会話履歴なし）
-    ...(isFirstMessage
-      ? [
-          {
-            role: 'user' as const,
-            content: `以下の${language}コードをレビューしてください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``,
-          },
-        ]
-      : []),
+    // 2. ユーザープロンプト（モード別プロンプト + Original Code + 出力フォーマット）
+    {
+      role: 'user' as const,
+      content: userPrompt,
+    },
   ];
 
   // プロンプト総量チェック
@@ -169,11 +188,10 @@ ${userInput}
     );
   }
 
-  // ストリーミング生成（awaitで待つだけ）
+  // ストリーミング生成
   const fullResponse = await service.generateReviewStreaming(
     messagesForAI,
     (chunk) => {
-      // リアルタイムでチャンク通知
       if (onStreamChunk) {
         onStreamChunk(chunk);
       }
@@ -185,6 +203,79 @@ ${userInput}
   );
 
   return fullResponse;
+}
+
+/**
+ * ユーザープロンプトを構築（モード別プロンプト + Original Code + 出力フォーマット + 会話履歴）
+ */
+function buildUserPrompt(
+  modeSpecificPrompt: string,
+  originalCode: string,
+  language: string,
+  isFirstMessage: boolean,
+  messages: Message[]
+): string {
+  // 会話履歴セクション（2回目以降のみ）
+  const conversationHistory =
+    !isFirstMessage && messages.length > 1
+      ? `===== 会話履歴（参考情報） =====
+${messages
+  .slice(1) // 最初のユーザーメッセージを除く
+  .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
+  .map(
+    (msg) => `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
+  )
+  .join('\n\n')}
+
+`
+      : '';
+
+  // 今回の質問セクション
+  const currentQuestion = `===== 今回の質問 =====
+${modeSpecificPrompt}
+
+`;
+
+  // Original Codeセクション
+  const originalCodeSection = `===== Original Code =====
+\`\`\`${language}
+${originalCode}
+\`\`\`
+
+`;
+
+  // 出力フォーマットセクション
+  const outputFormat = OUTPUT_FORMAT;
+
+  // 回答方法の指示（会話履歴がある場合のみ）
+  const responseInstruction = !isFirstMessage ? RESPONSE_INSTRUCTION : '';
+
+  // 全セクションを結合
+  return `${conversationHistory}${currentQuestion}${originalCodeSection}${outputFormat}${responseInstruction}`;
+}
+
+/**
+ * 会話履歴から最初のユーザーメッセージ内のOriginal Codeを抽出
+ * チャットモード時に使用
+ */
+function getOriginalCodeFromMessages(messages: Message[]): string {
+  // 最初のユーザーメッセージを取得
+  const firstUserMessage = messages.find((msg) => msg.role === 'user');
+
+  if (!firstUserMessage) {
+    return '';
+  }
+
+  // コードブロックを正規表現で抽出（```language ... ```）
+  const codeBlockRegex = /```[\w-]*\n([\s\S]*?)\n```/;
+  const match = firstUserMessage.content.match(codeBlockRegex);
+
+  if (match && match[1]) {
+    return match[1].trim();
+  }
+
+  // コードブロックがない場合はメッセージ全体を返す
+  return firstUserMessage.content;
 }
 
 /**

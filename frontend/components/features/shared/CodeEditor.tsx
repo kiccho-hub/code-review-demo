@@ -6,13 +6,50 @@
  * - シンタックスハイライト
  * - 言語自動検出
  * - 文字数カウント（最大1,000 / 20,000文字）
+ * - オフライン動作対応（CDN不使用）
  */
 
-import Editor, { type Monaco } from '@monaco-editor/react';
 import { Box, styled, Typography } from '@mui/material';
+import dynamic from 'next/dynamic';
+import { useRef } from 'react';
+
+// Monaco Editorの型定義（SSRエラー回避のためtype-onlyインポート）
+// 動的インポートで読み込むため、型定義のみ使用
+import type { Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import { useEffect, useRef } from 'react';
-import { detectLanguage } from '@/lib/utils/detectLanguage';
+
+// Monaco EditorをSSRなしで動的インポート（ブラウザでのみ実行）
+// SSR時のモジュール解決エラーを回避し、クライアントサイドでのみMonaco Editorを読み込む
+const Editor = dynamic(
+  () => {
+    console.log('🔍 [Monaco] Starting dynamic import...');
+    return import('@monaco-editor/react').then((module) => {
+      console.log('🔍 [Monaco] Dynamic import completed successfully');
+      return module;
+    });
+  },
+  {
+    ssr: false,
+    loading: () => {
+      console.log('🔍 [Monaco] Loading component displayed');
+      return (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '400px',
+            backgroundColor: 'grey.100',
+          }}
+        >
+          <Typography variant="body2" color="text.secondary">
+            エディタを読み込んでいます...
+          </Typography>
+        </Box>
+      );
+    },
+  }
+);
 
 interface CodeEditorProps {
   value: string;
@@ -29,28 +66,17 @@ const CodeEditor = ({
   maxLength,
   language = 'javascript',
   height = '400px',
-  onLanguageChange,
 }: CodeEditorProps) => {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const isTruncatingRef = useRef(false); // 切り捨て処理中フラグ
-
-  // 言語自動判定（値が変更されたときに実行）
-  useEffect(() => {
-    const detectAndSetLanguage = async () => {
-      if (value && onLanguageChange) {
-        const detectedLang = await detectLanguage(value);
-        onLanguageChange(detectedLang);
-      }
-    };
-
-    detectAndSetLanguage();
-  }, [value, onLanguageChange]);
 
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,
     _monaco: Monaco
   ) => {
     editorRef.current = editor;
+
+    console.log('🔍 [Monaco] Editor mounted successfully');
 
     // 文字数制限のバリデーション
     editor.onDidChangeModelContent(() => {

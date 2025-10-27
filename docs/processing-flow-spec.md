@@ -59,14 +59,14 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### パターン一覧
 
-| # | ユーザー状態 | ネットワーク | 選択モデル | DB保存 | ローカル保存 |
-|---|------------|------------|----------|--------|------------|
-| 1 | ゲスト | オンライン | TinySwallow | ❌ | ✅ SessionStorage |
-| 2 | ゲスト | オフライン | TinySwallow | ❌ | ✅ SessionStorage |
-| 3 | ログイン | オンライン | TinySwallow | ✅ 非同期 | ✅ IndexedDB |
-| 4 | ログイン | オンライン | GPT-4o | ✅ 同期 | ✅ IndexedDB |
-| 5 | ログイン | オフライン | TinySwallow | ❌ | ✅ IndexedDB |
-| 6 | ログイン | オフライン | GPT-4o | ❌ 利用不可 | － |
+| # | ユーザー状態 | ネットワーク | 選択モデル | DB保存 | ローカル保存 | MVP版実装 |
+|---|------------|------------|----------|--------|------------|---------|
+| 1 | ゲスト | オンライン | TinySwallow | ❌ | ❌ | ✅ データ保存なし |
+| 2 | ゲスト | オフライン | TinySwallow | ❌ | ❌ | ✅ データ保存なし |
+| 3 | ログイン | オンライン | TinySwallow | ✅ 非同期 | ❌ | ✅ DB保存のみ |
+| 4 | ログイン | オンライン | GPT-4o | ✅ 同期 | ❌ | ✅ DB保存のみ |
+| 5 | ログイン | オフライン | TinySwallow | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
+| 6 | ログイン | オフライン | GPT-4o | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
 
 ---
 
@@ -249,153 +249,78 @@ sequenceDiagram
 
 ---
 
-## 💾 ローカルストレージ戦略
+## 💾 データ保存戦略
 
-### ストレージ選択
+### MVP版の方針
 
-| ユーザー状態 | ストレージ種別 | 理由 | 容量制限 |
+| ユーザー状態 | データ保存方法 | 理由 | MVP版実装 |
 |------------|------------|------|---------|
-| **ゲスト** | SessionStorage | ブラウザ閉じたら削除でOK | 5-10MB |
-| **ログイン** | IndexedDB | 永続化、大容量、構造化データ | 使用可能容量の50%まで |
+| **ゲスト** | データ保存なし | ページリロードで消えてOK | ✅ 実装済み |
+| **ログイン（オンライン）** | DB保存のみ | サーバー永続化、複数デバイス同期 | ✅ 実装予定 |
+| **ログイン（オフライン）** | 保存なし | オンライン復帰後に新規保存 | ⏸️ 将来実装（LocalStorage） |
 
-### データ構造
+### 将来の拡張（MVP外）
 
-#### SessionStorage（ゲスト用）
+**オフライン対応の強化**:
+- ログインユーザーがオフライン時にLocalStorageに一時保存
+- オンライン復帰時に自動的にDBへ同期
+- 同期待ちキューの実装
 
-```javascript
-// キー: 'guest_current_session'
-{
-  "session_id": "temp_[timestamp]",
-  "messages": [
-    {
-      "id": "msg_[uuid]",
-      "role": "user",
-      "content": "def hello():\n    print('Hello')",
-      "timestamp": "2025-01-11T10:00:00Z"
-    },
-    {
-      "id": "msg_[uuid]",
-      "role": "assistant",
-      "content": "## レビュー結果\n\n...",
-      "model": "TinySwallow-1.5B",
-      "timestamp": "2025-01-11T10:00:05Z",
-      "tokens_used": 150
-    }
-  ],
-  "created_at": "2025-01-11T10:00:00Z",
-  "language": "python"
-}
-```
+### MVP版実装（DB保存のみ）
 
-#### IndexedDB（ログインユーザー用）
+#### データベーススキーマ
 
-```javascript
-// Database: 'CodeReviewDB'
-// Object Store: 'sessions'
-{
-  "id": "session_[uuid]",
-  "user_id": "user_[uuid]",
-  "title": "Pythonコードレビュー",
-  "language": "python",
-  "messages": [
-    {
-      "id": "msg_[uuid]",
-      "role": "user",
-      "content": "...",
-      "timestamp": "..."
-    },
-    {
-      "id": "msg_[uuid]",
-      "role": "assistant",
-      "content": "...",
-      "model": "GPT-4o",
-      "timestamp": "...",
-      "tokens_used": 500
-    }
-  ],
-  "is_synced": true,  // DB同期済みフラグ
-  "sync_attempted_at": "2025-01-11T10:05:00Z",
-  "created_at": "2025-01-11T10:00:00Z",
-  "updated_at": "2025-01-11T10:00:05Z"
-}
+ログインユーザーのレビューセッションとメッセージはPostgreSQLに保存されます。
 
-// Object Store: 'pending_syncs'（同期待ちキュー）
-{
-  "id": "sync_[uuid]",
-  "session_id": "session_[uuid]",
-  "action": "create",  // create | update
-  "data": {...},
-  "retry_count": 0,
-  "created_at": "2025-01-11T10:00:05Z"
-}
-```
+**テーブル構成**:
+- `chat_sessions`: レビューセッション情報
+- `messages`: ユーザー入力とAI応答
 
-### 実装例（TypeScript）
+詳細は [database-spec.md](./database-spec.md) を参照してください。
+
+#### 実装例（TypeScript）
 
 ```typescript
-// lib/storage/local-storage-manager.ts
-class LocalStorageManager {
-  private db: IDBDatabase | null = null;
+// lib/api/client.ts
+class ReviewApiClient {
+  /**
+   * レビューセッション作成
+   * ログインユーザーがレビューを実行した際に自動生成
+   */
+  async createSession(
+    originalCode: string,
+    language: string
+  ): Promise<{ sessionId: string }> {
+    const response = await fetch('/api/v1/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAuthToken()}`
+      },
+      body: JSON.stringify({
+        original_code: originalCode,
+        language: language,
+        title: this.generateTitle(originalCode)
+      })
+    });
 
-  async initialize(): Promise<void> {
-    if (!this.isLoggedIn()) {
-      // ゲスト: SessionStorage使用
-      return;
+    if (!response.ok) {
+      throw new Error('セッション作成に失敗しました');
     }
 
-    // ログインユーザー: IndexedDB初期化
-    const request = indexedDB.open('CodeReviewDB', 1);
-
-    request.onupgradeneeded = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-
-      // セッションストア
-      if (!db.objectStoreNames.contains('sessions')) {
-        const sessionStore = db.createObjectStore('sessions', {
-          keyPath: 'id'
-        });
-        sessionStore.createIndex('user_id', 'user_id', { unique: false });
-        sessionStore.createIndex('created_at', 'created_at', { unique: false });
-        sessionStore.createIndex('is_synced', 'is_synced', { unique: false });
-      }
-
-      // 同期待ちキュー
-      if (!db.objectStoreNames.contains('pending_syncs')) {
-        const syncStore = db.createObjectStore('pending_syncs', {
-          keyPath: 'id'
-        });
-        syncStore.createIndex('session_id', 'session_id', { unique: false });
-        syncStore.createIndex('created_at', 'created_at', { unique: false });
-      }
-    };
-
-    this.db = await this.openDatabase(request);
+    return await response.json();
   }
 
-  async saveMessage(sessionId: string, message: Message): Promise<void> {
-    if (!this.isLoggedIn()) {
-      // ゲスト: SessionStorageに保存
-      this.saveToSessionStorage(sessionId, message);
-      return;
-    }
-
-    // ログインユーザー: IndexedDBに保存
-    await this.saveToIndexedDB(sessionId, message);
-
-    // オンラインなら非同期でバックエンド同期
-    if (navigator.onLine) {
-      this.syncToBackend(sessionId, message).catch(error => {
-        console.error('Sync failed:', error);
-        // 同期失敗をpending_syncsに記録
-        this.addToPendingSync(sessionId, message);
-      });
-    } else {
-      // オフライン: 同期待ちキューに追加
-      this.addToPendingSync(sessionId, message);
-    }
-  }
-
-  private async syncToBackend(sessionId: string, message: Message): Promise<void> {
+  /**
+   * メッセージ保存（ユーザー入力 + AI応答）
+   */
+  async saveMessage(
+    sessionId: string,
+    role: 'user' | 'assistant',
+    content: string,
+    modelName?: string,
+    tokensUsed?: number
+  ): Promise<void> {
     const response = await fetch('/api/v1/messages', {
       method: 'POST',
       headers: {
@@ -404,19 +329,53 @@ class LocalStorageManager {
       },
       body: JSON.stringify({
         session_id: sessionId,
-        message: message
+        role: role,
+        content: content,
+        model_name: modelName,
+        tokens_used: tokensUsed
       })
     });
 
     if (!response.ok) {
-      throw new Error('Sync failed');
+      throw new Error('メッセージ保存に失敗しました');
+    }
+  }
+
+  /**
+   * セッション履歴取得
+   */
+  async getSessionHistory(limit: number = 10): Promise<ChatSession[]> {
+    const response = await fetch(
+      `/api/v1/sessions?limit=${limit}`,
+      {
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('履歴取得に失敗しました');
     }
 
-    // 同期成功: is_syncedフラグ更新
-    await this.updateSyncStatus(sessionId, true);
+    return await response.json();
+  }
+
+  private generateTitle(code: string): string {
+    const firstLine = code.split('\n')[0].slice(0, 50);
+    return firstLine || 'コードレビュー';
   }
 }
 ```
+
+#### ゲストユーザーの扱い
+
+**MVP版**: ゲストユーザーはデータ保存なし
+- ページリロードで入力内容とレビュー結果がリセット
+- 履歴機能は利用不可
+- プライバシー重視の設計（ブラウザに痕跡を残さない）
+
+**将来の拡張**: LocalStorageによる一時保存（⏸️ MVP外）
 
 ---
 
@@ -431,7 +390,6 @@ class LocalStorageManager {
 | **APIキー無効** | OpenAI API | キー再設定促す | "APIキーが無効です。設定画面から更新してください。" |
 | **レート制限** | OpenAI API | 待機を促す | "レート制限に達しました。しばらくお待ちください。" |
 | **DB保存失敗** | バックエンド | リトライ（自動） | 表示なし（バックグラウンド） |
-| **ローカル容量不足** | IndexedDB | 古いデータ削除提案 | "ローカルストレージ容量不足。古い履歴を削除しますか？" |
 
 ### リトライ戦略
 

@@ -17,8 +17,15 @@ const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // エラーログ
-    console.error('API Error:', error.response?.status, error.response?.data);
+    // バックエンドが起動していない場合は情報ログ（オフライン対応）
+    if (error.code === 'ECONNREFUSED') {
+      console.info(
+        'API Info: Backend server is not available. Operating in offline mode.'
+      );
+    } else {
+      // その他のエラーはエラーログとして記録
+      console.error('API Error:', error.response?.status, error.response?.data);
+    }
     return Promise.reject(error);
   }
 );

@@ -5,18 +5,18 @@
  * CodeReviewClientから生成ロジックを分離し、再利用可能にする
  */
 
-import type { Message } from '@/components/features/new';
-import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import type { Message } from "@/components/features/new";
+import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from "@/lib/constants";
 import {
   getReviewPrompt,
   type CustomPerspective,
   type ReviewPerspective,
-} from '@/lib/prompts/reviewPrompts';
-import { getTinySwallowService } from '@/lib/services/tinyswallow';
-import { useCallback, useState } from 'react';
+} from "@/lib/prompts/reviewPrompts";
+import { getTinySwallowService } from "@/lib/services/tinyswallow";
+import { useCallback, useState } from "react";
 
 // 生成モード（レビューモード or チャットモード）
-type GenerationMode = 'review' | 'chat';
+type GenerationMode = "review" | "chat";
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
@@ -49,7 +49,7 @@ export const useChatGeneration = ({
       userInput: string,
       language: string,
       mode: GenerationMode,
-      perspective?: ReviewPerspective | CustomPerspective
+      perspective?: ReviewPerspective | CustomPerspective,
     ): Promise<string> => {
       setIsGenerating(true);
 
@@ -63,34 +63,24 @@ export const useChatGeneration = ({
             isAuthenticated,
             mode,
             perspective,
-            onStreamChunk
+            onStreamChunk,
           );
           setIsGenerating(false);
 
           return res;
         } else if (selectedModel === MODEL_NAMES.GPT4O) {
           // GPT-4o生成（将来実装）
-          throw new Error('GPT-4o is not implemented yet');
+          throw new Error("GPT-4o is not implemented yet");
         }
 
-        throw new Error('Unknown model');
+        throw new Error("Unknown model");
       } catch (error: any) {
         setIsGenerating(false);
-
-        console.error('❌ generateMessage エラーが発生:', error);
-        console.error('エラー詳細:', {
-          message: error.message,
-          stack: error.stack,
-          name: error.name,
-          selectedModel,
-          mode,
-        });
-
         onError?.(error);
         throw error;
       }
     },
-    [selectedModel, isAuthenticated, onError, onStreamChunk]
+    [selectedModel, isAuthenticated, onError, onStreamChunk],
   );
 
   /**
@@ -133,16 +123,16 @@ async function generateWithTinySwallow(
   isAuthenticated: boolean,
   mode: GenerationMode,
   perspective: ReviewPerspective | CustomPerspective | undefined,
-  onStreamChunk?: (chunk: string) => void
+  onStreamChunk?: (chunk: string) => void,
 ): Promise<string> {
   const service = getTinySwallowService();
 
   // モード別入力を取得
-  let input = '';
-  if (mode === 'review') {
+  let input = "";
+  if (mode === "review") {
     // レビューモード: reviewPrompts.tsから観点別プロンプトを取得
     if (!perspective) {
-      throw new Error('Review mode requires perspective parameter');
+      throw new Error("Review mode requires perspective parameter");
     }
     input = getReviewPrompt(perspective);
   } else {
@@ -155,43 +145,31 @@ async function generateWithTinySwallow(
     mode,
     input,
     originalCode,
-    language
+    language,
   );
 
-  // Prefilling用の接頭辞
-  const prefillingPrefix = '### CONTENT_START ###\n';
-
-  // AIリクエスト用のメッセージを準備（Prefilling対応）
+  // AIリクエスト用のメッセージを準備
+  // WebLLMは最後のメッセージがuserまたはtoolロールである必要があるため、
+  // assistantロールのprefillingメッセージは含めない
   const messagesForAI = [
     {
-      role: 'user' as const,
+      role: "user" as const,
       content: structuredPrompt,
     },
-    {
-      role: 'assistant' as const,
-      content: prefillingPrefix, // ← Prefilling: AIに代わって最初を記述
-    },
   ];
-
-  console.log(
-    '###　messagesForAI　###',
-    JSON.stringify(messagesForAI, null, 2)
-  );
 
   // プロンプト総量チェック
   const promptCheck = checkPromptLimit(messagesForAI, isAuthenticated);
 
   if (!promptCheck.valid) {
     throw new Error(
-      `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`
+      `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`,
     );
   }
 
   // ストリーミング生成
-  console.log('🚀 Starting WebLLM streaming generation...');
-  let fullResponse: string;
   try {
-    fullResponse = await service.generateReviewStreaming(
+    const fullResponse = await service.generateReviewStreaming(
       messagesForAI,
       (chunk) => {
         if (onStreamChunk) {
@@ -201,138 +179,113 @@ async function generateWithTinySwallow(
       {
         temperature: 0.7,
         top_p: 0.95,
-      }
+      },
     );
-    console.log('✅ WebLLM streaming generation completed');
-  } catch (error: any) {
-    console.error('❌ WebLLM streaming generation failed:', error);
-    console.error('エラー詳細:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name,
-    });
-    throw error;
-  }
 
-  // デバッグ: 最初の100文字を確認
-  console.log(
-    '🔍 fullResponse (first 100 chars):',
-    fullResponse.substring(0, 100)
-  );
-  console.log(
-    '🔍 Starts with prefix?',
-    fullResponse.startsWith(prefillingPrefix)
-  );
-
-  // 重複チェック付き返却
-  if (fullResponse.startsWith(prefillingPrefix)) {
-    console.log('✅ Prefilling already included in response');
     return fullResponse;
-  } else {
-    console.log('⚠️ Prefilling NOT included, adding manually');
-    return prefillingPrefix + fullResponse;
+  } catch (error: any) {
+    throw error;
   }
 }
 
 /**
- * テキストマーカー構造による統合プロンプトを構築
+ * シンプルで明確なプロンプトを構築
  *
  * TinySwallow-1.5B向けの最適化:
- * - XMLタグではなくテキストマーカーを使用（小規模モデルで成功率100%）
- * - Few-Shot Learning（正しい出力例を提示）
- * - Prefilling対応（最初の数文字を事前記述）
+ * - 装飾的な区切り線を削除（ノイズ削減）
+ * - コード例を削除（例による間接的な指定を避ける）
+ * - 出力形式を明示的に指定
  *
  * @param mode - 生成モード（'review' | 'chat'）
  * @param input - レビュー指示 or ユーザーの質問
  * @param originalCode - Original Code
  * @param language - プログラミング言語
- * @returns テキストマーカー構造化プロンプト
+ * @returns シンプルな構造化プロンプト
  */
 function buildStructuredPrompt(
   mode: GenerationMode,
   input: string,
   originalCode: string,
-  language: string
+  language: string,
 ): string {
   const taskDescription =
-    mode === 'review'
-      ? '以下のレビュー指示に従って、Original Codeを分析してください。'
-      : '以下のユーザーの質問に回答してください。';
+    mode === "review"
+      ? "あなたは優秀なコードレビュアーです。以下のOriginal Codeを分析してレビューしてください。"
+      : "あなたは優秀なコードレビュアーです。以下の質問に回答してください。";
 
-  const exampleContent =
-    mode === 'review'
-      ? `# レビュー結果
+  // レビューモード時の出力形式
+  const outputFormat =
+    mode === "review"
+      ? `
 
-## 📋 分析概要
-変数名が不明瞭で可読性が低い。
-
-## ❌ 問題点
-- 変数名が1文字で意味不明
-
-## ✅ 改善提案
-- 変数名を説明的にする
-
-## 🌟 良い点
-- ロジックは正しい`
-      : `ご質問ありがとうございます。
-
-このコードの主な機能は、配列の要素を合計することです。`;
-
-  const exampleCode =
-    mode === 'review'
-      ? `const calculateTotal = (items) => {
-  return items.reduce((sum, item) => sum + item.price, 0);
-};`
-      : `const example = () => {
-  console.log("Hello World");
-};`;
-
-  return `あなたは優秀なコードレビュアーです。
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【指示】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${taskDescription}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【タスク】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${input}
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【Original Code】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-\`\`\`${language}
-${originalCode}
-\`\`\`
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【出力フォーマットの例】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-以下は正しい出力例です。この形式を厳密に守ってください。
+【出力形式】
+以下の形式で出力してください:
 
 ### CONTENT_START ###
-${exampleContent}
+## 📋 分析概要
+（コード全体の簡潔な評価を1-2文で記載）
+
+## ❌ 問題点
+- （問題点を箇条書きで列挙）
+
+## ✅ 改善提案
+- （具体的な改善方法を箇条書きで提案）
+
+## 🌟 良い点
+- （コードの優れている点を箇条書きで記載）
 ### CONTENT_END ###
 
 ### CODE_START ###
-${exampleCode}
+（Original Codeの改善後のコード全文をここに記載。必ずコードを省略しないこと。）
 ### CODE_END ###
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 【重要なルール】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. 必ず「### CONTENT_START ###」で開始すること
-2. CONTENT_END の後に必ず「### CODE_START ###」を記述すること
-3. CODE セクションには Original Code を改善した完全なコード全文を記述すること
-4. CODE セクションにコードブロック記号（\`\`\`）は絶対に使用しないこと
-5. CODE セクションに説明文やコメントは含めないこと
-6. 必ず「### CODE_END ###」で終了すること
+1. 必ず「### CONTENT_START ###」で開始する
+2. レビュー本文の後に「### CONTENT_END ###」を記述する
+3. 必ず「### CODE_START ###」を記述する
+4. CODEセクションにはコードのみを記載（説明文は含めない）
+5. CODEセクションにコードブロック記号（\`\`\`）は絶対に使用しないこと
+   - 悪い例: \`\`\`javascript コード \`\`\`
+   - 良い例: コードのみを直接記載
+6. 必ず「### CODE_END ###」で終了する
+`
+      : `
+【出力形式】
+以下の形式で出力してください:
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【あなたのタスク】
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-上記の例と同じフォーマットで、Original Code をレビューしてください。`;
+### CONTENT_START ###
+
+（ユーザーの質問に即した回答）
+
+### CONTENT_END ###
+
+### CODE_START ###
+
+（改善後のコードを出力する場合のみ記述）      （Original Codeの改善後のコード全文をここに記載。必ずコードを省略しないこと。）
+
+### CODE_END ###
+
+【重要なルール】
+1. 必ず「### CONTENT_START ###」で開始する
+2. レビュー本文の後に「### CONTENT_END ###」を記述する
+3. 改善後のコードを出力する際は、必ず「### CODE_START ###」を記述する
+4. CODEセクションにはコードのみを記載（説明文は含めない）
+5. CODEセクションにコードブロック記号（\`\`\`）は絶対に使用しないこと
+    - 悪い例: \`\`\`javascript コード \`\`\`
+    - 良い例: コードのみを直接記載
+6. 改善後のコードを出力する際は、必ず「### CODE_END ###」で終了する
+`;
+
+  return `${taskDescription}
+
+【レビュー指示】
+${input}
+
+【Original Code】
+\`\`\`${language}
+${originalCode}
+\`\`\`
+${outputFormat}`;
 }
 
 /**
@@ -344,11 +297,11 @@ ${exampleCode}
  */
 function checkPromptLimit(
   messages: Array<{ role: string; content: string }>,
-  isAuthenticated: boolean
+  isAuthenticated: boolean,
 ): { valid: boolean; totalLength: number; limit: number } {
   const totalLength = messages.reduce(
     (sum, msg) => sum + msg.content.length,
-    0
+    0,
   );
   const limit = isAuthenticated
     ? CHARACTER_LIMITS.PROMPT_TOTAL.AUTHENTICATED

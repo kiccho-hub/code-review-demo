@@ -313,6 +313,150 @@ export default async function NewPage() {
 }
 ```
 
+### ストリーミングレスポンスパース（StreamParser）
+
+**アーキテクチャ**: AIのストリーミングレスポンスを段階的にパースし、レビュー本文とコードを分離する。
+
+**主要機能**:
+- **リアルタイム表示**: `CONTENT_START` から `CODE_START` までをストリーミング中に表示
+- **完了後パース**: `CODE_END` 検出後、位置ベースで完全パース
+- **柔軟なマーカー検出**: `#{1,4}\s*MARKER\s*#{1,4}` パターンで多様な出力形式に対応
+- **コードブロック自動除去**: ` ```javascript ... ``` ` から純粋なコードのみ抽出
+
+**実装パターン（`lib/services/streamParser.ts`）**:
+
+```typescript
+/**
+ * 柔軟なマーカー検出（#の数、スペースの有無に対応）
+ * 例: ###CONTENT_START###, ## CONTENT_START ##, #### CONTENT_START ####
+ */
+private findMarkerPosition(text: string, marker: string): number {
+  const pattern = new RegExp(`#{1,4}\\s*${marker}\\s*#{1,4}`);
+  const match = text.match(pattern);
+  return match && match.index !== undefined ? match.index : -1;
+}
+
+/**
+ * 位置ベースでコンテンツを抽出（正規表現のキャプチャグループより確実）
+ */
+public parseComplete(response: string): {
+  content: string;
+  code?: string;
+  isComplete: boolean;
+} {
+  const contentStartPos = this.findMarkerPosition(response, 'CONTENT_START');
+  const contentEndPos = this.findMarkerPosition(response, 'CONTENT_END');
+
+  if (contentStartPos !== -1 && contentEndPos !== -1) {
+    const markerLength = this.getMarkerLength(
+      response.substring(contentStartPos),
+      'CONTENT_START'
+    );
+    const actualStart = contentStartPos + markerLength;
+    content = response.substring(actualStart, contentEndPos).trim();
+  }
+
+  // CODE部分も同様に抽出し、コードブロック記号を除去
+  if (codeStartPos !== -1 && codeEndPos !== -1) {
+    // ... 位置ベース抽出 ...
+    code = this.removeCodeBlockMarkers(code);
+  }
+
+  return { content, code, isComplete: true };
+}
+
+/**
+ * コードブロック記号（```）の自動除去
+ */
+private removeCodeBlockMarkers(code: string): string {
+  let cleaned = code.replace(/^```[a-z]*\n/i, '');  // 先頭の```言語名を除去
+  cleaned = cleaned.replace(/\n```\s*$/, '');       // 末尾の```を除去
+  return cleaned.trim();
+}
+```
+
+**プロンプトエンジニアリング戦略**:
+
+**レビューモード**: 構造化出力（固定フォーマット必須）
+```typescript
+【出力形式】
+以下の形式で出力してください:
+
+### CONTENT_START ###
+## 📋 分析概要
+（コード全体の簡潔な評価）
+
+## ❌ 問題点
+- （箇条書き）
+
+## ✅ 改善提案
+- （箇条書き）
+
+## 🌟 良い点
+- （箇条書き）
+### CONTENT_END ###
+
+### CODE_START ###
+（改善後のコード全文）
+### CODE_END ###
+```
+
+**チャットモード**: ガイドライン方式（ユーザー指示を最優先）
+```typescript
+【出力形式のガイドライン】
+以下の形式を使用することで、回答が適切に表示されます:
+
+### CONTENT_START ###
+（ユーザーの質問に即した回答。質問の指示（行数、形式など）に必ず従ってください。）
+### CONTENT_END ###
+
+（改善後のコードを提示する場合のみ、以下を追加）
+### CODE_START ###
+（Original Codeの改善後のコード全文）
+### CODE_END ###
+
+【重要なルール】
+1. ユーザーの質問の指示（「5行で」「3つのポイントで」など）を最優先で守ること
+2. 改善後のコードがない場合は、CODE部分を省略してCONTENT部分のみ出力すること
+```
+
+**WebLLM API制約**:
+```typescript
+// ❌ 間違い: assistantロールのprefillingメッセージを含む
+const messagesForAI = [
+  { role: 'user', content: prompt },
+  { role: 'assistant', content: '### CONTENT_START ###' }, // エラー発生
+];
+
+// ✅ 正しい: 最後のメッセージは必ずuser/toolロール
+const messagesForAI = [
+  { role: 'user' as const, content: prompt },
+];
+// WebLLMは最後のメッセージがuserまたはtoolロールである必要がある
+```
+
+**トラブルシューティング**:
+
+| 問題 | 原因 | 解決策 |
+|-----|------|--------|
+| `MessageOrderError: Last message should be from 'user' or 'tool'` | assistantロールのprefillingメッセージが最後 | prefillingメッセージを削除 |
+| CODEセクションがパースされない | マーカー検出パターンの不一致 | 柔軟な正規表現 `#{1,4}\s*MARKER\s*#{1,4}` を使用 |
+| コードに ` ``` ` が含まれる | コードブロック記号の除去漏れ | `removeCodeBlockMarkers()` を適用 |
+| チャットモードで指示を無視 | 固定フォーマット要求が強すぎる | 「ガイドライン」方式に変更し、ユーザー指示を最優先 |
+
+**デバッグ方法**:
+```typescript
+// streamParser.ts にはデバッグログが実装済み
+console.log('🔍 [StreamParser] parseComplete called');
+console.log('📍 CONTENT_START position:', contentStartPos);
+console.log('✂️ Content extracted length:', content.length);
+
+// 本番環境では条件付きログに変更可能
+if (process.env.NODE_ENV === 'development') {
+  console.log('Debug info...');
+}
+```
+
 ## 入力制限
 
 **コード入力文字数制限**:

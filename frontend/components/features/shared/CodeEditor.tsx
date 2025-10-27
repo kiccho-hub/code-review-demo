@@ -77,64 +77,12 @@ const CodeEditor = ({
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const isTruncatingRef = useRef(false); // 切り捨て処理中フラグ
 
-  // Monaco EditorのWorker設定（beforeMountで実行、オフライン対応）
+  // Monaco Editorのマウント前処理
+  // Worker設定はapp/layout.tsxで`@/lib/monaco-workers`をインポートすることで
+  // アプリケーション起動時にグローバルに設定済み
   const handleEditorWillMount = (_monaco: Monaco) => {
-    console.log('🔧 [Monaco] Configuring worker environment...');
-
-    // Monaco EditorのWorkerをローカルバンドルから読み込む設定
-    if (typeof window !== 'undefined') {
-      // @ts-ignore - Monaco Editorの内部API
-      window.MonacoEnvironment = {
-        getWorker(_: unknown, label: string) {
-          // TypeScript/JavaScript用のWorker
-          if (label === 'typescript' || label === 'javascript') {
-            return new Worker(
-              new URL(
-                'monaco-editor/esm/vs/language/typescript/ts.worker',
-                import.meta.url
-              )
-            );
-          }
-          // JSON用のWorker
-          if (label === 'json') {
-            return new Worker(
-              new URL(
-                'monaco-editor/esm/vs/language/json/json.worker',
-                import.meta.url
-              )
-            );
-          }
-          // CSS用のWorker
-          if (label === 'css' || label === 'scss' || label === 'less') {
-            return new Worker(
-              new URL(
-                'monaco-editor/esm/vs/language/css/css.worker',
-                import.meta.url
-              )
-            );
-          }
-          // HTML用のWorker
-          if (label === 'html' || label === 'handlebars' || label === 'razor') {
-            return new Worker(
-              new URL(
-                'monaco-editor/esm/vs/language/html/html.worker',
-                import.meta.url
-              )
-            );
-          }
-          // デフォルトのEditor Worker
-          return new Worker(
-            new URL(
-              'monaco-editor/esm/vs/editor/editor.worker',
-              import.meta.url
-            )
-          );
-        },
-      };
-    }
-
     console.log(
-      '✅ [Monaco] Worker environment configured (local bundle, offline-ready)'
+      '🔧 [Monaco] Editor will mount (Worker configured globally via monaco-workers.ts)'
     );
   };
 

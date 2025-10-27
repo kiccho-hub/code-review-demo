@@ -63,17 +63,14 @@ export class TinySwallowService {
    */
   async isModelDownloaded(): Promise<boolean> {
     try {
-      console.log('🔍 Checking if model is in cache...');
       // WebLLMのhasModelInCache APIを使用してIndexedDBをチェック
       // カスタムappConfigを渡すことで、プリビルドモデルリストにないモデルもチェック可能
       const hasModel = await webllm.hasModelInCache(
         'TinySwallow-1.5B',
         this.appConfig
       );
-      console.log(`📦 Model in cache: ${hasModel}`);
       return hasModel;
     } catch (error) {
-      console.error('❌ Error checking model download status:', error);
       return false;
     }
   }
@@ -103,13 +100,10 @@ export class TinySwallowService {
   ): Promise<void> {
     // 既に初期化済みの場合はスキップ（冪等性保証）
     if (this.engine !== null) {
-      console.log('✅ Engine already initialized, skipping initialization...');
       return;
     }
 
     try {
-      console.log('🔄 Initializing TinySwallow engine...');
-
       // WebLLMエンジンを初期化（IndexedDBから既存モデルを読み込む）
       this.engine = await webllm.CreateMLCEngine('TinySwallow-1.5B', {
         appConfig: this.appConfig,
@@ -127,9 +121,7 @@ export class TinySwallowService {
 
       this.downloadStatus = 'completed';
       this.downloadProgress = 1.0;
-      console.log('✅ TinySwallow engine initialized successfully');
     } catch (error) {
-      console.error('❌ Failed to initialize engine:', error);
       this.downloadStatus = 'error';
       this.engine = null;
       throw error;
@@ -224,9 +216,6 @@ export class TinySwallowService {
     try {
       let fullResponse = '';
 
-      console.log('🔧 WebLLM chat.completions.create 呼び出し開始');
-      console.log('📨 Messages:', JSON.stringify(messages, null, 2));
-
       const completion = await this.engine.chat.completions.create({
         stream: true,
         messages: messages.map((msg) => ({
@@ -238,12 +227,8 @@ export class TinySwallowService {
         logit_bias: { '14444': -100 },
       });
 
-      console.log('✅ WebLLM chat.completions.create 成功、ストリーミング開始');
-
       for await (const chunk of completion) {
         if (this.generationAbortController === null) {
-          console.log('Generation intercepted');
-
           return fullResponse; // 停止時も途中までのレスポンスを返す
         }
 
@@ -254,19 +239,11 @@ export class TinySwallowService {
         }
       }
 
-      console.log('Generation completed');
       return fullResponse;
     } catch (error: any) {
       if (error.name === 'AbortError') {
-        console.log('Generation aborted');
         return ''; // エラー時は空文字を返す
       }
-      console.error('❌ WebLLM generateReviewStreaming エラー:', error);
-      console.error('エラー詳細:', {
-        message: error.message,
-        stack: error.stack,
-        name: error.name,
-      });
       throw error;
     } finally {
       this.generationAbortController = null;
@@ -292,10 +269,8 @@ export class TinySwallowService {
    */
   stopGeneration(): void {
     if (this.generationAbortController) {
-      console.log('🛑 Stopping generation...');
       this.generationAbortController.abort();
       this.generationAbortController = null;
-      console.log('✅ Generation stopped');
     }
   }
 

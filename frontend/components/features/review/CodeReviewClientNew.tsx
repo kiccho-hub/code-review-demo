@@ -106,10 +106,6 @@ const CodeReviewClientNew = ({
   const [improvedCode, setImprovedCode] = useState('');
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [streamingContent, setStreamingContent] = useState('');
-  const [parsedResult, setParsedResult] = useState<{
-    content: string;
-    code?: string;
-  } | null>(null); // ストリーミング完了時のパース結果
 
   // TinySwallow関連の状態
   const [isModelDownloaded, setIsModelDownloaded] = useState(false); // モデルダウンロード済みフラグ
@@ -143,12 +139,7 @@ const CodeReviewClientNew = ({
       // ストリーミングパース: ==CODE==までをリアルタイム表示
       const result = streamParser.parseChunk(chunk);
 
-      // 完了検出: パース結果を保存
       if (result.isComplete) {
-        setParsedResult({
-          content: result.content || '',
-          code: result.code,
-        });
         // ストリーミング表示をクリア（完了後はmessagesから表示）
         setStreamingContent('');
         return;
@@ -413,17 +404,9 @@ const CodeReviewClientNew = ({
       let content: string;
       let code: string | undefined;
 
-      if (parsedResult) {
-        // ==END==が検出された場合（正常終了）
-        content = parsedResult.content;
-        code = parsedResult.code;
-      } else {
-        // ==END==がない場合（ストリーミング途中終了）
-        // fullResponseから一度だけパース
-        const result = streamParser.parseComplete(fullResponse);
-        content = result.content;
-        code = result.code;
-      }
+      const result = streamParser.parseComplete(fullResponse);
+      content = result.content;
+      code = result.code;
 
       // アシスタントメッセージを追加（全フィールド）
       const assistantMessage: Message = {
@@ -448,18 +431,10 @@ const CodeReviewClientNew = ({
         setImprovedCode(code);
       }
 
-      // パース結果とストリーミングコンテンツをクリア
-      setParsedResult(null);
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
-    } catch (error: any) {
-      console.error('❌ handleReview エラーが発生:', error);
-      console.error('エラー詳細:', {
-        message: error.message,
-        stack: error.stack,
-        name: error.name,
-      });
+    } catch (error) {
       showToast('レビュー中にエラーが発生しました', 'error');
     }
   };
@@ -534,17 +509,9 @@ const CodeReviewClientNew = ({
       let responseContent: string;
       let responseCode: string | undefined;
 
-      if (parsedResult) {
-        // ==END==が検出された場合（正常終了）
-        responseContent = parsedResult.content;
-        responseCode = parsedResult.code;
-      } else {
-        // ==END==がない場合（ストリーミング途中終了）
-        // fullResponseから一度だけパース
-        const result = streamParser.parseComplete(fullResponse);
-        responseContent = result.content;
-        responseCode = result.code;
-      }
+      const result = streamParser.parseComplete(fullResponse);
+      responseContent = result.content;
+      responseCode = result.code;
 
       // メッセージ追加（全フィールド）
       const newMessage: Message = {
@@ -569,18 +536,10 @@ const CodeReviewClientNew = ({
         setImprovedCode(responseCode);
       }
 
-      // パース結果とストリーミングコンテンツをクリア
-      setParsedResult(null);
       setStreamingContent('');
 
       showToast('レビューが完了しました', 'success');
-    } catch (error: any) {
-      console.error('❌ handleSendMessage エラーが発生:', error);
-      console.error('エラー詳細:', {
-        message: error.message,
-        stack: error.stack,
-        name: error.name,
-      });
+    } catch (error) {
       showToast('レビュー中にエラーが発生しました', 'error');
     }
   };

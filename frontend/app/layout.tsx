@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@/lib/monaco-workers'; // Monaco Editor Worker設定（全ページより前に読み込む）
 import { Providers } from './providers';
 import { MonacoErrorHandler } from '@/components/shared/MonacoErrorHandler';
 import './globals.css';

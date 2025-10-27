@@ -1,13 +1,17 @@
 /**
- * ストリーミングレスポンスパーサー（テキストマーカー対応版）
+ * ストリーミングレスポンスパーサー（柔軟なマーカー検出対応版）
  *
- * マーカー形式:
+ * マーカー形式（柔軟に対応）:
  * - ### CONTENT_START ### ... ### CONTENT_END ###
- * - ### CODE_START ### ... ### CODE_END ###
+ * - ## CONTENT_START ## ... ## CONTENT_END ## （#の数が異なる）
+ * - ###CONTENT_START### ... ###CONTENT_END### （スペースなし）
+ *
+ * コードブロック記号の自動除去:
+ * - ```javascript ... ``` → ... （コードのみ抽出）
  *
  * ストリーミング動作:
- * - ストリーミング中: ### CONTENT_START ### から ### CODE_START ### までをリアルタイム表示
- * - 完了後: buffer全体から一度だけパース
+ * - ストリーミング中: CONTENT_START から CODE_START までをリアルタイム表示
+ * - 完了後: buffer全体から位置ベースでパース
  */
 
 export class StreamParser {
@@ -15,12 +19,67 @@ export class StreamParser {
   private inCodeSection = false;
 
   /**
-   * マーカーの検出（テキストマーカー形式、スペース許容）
+   * マーカーの検出（柔軟な検出）
+   * #の数（1-4個）、スペースの有無に関係なく検出
    */
   private hasMarker(text: string, marker: string): boolean {
-    // スペースを許容する正規表現でマーカーを検出
-    const pattern = new RegExp(`###\\s*${marker}\\s*###`);
+    // #の数を1-4個、スペースも柔軟に対応
+    const pattern = new RegExp(`#{1,4}\\s*${marker}\\s*#{1,4}`);
     return pattern.test(text);
+  }
+
+  /**
+   * マーカーの位置を検索（柔軟な検出）
+   * @param text - 検索対象のテキスト
+   * @param marker - マーカー名（例: 'CONTENT_START'）
+   * @returns マーカーの開始位置（見つからない場合は-1）
+   */
+  private findMarkerPosition(text: string, marker: string): number {
+    // #の数を1-4個、スペースも柔軟に対応
+    const pattern = new RegExp(`#{1,4}\\s*${marker}\\s*#{1,4}`);
+    const match = text.match(pattern);
+
+    if (match && match.index !== undefined) {
+      return match.index;
+    }
+
+    return -1; // 見つからない場合
+  }
+
+  /**
+   * マーカーの長さを取得
+   * @param text - 検索対象のテキスト
+   * @param marker - マーカー名
+   * @returns マーカーの長さ（見つからない場合は0）
+   */
+  private getMarkerLength(text: string, marker: string): number {
+    const pattern = new RegExp(`#{1,4}\\s*${marker}\\s*#{1,4}`);
+    const match = text.match(pattern);
+    return match ? match[0].length : 0;
+  }
+
+  /**
+   * コードブロック記号（```）を除去
+   *
+   * 対応パターン:
+   * - ```javascript\nコード\n```
+   * - ```\nコード\n```
+   * - ```typescript\nコード\n```
+   *
+   * @param code - 改善コード（コードブロック記号を含む可能性あり）
+   * @returns コードブロック記号を除去したコード
+   */
+  private removeCodeBlockMarkers(code: string): string {
+    // 先頭の```言語名\nを除去
+    let cleaned = code.replace(/^```[a-z]*\n/i, '');
+
+    // 末尾の\n```を除去
+    cleaned = cleaned.replace(/\n```\s*$/, '');
+
+    // 念のため先頭と末尾の```のみも除去
+    cleaned = cleaned.replace(/^```/, '').replace(/```$/, '');
+
+    return cleaned.trim();
   }
 
   /**
@@ -65,11 +124,11 @@ export class StreamParser {
   }
 
   /**
-   * 完全なレスポンスを解析（完了後の一括パース）
+   * 完全なレスポンスを解析（完了後の位置ベースパース）
    *
-   * テキストマーカー形式に対応（スペース許容）:
-   * - ###\s*CONTENT_START\s*### ... ###\s*CONTENT_END\s*###
-   * - ###\s*CODE_START\s*### ... ###\s*CODE_END\s*###
+   * 柔軟なマーカー検出に対応:
+   * - #{1,4}\s*CONTENT_START\s*#{1,4} ... #{1,4}\s*CONTENT_END\s*#{1,4}
+   * - #{1,4}\s*CODE_START\s*#{1,4} ... #{1,4}\s*CODE_END\s*#{1,4}
    */
   public parseComplete(response: string): {
     content: string;
@@ -94,32 +153,61 @@ export class StreamParser {
     console.log('✅ Contains CODE_START:', response.includes('CODE_START'));
     console.log('✅ Contains CODE_END:', response.includes('CODE_END'));
 
-    // スペースを許容する正規表現でCONTENT部分を抽出
-    const contentMatch = response.match(
-      /###\s*CONTENT_START\s*###([\s\S]*?)###\s*CONTENT_END\s*###/
-    );
+    // マーカー位置を検索
+    const contentStartPos = this.findMarkerPosition(response, 'CONTENT_START');
+    const contentEndPos = this.findMarkerPosition(response, 'CONTENT_END');
+    const codeStartPos = this.findMarkerPosition(response, 'CODE_START');
+    const codeEndPos = this.findMarkerPosition(response, 'CODE_END');
 
-    // スペースを許容する正規表現でCODE部分を抽出
-    const codeMatch = response.match(
-      /###\s*CODE_START\s*###([\s\S]*?)###\s*CODE_END\s*###/
-    );
+    // 位置のログ出力
+    console.log('📍 CONTENT_START position:', contentStartPos);
+    console.log('📍 CONTENT_END position:', contentEndPos);
+    console.log('📍 CODE_START position:', codeStartPos);
+    console.log('📍 CODE_END position:', codeEndPos);
 
-    // マッチ結果をログ出力
-    console.log('🎯 Content match found:', !!contentMatch);
-    if (contentMatch) {
-      console.log('🎯 Content length:', contentMatch[1].length);
-      console.log('🎯 Content preview:', contentMatch[1].substring(0, 100));
+    let content = response.trim();
+    let code: string | undefined;
+
+    // CONTENT部分を抽出（位置ベース）
+    if (contentStartPos !== -1 && contentEndPos !== -1) {
+      // CONTENT_STARTマーカーの長さを取得
+      const contentStartMarkerLength = this.getMarkerLength(
+        response.substring(contentStartPos),
+        'CONTENT_START'
+      );
+      const contentActualStart = contentStartPos + contentStartMarkerLength;
+
+      content = response.substring(contentActualStart, contentEndPos).trim();
     }
 
-    console.log('🎯 Code match found:', !!codeMatch);
-    if (codeMatch) {
-      console.log('🎯 Code length:', codeMatch[1].length);
-      console.log('🎯 Code preview:', codeMatch[1].substring(0, 100));
+    // CODE部分を抽出（位置ベース）
+    if (codeStartPos !== -1 && codeEndPos !== -1) {
+      // CODE_STARTマーカーの長さを取得
+      const codeStartMarkerLength = this.getMarkerLength(
+        response.substring(codeStartPos),
+        'CODE_START'
+      );
+      const codeActualStart = codeStartPos + codeStartMarkerLength;
+
+      code = response.substring(codeActualStart, codeEndPos).trim();
+
+      // コードブロック記号の検出（除去前）
+      const hasCodeBlockBefore = code.includes('```');
+      console.log('🚫 Code contains ``` before removal:', hasCodeBlockBefore);
+
+      // コードブロック記号を除去
+      code = this.removeCodeBlockMarkers(code);
+
+      console.log('✅ Code after removal preview:', code.substring(0, 100));
     }
+
+    // 抽出結果のログ
+    console.log('✂️ Content extracted length:', content.length);
+    console.log('✂️ Code extracted length:', code?.length || 0);
 
     const result = {
-      content: contentMatch ? contentMatch[1].trim() : response.trim(),
-      code: codeMatch ? codeMatch[1].trim() : undefined,
+      content,
+      code,
       isComplete: true,
     };
 

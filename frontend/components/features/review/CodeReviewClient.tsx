@@ -22,11 +22,9 @@ import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
-import {
-  getTinySwallowService,
-  SYSTEM_PROMPT_REVIEW,
-} from '@/lib/services/tinyswallow';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
 import { detectLanguage } from '@/lib/utils/detectLanguage';
+import { parseReviewResponse } from '@/lib/utils/parseReviewResponse';
 
 interface CodeReviewClientProps {
   session: Session | null;
@@ -118,23 +116,15 @@ const CodeReviewClient = ({
   const { isMobile, canShowChat, isVerticalLayout } = useDeviceType();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
-  // システムプロンプトを含むメッセージ配列で初期化
+  // メッセージ配列で初期化（システムプロンプトは不要、XML構造に統合済み）
   const [messages, setMessages] = useState<Message[]>(() => {
     // 履歴表示時（initialMessagesがある場合）
     if (initialMessages.length > 0) {
       return initialMessages; // サーバーから取得した履歴をそのまま使用
     }
 
-    // 新規会話時（システムプロンプトのみ）
-    return [
-      {
-        id: 'system-prompt',
-        role: 'system',
-        content: SYSTEM_PROMPT_REVIEW, // 常にレビューモード
-        originalCode: '',
-        improvedCode: '',
-      },
-    ];
+    // 新規会話時（空配列）
+    return [];
   });
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
@@ -210,7 +200,6 @@ const CodeReviewClient = ({
           setIsInitializing(false); // 初期化完了
         }
       } catch (error) {
-        console.error('Error checking/initializing model:', error);
         setIsModelDownloaded(false);
         setIsInitializing(false); // エラー時も初期化フラグをリセット
         showToast('モデルの初期化に失敗しました', 'error');
@@ -327,20 +316,22 @@ const CodeReviewClient = ({
     try {
       // Hookで生成（ストリーミング対応）
       const fullResponse = await generateMessage(
-        updatedMessages,
+        '', // originalCode: この古いファイルではoriginalCodeステートがないため空文字
         content,
         language,
-        isFirstMessage,
         'chat' // mode: チャットモード
       );
+
+      // CODEブロックをパースして除外
+      const parsedResponse = parseReviewResponse(fullResponse);
 
       // 完了後に確定したアシスタントメッセージを追加
       const finalAssistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        content: fullResponse,
+        content: parsedResponse.content, // ✅ CODEブロック除外済み
         originalCode: '',
-        improvedCode: '',
+        improvedCode: parsedResponse.improvedCode, // ✅ 改善されたコード
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -356,7 +347,6 @@ const CodeReviewClient = ({
       // 最終スクロール
       setTimeout(() => scrollToBottom(), 100);
     } catch (error: any) {
-      console.error('Error in handleSendMessage:', error);
       showToast(error.message || 'エラーが発生しました', 'error');
 
       // エラー時もエラーメッセージをアシスタントメッセージとして追加

@@ -190,7 +190,9 @@ const SelectDropdown = styled(Box, {
       ? { top: 'calc(100% + 4px)' }
       : { bottom: 'calc(100% + 4px)' }),
     left: 0,
-    right: 0,
+    width: 'max-content', // 内容に応じて幅を自動調整
+    minWidth: '100%', // 最低でも親要素の幅は確保
+    maxWidth: '400px', // 最大幅を制限して画面外にはみ出さないようにする
     backgroundColor: 'white',
     border: `1px solid ${theme.palette.grey[200]}`,
     borderRadius: theme.spacing(1.5), // --radius-lg
@@ -221,12 +223,14 @@ const SelectOption = styled(Box, {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: theme.spacing(1),
     ...theme.typography.body2, // 14pxに統一
     color: theme.palette.grey[900],
     backgroundColor: isSelected ? theme.palette.primary[100] : 'transparent',
     fontWeight: isSelected ? 500 : 400,
     opacity: isDisabled ? 0.5 : 1,
     pointerEvents: isDisabled ? 'none' : 'auto',
+    whiteSpace: 'nowrap', // テキストを改行せず全文表示
     '&:hover': {
       backgroundColor: isSelected
         ? theme.palette.primary[100]
@@ -258,6 +262,10 @@ const DisplayValueText = styled('span', {
 })<{ hasLabel?: boolean }>(({ hasLabel }) => ({
   flex: 1,
   textAlign: 'left',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  minWidth: 0,
   ...(hasLabel && {
     marginLeft: '4px',
   }),

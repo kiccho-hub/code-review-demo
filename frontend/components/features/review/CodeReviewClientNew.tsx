@@ -393,7 +393,7 @@ const CodeReviewClientNew = ({
       // レビューモードで生成（Original Codeと観点を渡す）
       const fullResponse = await generateMessage(
         originalCode, // 常に現在のoriginalCodeステートを使用
-        originalCode, // userInput: レビューモードでは未使用
+        '', // userInput: レビューモードでは未使用
         currentLanguage,
         'review', // mode: レビューモード
         perspectiveKey // perspective: レビュー観点
@@ -638,7 +638,12 @@ const CodeReviewClientNew = ({
                       placeholder="未選択"
                     />
                   </ControlGroup>
-                  <SubmitButton onClick={handleReview} disabled={isGenerating}>
+                  <SubmitButton
+                    onClick={handleReview}
+                    disabled={
+                      isGenerating || !originalCode.trim() || isInitializing
+                    }
+                  >
                     {isGenerating ? (
                       <>
                         <LoadingIndicator size={16} />
@@ -679,7 +684,9 @@ const CodeReviewClientNew = ({
                   <GridItem>
                     <SubmitButtonMobile
                       onClick={handleReview}
-                      disabled={isGenerating}
+                      disabled={
+                        isGenerating || !originalCode.trim() || isInitializing
+                      }
                     >
                       {isGenerating ? (
                         <>
@@ -754,6 +761,17 @@ const CodeReviewClientNew = ({
                   </EditorPaneActions>
                 </EditorPaneHeader>
                 <MonacoEditorContainer>
+                  {/* レビュー生成中のローディング表示 */}
+                  {isGenerating && (
+                    <LoadingOverlay>
+                      <LoadingSpinner />
+                      <LoadingText>
+                        レビューを生成中です。
+                        <br />
+                        レビュー内容はChatから確認できます。
+                      </LoadingText>
+                    </LoadingOverlay>
+                  )}
                   <MonacoEditor
                     height="100%"
                     value={improvedCode}
@@ -1053,6 +1071,42 @@ const MonacoEditorContainer = styled(Box)(({ theme }) => ({
     borderColor: theme.palette.primary[500], // フォーカス時に境界線を強調
     boxShadow: `0 0 0 3px ${theme.palette.primary[100]}`, // フォーカスリング
   },
+}));
+
+const LoadingOverlay = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  zIndex: 10,
+  gap: theme.spacing(2),
+}));
+
+const LoadingSpinner = styled(Box)(({ theme }) => ({
+  width: '40px',
+  height: '40px',
+  border: `4px solid ${theme.palette.grey[200]}`,
+  borderTop: `4px solid ${theme.palette.primary.main}`,
+  borderRadius: '50%',
+  animation: 'spin 1s linear infinite',
+  '@keyframes spin': {
+    '0%': { transform: 'rotate(0deg)' },
+    '100%': { transform: 'rotate(360deg)' },
+  },
+}));
+
+const LoadingText = styled(Box)(({ theme }) => ({
+  fontSize: '14px',
+  fontWeight: 500,
+  color: theme.palette.text.secondary,
+  textAlign: 'center',
+  lineHeight: 1.6,
 }));
 
 const ChatPanel = styled(Box)({

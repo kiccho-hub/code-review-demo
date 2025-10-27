@@ -135,35 +135,11 @@ export class StreamParser {
     code?: string;
     isComplete: boolean;
   } {
-    // デバッグログ
-    console.log('🔍 [StreamParser] parseComplete called');
-    console.log('📝 Response length:', response.length);
-    console.log('📝 First 200 chars:', response.substring(0, 200));
-    console.log(
-      '📝 Last 200 chars:',
-      response.substring(response.length - 200)
-    );
-
-    // マーカーの存在確認
-    console.log(
-      '✅ Contains CONTENT_START:',
-      response.includes('CONTENT_START')
-    );
-    console.log('✅ Contains CONTENT_END:', response.includes('CONTENT_END'));
-    console.log('✅ Contains CODE_START:', response.includes('CODE_START'));
-    console.log('✅ Contains CODE_END:', response.includes('CODE_END'));
-
     // マーカー位置を検索
     const contentStartPos = this.findMarkerPosition(response, 'CONTENT_START');
     const contentEndPos = this.findMarkerPosition(response, 'CONTENT_END');
     const codeStartPos = this.findMarkerPosition(response, 'CODE_START');
     const codeEndPos = this.findMarkerPosition(response, 'CODE_END');
-
-    // 位置のログ出力
-    console.log('📍 CONTENT_START position:', contentStartPos);
-    console.log('📍 CONTENT_END position:', contentEndPos);
-    console.log('📍 CODE_START position:', codeStartPos);
-    console.log('📍 CODE_END position:', codeEndPos);
 
     let content = response.trim();
     let code: string | undefined;
@@ -191,40 +167,19 @@ export class StreamParser {
 
       code = response.substring(codeActualStart, codeEndPos).trim();
 
-      // コードブロック記号の検出（除去前）
-      const hasCodeBlockBefore = code.includes('```');
-      console.log('🚫 Code contains ``` before removal:', hasCodeBlockBefore);
-
       // コードブロック記号を除去
       code = this.removeCodeBlockMarkers(code);
-
-      console.log('✅ Code after removal preview:', code.substring(0, 100));
     }
 
-    // 抽出結果のログ
-    console.log('✂️ Content extracted length:', content.length);
-    console.log('✂️ Code extracted length:', code?.length || 0);
-
-    const result = {
+    return {
       content,
       code,
       isComplete: true,
     };
-
-    console.log(
-      '📤 [StreamParser] Returning content length:',
-      result.content.length
-    );
-    console.log(
-      '📤 [StreamParser] Returning code length:',
-      result.code?.length || 0
-    );
-
-    return result;
   }
 
   /**
-   * 現在の状態を取得（デバッグ用）
+   * 現在の状態を取得
    */
   public getState() {
     return {

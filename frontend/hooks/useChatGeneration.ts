@@ -5,18 +5,18 @@
  * CodeReviewClientから生成ロジックを分離し、再利用可能にする
  */
 
-import type { Message } from "@/components/features/new";
-import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from "@/lib/constants";
+import type { Message } from '@/components/features/new';
+import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
   getReviewPrompt,
   type CustomPerspective,
   type ReviewPerspective,
-} from "@/lib/prompts/reviewPrompts";
-import { getTinySwallowService } from "@/lib/services/tinyswallow";
-import { useCallback, useState } from "react";
+} from '@/lib/prompts/reviewPrompts';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
+import { useCallback, useState } from 'react';
 
 // 生成モード（レビューモード or チャットモード）
-type GenerationMode = "review" | "chat";
+type GenerationMode = 'review' | 'chat';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
@@ -49,7 +49,7 @@ export const useChatGeneration = ({
       userInput: string,
       language: string,
       mode: GenerationMode,
-      perspective?: ReviewPerspective | CustomPerspective,
+      perspective?: ReviewPerspective | CustomPerspective
     ): Promise<string> => {
       setIsGenerating(true);
 
@@ -63,24 +63,24 @@ export const useChatGeneration = ({
             isAuthenticated,
             mode,
             perspective,
-            onStreamChunk,
+            onStreamChunk
           );
           setIsGenerating(false);
 
           return res;
         } else if (selectedModel === MODEL_NAMES.GPT4O) {
           // GPT-4o生成（将来実装）
-          throw new Error("GPT-4o is not implemented yet");
+          throw new Error('GPT-4o is not implemented yet');
         }
 
-        throw new Error("Unknown model");
+        throw new Error('Unknown model');
       } catch (error: any) {
         setIsGenerating(false);
         onError?.(error);
         throw error;
       }
     },
-    [selectedModel, isAuthenticated, onError, onStreamChunk],
+    [selectedModel, isAuthenticated, onError, onStreamChunk]
   );
 
   /**
@@ -123,16 +123,16 @@ async function generateWithTinySwallow(
   isAuthenticated: boolean,
   mode: GenerationMode,
   perspective: ReviewPerspective | CustomPerspective | undefined,
-  onStreamChunk?: (chunk: string) => void,
+  onStreamChunk?: (chunk: string) => void
 ): Promise<string> {
   const service = getTinySwallowService();
 
   // モード別入力を取得
-  let input = "";
-  if (mode === "review") {
+  let input = '';
+  if (mode === 'review') {
     // レビューモード: reviewPrompts.tsから観点別プロンプトを取得
     if (!perspective) {
-      throw new Error("Review mode requires perspective parameter");
+      throw new Error('Review mode requires perspective parameter');
     }
     input = getReviewPrompt(perspective);
   } else {
@@ -145,7 +145,7 @@ async function generateWithTinySwallow(
     mode,
     input,
     originalCode,
-    language,
+    language
   );
 
   // AIリクエスト用のメッセージを準備
@@ -153,7 +153,7 @@ async function generateWithTinySwallow(
   // assistantロールのprefillingメッセージは含めない
   const messagesForAI = [
     {
-      role: "user" as const,
+      role: 'user' as const,
       content: structuredPrompt,
     },
   ];
@@ -163,7 +163,7 @@ async function generateWithTinySwallow(
 
   if (!promptCheck.valid) {
     throw new Error(
-      `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`,
+      `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`
     );
   }
 
@@ -179,7 +179,7 @@ async function generateWithTinySwallow(
       {
         temperature: 0.7,
         top_p: 0.95,
-      },
+      }
     );
 
     return fullResponse;
@@ -206,16 +206,16 @@ function buildStructuredPrompt(
   mode: GenerationMode,
   input: string,
   originalCode: string,
-  language: string,
+  language: string
 ): string {
   const taskDescription =
-    mode === "review"
-      ? "あなたは優秀なコードレビュアーです。以下のOriginal Codeを分析してレビューしてください。"
-      : "あなたは優秀なコードレビュアーです。以下の質問に回答してください。";
+    mode === 'review'
+      ? 'あなたは優秀なコードレビュアーです。以下のOriginal Codeを分析してレビューしてください。'
+      : 'あなたは優秀なコードレビュアーです。以下の質問に回答してください。';
 
   // レビューモード時の出力形式
   const outputFormat =
-    mode === "review"
+    mode === 'review'
       ? `
 
 【出力形式】
@@ -297,11 +297,11 @@ ${outputFormat}`;
  */
 function checkPromptLimit(
   messages: Array<{ role: string; content: string }>,
-  isAuthenticated: boolean,
+  isAuthenticated: boolean
 ): { valid: boolean; totalLength: number; limit: number } {
   const totalLength = messages.reduce(
     (sum, msg) => sum + msg.content.length,
-    0,
+    0
   );
   const limit = isAuthenticated
     ? CHARACTER_LIMITS.PROMPT_TOTAL.AUTHENTICATED

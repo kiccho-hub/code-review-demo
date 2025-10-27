@@ -4,6 +4,9 @@
  */
 'use client';
 
+import { Box, styled } from '@mui/material';
+import type { Session } from 'next-auth';
+import { useEffect, useRef, useState } from 'react';
 import {
   ApiKeyBanner,
   ChatMessages,
@@ -18,15 +21,10 @@ import { useChatGeneration } from '@/hooks/useChatGeneration';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { LAYOUT_CONSTANTS, MODEL_NAMES, type ModelName } from '@/lib/constants';
-import {
-  getTinySwallowService,
-  SYSTEM_PROMPT_EXPLAIN,
-  SYSTEM_PROMPT_REVIEW,
-} from '@/lib/services/tinyswallow';
+import { useDeviceType } from '@/lib/constants/breakpoints';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
 import { detectLanguage } from '@/lib/utils/detectLanguage';
-import { Box, styled, useMediaQuery, useTheme } from '@mui/material';
-import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
+import { parseReviewResponse } from '@/lib/utils/parseReviewResponse';
 
 interface CodeReviewClientProps {
   session: Session | null;
@@ -37,53 +35,73 @@ interface CodeReviewClientProps {
 const mockHistorySessions = [
   {
     id: '550e8400-e29b-41d4-a716-446655440001',
+    user_id: 'mock-user-id',
     title: 'React Hooksのエラーハンドリング改善',
     created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30分前
+    updated_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440002',
+    user_id: 'mock-user-id',
     title: 'TypeScript型定義の最適化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2時間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440003',
+    user_id: 'mock-user-id',
     title: 'APIエンドポイントのリファクタリング',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5時間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440004',
+    user_id: 'mock-user-id',
     title: 'Zodスキーマのバリデーション強化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440005',
+    user_id: 'mock-user-id',
     title: 'Next.js App Routerのキャッシュ戦略',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), // 2日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440006',
+    user_id: 'mock-user-id',
     title: 'FastAPI依存性注入パターン改善',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), // 3日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440007',
+    user_id: 'mock-user-id',
     title: 'SQLAlchemy N+1問題の解消',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), // 5日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440008',
+    user_id: 'mock-user-id',
     title: 'Material-UI Themeカスタマイズ',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), // 1週間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-446655440009',
+    user_id: 'mock-user-id',
     title: 'JWTトークンのリフレッシュロジック',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(), // 10日前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
   },
   {
     id: '550e8400-e29b-41d4-a716-44665544000a',
+    user_id: 'mock-user-id',
     title: 'Playwright E2Eテストの安定化',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), // 2週間前
+    updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
   },
 ];
 
@@ -94,32 +112,22 @@ const CodeReviewClient = ({
   initialMessages = [],
   sessionId: _sessionId,
 }: CodeReviewClientProps) => {
-  // モバイル判定（md未満をモバイルとする）
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  // デバイスタイプ判定（統一されたブレークポイント）
+  const { isMobile, canShowChat, isVerticalLayout } = useDeviceType();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
-  // システムプロンプトを含むメッセージ配列で初期化
+  // メッセージ配列で初期化（システムプロンプトは不要、XML構造に統合済み）
   const [messages, setMessages] = useState<Message[]>(() => {
     // 履歴表示時（initialMessagesがある場合）
     if (initialMessages.length > 0) {
       return initialMessages; // サーバーから取得した履歴をそのまま使用
     }
 
-    // 新規会話時（システムプロンプトのみ）
-    return [
-      {
-        id: 'system-prompt',
-        role: 'system',
-        content: SYSTEM_PROMPT_REVIEW, // 初期値: review
-      },
-    ];
+    // 新規会話時（空配列）
+    return [];
   });
   const [selectedModel, setSelectedModel] = useState<ModelName>(
     MODEL_NAMES.TINYSWALLOW
-  );
-  const [reviewStyle, setReviewStyle] = useState<'review' | 'explain'>(
-    'review'
   );
   const [isModelDownloaded, setIsModelDownloaded] = useState(false);
   const [isCheckingModel, setIsCheckingModel] = useState(true);
@@ -153,7 +161,6 @@ const CodeReviewClient = ({
   // チャット生成Hook使用
   const { isGenerating, generateMessage, cleanup } = useChatGeneration({
     selectedModel,
-    reviewStyle,
     isAuthenticated,
     onError: (error) => {
       showToast(
@@ -193,7 +200,6 @@ const CodeReviewClient = ({
           setIsInitializing(false); // 初期化完了
         }
       } catch (error) {
-        console.error('Error checking/initializing model:', error);
         setIsModelDownloaded(false);
         setIsInitializing(false); // エラー時も初期化フラグをリセット
         showToast('モデルの初期化に失敗しました', 'error');
@@ -243,38 +249,6 @@ const CodeReviewClient = ({
     setSelectedModel(model);
   };
 
-  // レビュースタイル変更処理
-  const handleReviewStyleChange = (style: 'review' | 'explain') => {
-    setReviewStyle(style);
-
-    // システムプロンプトを置き換え（常に配列の最初の要素）
-    setMessages((prev) => {
-      // 配列が空の場合（通常あり得ないが念のため）
-      if (prev.length === 0) {
-        return [
-          {
-            id: 'system-prompt',
-            role: 'system',
-            content:
-              style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
-          },
-        ];
-      }
-
-      const newSystemPrompt: Message = {
-        id: 'system-prompt',
-        role: 'system',
-        content:
-          style === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN,
-      };
-
-      // 最初の要素（システムプロンプト）を置き換え、残りは保持
-      const updatedMessages = [newSystemPrompt, ...prev.slice(1)];
-
-      return updatedMessages;
-    });
-  };
-
   // TinySwallowダウンロード完了時の処理
   const handleDownloadComplete = () => {
     setIsModelDownloaded(true);
@@ -317,6 +291,8 @@ const CodeReviewClient = ({
       id: `user-${Date.now()}`,
       role: 'user',
       content,
+      originalCode: '',
+      improvedCode: '',
       timestamp: new Date().toLocaleTimeString('ja-JP', {
         hour: '2-digit',
         minute: '2-digit',
@@ -331,7 +307,7 @@ const CodeReviewClient = ({
     setTimeout(() => scrollToBottom(), 100);
 
     // 言語検出とメッセージ種別判定
-    const language = detectLanguage(content);
+    const language = await detectLanguage(content);
     const isFirstMessage = messages.length === 1; // システムプロンプトのみ = 最初のメッセージ
 
     // ストリーミングコンテンツリセット
@@ -340,17 +316,22 @@ const CodeReviewClient = ({
     try {
       // Hookで生成（ストリーミング対応）
       const fullResponse = await generateMessage(
-        updatedMessages,
+        '', // originalCode: この古いファイルではoriginalCodeステートがないため空文字
         content,
         language,
-        isFirstMessage
+        'chat' // mode: チャットモード
       );
+
+      // CODEブロックをパースして除外
+      const parsedResponse = parseReviewResponse(fullResponse);
 
       // 完了後に確定したアシスタントメッセージを追加
       const finalAssistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        content: fullResponse,
+        content: parsedResponse.content, // ✅ CODEブロック除外済み
+        originalCode: '',
+        improvedCode: parsedResponse.improvedCode, // ✅ 改善されたコード
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -366,7 +347,6 @@ const CodeReviewClient = ({
       // 最終スクロール
       setTimeout(() => scrollToBottom(), 100);
     } catch (error: any) {
-      console.error('Error in handleSendMessage:', error);
       showToast(error.message || 'エラーが発生しました', 'error');
 
       // エラー時もエラーメッセージをアシスタントメッセージとして追加
@@ -374,6 +354,8 @@ const CodeReviewClient = ({
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         content: `エラーが発生しました: ${error.message}`,
+        originalCode: '',
+        improvedCode: '',
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -437,7 +419,6 @@ const CodeReviewClient = ({
                 messages={messages}
                 session={session}
                 isGenerating={isGenerating}
-                reviewStyle={reviewStyle}
                 onCopy={handleCopy}
                 streamingContent={streamingContent}
                 selectedModel={selectedModel}
@@ -454,8 +435,6 @@ const CodeReviewClient = ({
             isOnline={isOnline}
             selectedModel={selectedModel}
             onModelChange={handleModelChange}
-            reviewStyle={reviewStyle}
-            onReviewStyleChange={handleReviewStyleChange}
             isInitializing={isInitializing} // 初期化フラグを渡す
           />
         </MainContent>

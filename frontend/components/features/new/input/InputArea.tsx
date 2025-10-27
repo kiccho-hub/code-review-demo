@@ -2,7 +2,8 @@
 
 import { Box, styled } from '@mui/material';
 import type { ModelName } from '@/lib/constants';
-import { ModelSelector, ReviewStyleSelector } from '../model';
+import { BREAKPOINTS, useDeviceType } from '@/lib/constants/breakpoints';
+import { ModelSelector } from '../model';
 import { CodeInput } from './';
 
 interface InputAreaProps {
@@ -13,13 +14,12 @@ interface InputAreaProps {
   isOnline: boolean;
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
-  reviewStyle: 'review' | 'explain';
-  onReviewStyleChange: (style: 'review' | 'explain') => void;
   isInitializing?: boolean; // 初期化中フラグを追加
 }
 
 /**
  * 入力エリアコンポーネント
+ * モバイルでは2x2グリッドレイアウト
  */
 const InputArea = ({
   onSend,
@@ -29,10 +29,10 @@ const InputArea = ({
   isOnline,
   selectedModel,
   onModelChange,
-  reviewStyle,
-  onReviewStyleChange,
-  isInitializing = false, // 初期化中フラグを受け取る
+  isInitializing = false,
 }: InputAreaProps) => {
+  const { isMobile } = useDeviceType();
+
   return (
     <InputAreaContainer>
       <InputContainer>
@@ -40,29 +40,41 @@ const InputArea = ({
           onSend={onSend}
           isGenerating={isGenerating}
           isAuthenticated={isAuthenticated}
-          isInitializing={isInitializing} // CodeInputに渡す
+          isInitializing={isInitializing}
         />
 
-        <SelectorsRow>
-          {isAuthenticated && (
-            <SelectorWrapper>
-              <ModelSelector
-                isAuthenticated={isAuthenticated}
-                hasApiKey={hasApiKey}
-                isOnline={isOnline}
-                selectedModel={selectedModel}
-                onModelChange={onModelChange}
-              />
-            </SelectorWrapper>
-          )}
-
-          <SelectorWrapper>
-            <ReviewStyleSelector
-              value={reviewStyle}
-              onChange={onReviewStyleChange}
-            />
-          </SelectorWrapper>
-        </SelectorsRow>
+        {/* デスクトップ・タブレット: 横並び、モバイル: 2x2グリッド */}
+        {isMobile ? (
+          <MobileControlGrid>
+            {/* モバイル2x2グリッド（上段：モデル選択、下段：言語・送信） */}
+            {isAuthenticated && (
+              <GridItem>
+                <ModelSelector
+                  isAuthenticated={isAuthenticated}
+                  hasApiKey={hasApiKey}
+                  isOnline={isOnline}
+                  selectedModel={selectedModel}
+                  onModelChange={onModelChange}
+                />
+              </GridItem>
+            )}
+            {/* 将来的に観点セレクタ、言語入力、送信ボタンなどを配置 */}
+          </MobileControlGrid>
+        ) : (
+          <SelectorsRow>
+            {isAuthenticated && (
+              <SelectorWrapper>
+                <ModelSelector
+                  isAuthenticated={isAuthenticated}
+                  hasApiKey={hasApiKey}
+                  isOnline={isOnline}
+                  selectedModel={selectedModel}
+                  onModelChange={onModelChange}
+                />
+              </SelectorWrapper>
+            )}
+          </SelectorsRow>
+        )}
       </InputContainer>
     </InputAreaContainer>
   );
@@ -112,4 +124,21 @@ const SelectorWrapper = styled(Box)(({ theme }) => ({
     minWidth: 'auto',
     width: '100%',
   },
+}));
+
+// モバイル用2x2グリッドコンテナ
+const MobileControlGrid = styled(Box)(({ theme }) => ({
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr',
+  gridTemplateRows: '1fr 1fr',
+  gap: theme.spacing(1),
+  marginTop: theme.spacing(1),
+}));
+
+// グリッドアイテム
+const GridItem = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: theme.spacing(0.5),
 }));

@@ -30,6 +30,9 @@ const CustomSelect = ({
   label,
 }: CustomSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [dropdownPosition, setDropdownPosition] = useState<'bottom' | 'top'>(
+    'bottom'
+  );
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
@@ -61,6 +64,35 @@ const CustomSelect = ({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen]);
 
+  // リサイズ時にドロップダウンを閉じる
+  useEffect(() => {
+    const handleResize = () => {
+      if (isOpen) setIsOpen(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isOpen]);
+
+  // ドロップダウン位置判定とトグル
+  const handleToggleDropdown = () => {
+    if (!isOpen && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const spaceBelow = viewportHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const dropdownHeight = Math.min(300, options.length * 48);
+
+      if (spaceBelow >= dropdownHeight + 8) {
+        setDropdownPosition('bottom');
+      } else if (spaceAbove >= dropdownHeight + 8) {
+        setDropdownPosition('top');
+      } else {
+        setDropdownPosition(spaceBelow > spaceAbove ? 'bottom' : 'top');
+      }
+    }
+    setIsOpen(!isOpen);
+  };
+
   // オプション選択時
   const handleSelectOption = (optionValue: string) => {
     onChange(optionValue);
@@ -72,14 +104,14 @@ const CustomSelect = ({
       <SelectTrigger
         type="button"
         isOpen={isOpen}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggleDropdown}
       >
         {label && <SelectLabel>{label}</SelectLabel>}
         <DisplayValueText hasLabel={!!label}>{displayValue}</DisplayValueText>
         <ArrowIcon isOpen={isOpen} />
       </SelectTrigger>
 
-      <SelectDropdown isOpen={isOpen}>
+      <SelectDropdown isOpen={isOpen} dropdownPos={dropdownPosition}>
         {options.map((option) => (
           <SelectOption
             key={option.value}
@@ -100,7 +132,7 @@ export default CustomSelect;
 
 // Styled Components
 
-const SelectContainer = styled(Box)(({ theme }) => ({
+const SelectContainer = styled(Box)(() => ({
   position: 'relative',
   width: '100%',
 }));
@@ -109,10 +141,11 @@ const SelectTrigger = styled('button', {
   shouldForwardProp: (prop) => prop !== 'isOpen',
 })<{ isOpen?: boolean }>(({ theme, isOpen }) => ({
   width: '100%',
-  padding: theme.spacing(1.5, 5, 1.5, 2),
+  padding: theme.spacing(1, 5, 1, 2),
   border: `1px solid ${isOpen ? theme.palette.primary[500] : theme.palette.grey[300]}`,
   borderRadius: theme.spacing(1), // --radius-md
-  ...theme.typography.body1, // theme.typographyを使用（16px）
+  ...theme.typography.body2, // 14pxに統一
+  fontWeight: 500,
   color: theme.palette.grey[900],
   backgroundColor: 'white',
   cursor: 'pointer',
@@ -121,7 +154,7 @@ const SelectTrigger = styled('button', {
   alignItems: 'center',
   justifyContent: 'space-between',
   position: 'relative',
-  height: 48, // --input-height-lg
+  height: '37px', // 37pxに統一
   fontFamily: theme.typography.fontFamily,
   textAlign: 'left',
   boxShadow: isOpen ? '0 0 0 3px rgba(59, 130, 246, 0.1)' : 'none',
@@ -149,26 +182,36 @@ const ArrowIcon = styled(KeyboardArrowDownIcon, {
 }));
 
 const SelectDropdown = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'isOpen',
-})<{ isOpen?: boolean }>(({ theme, isOpen }) => ({
-  position: 'absolute',
-  bottom: 'calc(100% + 4px)', // ドロップダウンを上に表示
-  left: 0,
-  right: 0,
-  backgroundColor: 'white',
-  border: `1px solid ${theme.palette.grey[200]}`,
-  borderRadius: theme.spacing(1.5), // --radius-lg
-  boxShadow:
-    '0 10px 15px -3px rgba(59, 130, 246, 0.1), 0 4px 6px -4px rgba(59, 130, 246, 0.1)', // --shadow-lg
-  overflow: 'hidden',
-  maxHeight: 300,
-  overflowY: 'auto',
-  zIndex: 1000,
-  opacity: isOpen ? 1 : 0,
-  visibility: isOpen ? 'visible' : 'hidden',
-  transform: isOpen ? 'translateY(0)' : 'translateY(8px)', // 上方向のアニメーション
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-}));
+  shouldForwardProp: (prop) => prop !== 'isOpen' && prop !== 'dropdownPos',
+})<{ isOpen?: boolean; dropdownPos?: 'bottom' | 'top' }>(
+  ({ theme, isOpen, dropdownPos = 'bottom' }) => ({
+    position: 'absolute',
+    ...(dropdownPos === 'bottom'
+      ? { top: 'calc(100% + 4px)' }
+      : { bottom: 'calc(100% + 4px)' }),
+    left: 0,
+    width: 'max-content', // 内容に応じて幅を自動調整
+    minWidth: '100%', // 最低でも親要素の幅は確保
+    maxWidth: '400px', // 最大幅を制限して画面外にはみ出さないようにする
+    backgroundColor: 'white',
+    border: `1px solid ${theme.palette.grey[200]}`,
+    borderRadius: theme.spacing(1.5), // --radius-lg
+    boxShadow:
+      '0 10px 15px -3px rgba(59, 130, 246, 0.1), 0 4px 6px -4px rgba(59, 130, 246, 0.1)', // --shadow-lg
+    overflow: 'hidden',
+    maxHeight: 300,
+    overflowY: 'auto',
+    zIndex: 1000,
+    opacity: isOpen ? 1 : 0,
+    visibility: isOpen ? 'visible' : 'hidden',
+    transform: isOpen
+      ? 'translateY(0)'
+      : dropdownPos === 'bottom'
+        ? 'translateY(-8px)'
+        : 'translateY(8px)',
+    transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  })
+);
 
 const SelectOption = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isSelected' && prop !== 'isDisabled',
@@ -180,12 +223,14 @@ const SelectOption = styled(Box, {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    ...theme.typography.body1, // theme.typographyを使用（16px）
+    gap: theme.spacing(1),
+    ...theme.typography.body2, // 14pxに統一
     color: theme.palette.grey[900],
     backgroundColor: isSelected ? theme.palette.primary[100] : 'transparent',
     fontWeight: isSelected ? 500 : 400,
     opacity: isDisabled ? 0.5 : 1,
     pointerEvents: isDisabled ? 'none' : 'auto',
+    whiteSpace: 'nowrap', // テキストを改行せず全文表示
     '&:hover': {
       backgroundColor: isSelected
         ? theme.palette.primary[100]
@@ -217,6 +262,10 @@ const DisplayValueText = styled('span', {
 })<{ hasLabel?: boolean }>(({ hasLabel }) => ({
   flex: 1,
   textAlign: 'left',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  minWidth: 0,
   ...(hasLabel && {
     marginLeft: '4px',
   }),

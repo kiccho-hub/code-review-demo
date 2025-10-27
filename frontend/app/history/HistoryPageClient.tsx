@@ -239,17 +239,12 @@ const HistoryPageClient = ({
 
       {/* メインレイアウト */}
       <AppLayout>
-        {/* サイドバー（履歴セクションを非表示 + 検索・フィルター表示） */}
+        {/* サイドバー */}
         <Sidebar
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={true}
-          hideHistory={true}
-          showSearchFilter={true}
-          onSearchChange={handleSearchChange}
-          onModelChange={handleModelChange}
-          onLanguageChange={handleLanguageChange}
-          onPeriodChange={handlePeriodChange}
+          session={session}
         />
 
         {/* メインコンテンツ */}

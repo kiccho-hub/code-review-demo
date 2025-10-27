@@ -3,32 +3,6 @@
  */
 import * as webllm from '@mlc-ai/web-llm';
 
-// システムプロンプト定数（エクスポート）
-export const SYSTEM_PROMPT_REVIEW = `あなたは優秀なコードレビュアーです。以下の観点でコードが入力されたらレビューしてください：
-
-1. **バグ・エラー検出**: 文法エラー、ロジックエラー、ランタイムエラー
-2. **コード品質**: 可読性、命名規則、コメント
-3. **ベストプラクティス**: 言語固有の推奨パターン、アンチパターン
-4. **セキュリティ**: 脆弱性、機密情報のハードコーディング
-5. **保守性**: コード複雑度、責務分離、リファクタリング提案
-
-【重要な処理ルール】
-- 会話履歴が提示された場合は、文脈理解のためだけに使用すること
-- 必ず「今回の質問」または最新の入力に対してのみ回答すること
-- 過去の会話内容を繰り返し説明する必要はありません`;
-
-export const SYSTEM_PROMPT_EXPLAIN = `あなたは優秀なプログラミング講師です。以下の観点でコードが入力されたら、初心者にもわかりやすく解説してください：
-
-1. **目的**: このコードが何を実現しようとしているか
-2. **処理内容**: どのような処理を行っているか（概要）
-3. **ステップ**: 処理の流れを段階的に説明
-4. **複雑な箇所**: 長い関数や複雑なロジックがあれば簡潔に解説
-
-【重要な処理ルール】
-- 会話履歴が提示された場合は、文脈理解のためだけに使用すること
-- 必ず「今回の質問」または最新の入力に対してのみ回答すること
-- 過去の会話内容を繰り返し説明する必要はありません`;
-
 // ダウンロード状態の型定義
 export type DownloadStatus =
   | 'idle' // 未ダウンロード
@@ -89,17 +63,14 @@ export class TinySwallowService {
    */
   async isModelDownloaded(): Promise<boolean> {
     try {
-      console.log('🔍 Checking if model is in cache...');
       // WebLLMのhasModelInCache APIを使用してIndexedDBをチェック
       // カスタムappConfigを渡すことで、プリビルドモデルリストにないモデルもチェック可能
       const hasModel = await webllm.hasModelInCache(
         'TinySwallow-1.5B',
         this.appConfig
       );
-      console.log(`📦 Model in cache: ${hasModel}`);
       return hasModel;
     } catch (error) {
-      console.error('❌ Error checking model download status:', error);
       return false;
     }
   }
@@ -129,13 +100,10 @@ export class TinySwallowService {
   ): Promise<void> {
     // 既に初期化済みの場合はスキップ（冪等性保証）
     if (this.engine !== null) {
-      console.log('✅ Engine already initialized, skipping initialization...');
       return;
     }
 
     try {
-      console.log('🔄 Initializing TinySwallow engine...');
-
       // WebLLMエンジンを初期化（IndexedDBから既存モデルを読み込む）
       this.engine = await webllm.CreateMLCEngine('TinySwallow-1.5B', {
         appConfig: this.appConfig,
@@ -153,9 +121,7 @@ export class TinySwallowService {
 
       this.downloadStatus = 'completed';
       this.downloadProgress = 1.0;
-      console.log('✅ TinySwallow engine initialized successfully');
     } catch (error) {
-      console.error('❌ Failed to initialize engine:', error);
       this.downloadStatus = 'error';
       this.engine = null;
       throw error;
@@ -263,8 +229,6 @@ export class TinySwallowService {
 
       for await (const chunk of completion) {
         if (this.generationAbortController === null) {
-          console.log('Generation intercepted');
-
           return fullResponse; // 停止時も途中までのレスポンスを返す
         }
 
@@ -275,11 +239,9 @@ export class TinySwallowService {
         }
       }
 
-      console.log('Generation completed');
       return fullResponse;
     } catch (error: any) {
       if (error.name === 'AbortError') {
-        console.log('Generation aborted');
         return ''; // エラー時は空文字を返す
       }
       throw error;
@@ -307,10 +269,8 @@ export class TinySwallowService {
    */
   stopGeneration(): void {
     if (this.generationAbortController) {
-      console.log('🛑 Stopping generation...');
       this.generationAbortController.abort();
       this.generationAbortController = null;
-      console.log('✅ Generation stopped');
     }
   }
 

@@ -4,18 +4,22 @@
  * モデル別（TinySwallow / GPT-4o）のメッセージ生成ロジックを提供
  * CodeReviewClientから生成ロジックを分離し、再利用可能にする
  */
+
 import type { Message } from '@/components/features/new';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
-  getTinySwallowService,
-  SYSTEM_PROMPT_EXPLAIN,
-  SYSTEM_PROMPT_REVIEW,
-} from '@/lib/services/tinyswallow';
-import { useCallback, useEffect, useState } from 'react';
+  getReviewPrompt,
+  type CustomPerspective,
+  type ReviewPerspective,
+} from '@/lib/prompts/reviewPrompts';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
+import { useCallback, useState } from 'react';
+
+// 生成モード（レビューモード or チャットモード）
+type GenerationMode = 'review' | 'chat';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
-  reviewStyle: 'review' | 'explain';
   isAuthenticated: boolean;
   onError?: (error: Error) => void;
   onStreamChunk?: (chunk: string) => void; // ストリーミング時のチャンクコールバック
@@ -23,7 +27,6 @@ interface UseChatGenerationOptions {
 
 export const useChatGeneration = ({
   selectedModel,
-  reviewStyle,
   isAuthenticated,
   onError,
   onStreamChunk,
@@ -33,18 +36,20 @@ export const useChatGeneration = ({
   /**
    * メッセージ生成（ストリーミング対応）
    *
-   * @param messages - 会話履歴を含む全メッセージ
-   * @param userInput - ユーザーの新しい入力
+   * @param originalCode - Original Code（現在のコードエディタの内容）
+   * @param userInput - ユーザーの新しい入力（レビューモード時は未使用、チャットモード時は質問文）
    * @param language - プログラミング言語
-   * @param isFirstMessage - 最初のメッセージかどうか
+   * @param mode - 生成モード（'review' | 'chat'）
+   * @param perspective - レビュー観点（レビューモード時のみ必須）
    * @returns 生成されたAIレスポンス
    */
   const generateMessage = useCallback(
     async (
-      messages: Message[],
+      originalCode: string,
       userInput: string,
       language: string,
-      isFirstMessage: boolean
+      mode: GenerationMode,
+      perspective?: ReviewPerspective | CustomPerspective
     ): Promise<string> => {
       setIsGenerating(true);
 
@@ -52,12 +57,12 @@ export const useChatGeneration = ({
         if (selectedModel === MODEL_NAMES.TINYSWALLOW) {
           // TinySwallow生成（ストリーミング対応）
           const res = await generateWithTinySwallow(
-            messages,
+            originalCode,
             userInput,
             language,
-            isFirstMessage,
-            reviewStyle,
             isAuthenticated,
+            mode,
+            perspective,
             onStreamChunk
           );
           setIsGenerating(false);
@@ -71,13 +76,11 @@ export const useChatGeneration = ({
         throw new Error('Unknown model');
       } catch (error: any) {
         setIsGenerating(false);
-
         onError?.(error);
         throw error;
-      } finally {
       }
     },
-    [selectedModel, reviewStyle, isAuthenticated, onError, onStreamChunk]
+    [selectedModel, isAuthenticated, onError, onStreamChunk]
   );
 
   /**
@@ -101,71 +104,58 @@ export const useChatGeneration = ({
 
 /**
  * TinySwallowでメッセージ生成（ストリーミング対応）
+ *
+ * XML タグ構造による最適化済みプロンプトを使用
+ *
+ * @param originalCode - Original Code（現在のコードエディタの内容）
+ * @param userInput - ユーザーの新しい入力（レビューモード時は未使用、チャットモード時は質問文）
+ * @param language - プログラミング言語
+ * @param isAuthenticated - 認証状態
+ * @param mode - 生成モード（'review' | 'chat'）
+ * @param perspective - レビュー観点（レビューモード時のみ必須）
+ * @param onStreamChunk - ストリーミングチャンクコールバック
+ * @returns 生成されたAIレスポンス全文
  */
 async function generateWithTinySwallow(
-  messages: Message[],
+  originalCode: string,
   userInput: string,
   language: string,
-  isFirstMessage: boolean,
-  reviewStyle: 'review' | 'explain',
   isAuthenticated: boolean,
+  mode: GenerationMode,
+  perspective: ReviewPerspective | CustomPerspective | undefined,
   onStreamChunk?: (chunk: string) => void
 ): Promise<string> {
   const service = getTinySwallowService();
 
-  // プロンプト構築
-  const systemPrompt =
-    reviewStyle === 'review' ? SYSTEM_PROMPT_REVIEW : SYSTEM_PROMPT_EXPLAIN;
+  // モード別入力を取得
+  let input = '';
+  if (mode === 'review') {
+    // レビューモード: reviewPrompts.tsから観点別プロンプトを取得
+    if (!perspective) {
+      throw new Error('Review mode requires perspective parameter');
+    }
+    input = getReviewPrompt(perspective);
+  } else {
+    // チャットモード: userInputをそのまま使用
+    input = userInput;
+  }
+
+  // テキストマーカー構造による統合プロンプトを構築
+  const structuredPrompt = buildStructuredPrompt(
+    mode,
+    input,
+    originalCode,
+    language
+  );
 
   // AIリクエスト用のメッセージを準備
-  // messages[0]がシステムプロンプトであることを前提
+  // WebLLMは最後のメッセージがuserまたはtoolロールである必要があるため、
+  // assistantロールのprefillingメッセージは含めない
   const messagesForAI = [
-    // 1. システムプロンプト
     {
-      role: 'system' as const,
-      content: systemPrompt,
+      role: 'user' as const,
+      content: structuredPrompt,
     },
-
-    // 2. 会話履歴と今回の質問を統合（2回目以降）
-    ...(messages.length > 1 && !isFirstMessage
-      ? [
-          {
-            role: 'user' as const,
-            content: `【重要な指示】
-以下に会話履歴と今回の新しい質問を示します。
-- 会話履歴は文脈理解のための参考情報です
-- 必ず「今回の質問」セクションに記載された内容にのみ回答してください
-- 会話履歴の内容を再度説明する必要はありません
-
-===== 会話履歴（参考情報） =====
-${messages
-  .slice(1) // システムプロンプトを除く
-  .filter((msg) => !msg.isAborted) // 停止されたメッセージを除外
-  .map(
-    (msg) => `[${msg.role === 'user' ? 'ユーザー' : 'あなた'}]: ${msg.content}`
-  )
-  .join('\n\n')}
-
-===== 今回の質問（これに回答してください） =====
-${userInput}
-
-【回答方法】
-上記の「今回の質問」に対してのみ回答してください。会話履歴は文脈理解のために使用し、履歴の内容を繰り返す必要はありません。`,
-          },
-        ]
-      : []),
-
-    // 3. 初回の質問（会話履歴なし）
-    ...(isFirstMessage
-      ? [
-          {
-            role: 'user' as const,
-            content: `以下の${language}コードを${
-              reviewStyle === 'review' ? 'レビュー' : '解説'
-            }してください：\n\n\`\`\`${language}\n${userInput}\n\`\`\``,
-          },
-        ]
-      : []),
   ];
 
   // プロンプト総量チェック
@@ -177,22 +167,123 @@ ${userInput}
     );
   }
 
-  // ストリーミング生成（awaitで待つだけ）
-  const fullResponse = await service.generateReviewStreaming(
-    messagesForAI,
-    (chunk) => {
-      // リアルタイムでチャンク通知
-      if (onStreamChunk) {
-        onStreamChunk(chunk);
+  // ストリーミング生成
+  try {
+    const fullResponse = await service.generateReviewStreaming(
+      messagesForAI,
+      (chunk) => {
+        if (onStreamChunk) {
+          onStreamChunk(chunk);
+        }
+      },
+      {
+        temperature: 0.7,
+        top_p: 0.95,
       }
-    },
-    {
-      temperature: 0.7,
-      top_p: 0.95,
-    }
-  );
+    );
 
-  return fullResponse;
+    return fullResponse;
+  } catch (error: any) {
+    throw error;
+  }
+}
+
+/**
+ * シンプルで明確なプロンプトを構築
+ *
+ * TinySwallow-1.5B向けの最適化:
+ * - 装飾的な区切り線を削除（ノイズ削減）
+ * - コード例を削除（例による間接的な指定を避ける）
+ * - 出力形式を明示的に指定
+ *
+ * @param mode - 生成モード（'review' | 'chat'）
+ * @param input - レビュー指示 or ユーザーの質問
+ * @param originalCode - Original Code
+ * @param language - プログラミング言語
+ * @returns シンプルな構造化プロンプト
+ */
+function buildStructuredPrompt(
+  mode: GenerationMode,
+  input: string,
+  originalCode: string,
+  language: string
+): string {
+  const taskDescription =
+    mode === 'review'
+      ? 'あなたは優秀なコードレビュアーです。以下のOriginal Codeを分析してレビューしてください。'
+      : 'あなたは優秀なコードレビュアーです。以下のOriginal Codeに関する質問に回答してください。';
+
+  // レビューモードの場合
+  if (mode === 'review') {
+    return `${taskDescription}
+
+【レビュー指示】
+${input}
+
+【Original Code】
+\`\`\`${language}
+${originalCode}
+\`\`\`
+
+【出力形式】
+以下の形式で出力してください:
+
+### CONTENT_START ###
+## 📋 分析概要
+（コード全体の簡潔な評価を1-2文で記載）
+
+## ❌ 問題点
+- （問題点を箇条書きで列挙）
+
+## ✅ 改善提案
+- （具体的な改善方法を箇条書きで提案）
+
+## 🌟 良い点
+- （コードの優れている点を箇条書きで記載）
+### CONTENT_END ###
+
+### CODE_START ###
+
+（Original Codeの改善後のコード全文をここに記載。必ずコードを省略しないこと。）
+
+### CODE_END ###
+
+【重要なルール】
+1. 必ず「### CONTENT_START ###」で開始する
+2. レビュー本文の後に「### CONTENT_END ###」を記述する
+3. 必ず「### CODE_START ###」を記述する
+4. CODEセクションにはコードのみを記載（説明文は含めない）
+5. CODEセクションにコードブロック記号（\`\`\`）は絶対に使用しないこと
+   - 悪い例: \`\`\`javascript コード \`\`\`
+   - 良い例: コードのみを直接記載
+6. 必ず「### CODE_END ###」で終了する
+7. 「### CODE_END ###」はコードブロックに含めない`;
+  }
+
+  // Chatモードの場合
+  return `あなたは優秀なコードレビュアーです。以下のOriginal Codeについて、質問に回答してください。
+
+【質問】
+${input}
+
+【Original Code】
+\`\`\`${language}
+${originalCode}
+\`\`\`
+
+【回答ガイドライン】
+1. 質問の指示（「5行で」「初心者向けに」等）を必ず守ること
+2. 「解説」「説明」を求めている → 説明のみを記載
+3. 「改善」「修正」を求めている → 説明 + 改善後のコード全文を記載
+
+【出力形式】
+### CONTENT_START ###
+（質問に対する回答）
+### CONTENT_END ###
+
+### CODE_START ###
+（改善コードがある場合のみ記載。コードブロック記号は使用しない）
+### CODE_END ###`;
 }
 
 /**

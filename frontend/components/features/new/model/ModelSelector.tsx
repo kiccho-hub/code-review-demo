@@ -1,8 +1,14 @@
 'use client';
 
-import { useMediaQuery, useTheme } from '@mui/material';
 import { CustomSelect, type SelectOption } from '@/components/features/shared';
 import { MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { useDeviceType } from '@/lib/constants/breakpoints';
+
+// 将来追加予定のモデル
+const FUTURE_MODELS = [
+  { value: 'claude3', label: 'Claude 3', status: 'coming-soon' },
+  { value: 'gemini-pro', label: 'Gemini Pro', status: 'coming-soon' },
+] as const;
 
 interface ModelSelectorProps {
   isAuthenticated: boolean;
@@ -14,6 +20,7 @@ interface ModelSelectorProps {
 
 /**
  * モデル選択コンポーネント
+ * 将来のモデル追加に対応したドロップダウン
  */
 const ModelSelector = ({
   isAuthenticated,
@@ -22,11 +29,11 @@ const ModelSelector = ({
   selectedModel,
   onModelChange,
 }: ModelSelectorProps) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const { isMobile } = useDeviceType();
 
   const canSelectGPT4o = isAuthenticated && hasApiKey && isOnline;
 
+  // 利用可能なモデル + 将来のモデル
   const options: SelectOption[] = [
     {
       value: MODEL_NAMES.TINYSWALLOW,
@@ -38,6 +45,12 @@ const ModelSelector = ({
       label: canSelectGPT4o ? '🤖 GPT-4o' : '🔒 GPT-4o',
       disabled: !canSelectGPT4o,
     },
+    // 将来のモデル（表示のみ、選択不可）
+    ...FUTURE_MODELS.map((model) => ({
+      value: model.value,
+      label: `${model.label} (Coming Soon)`,
+      disabled: true,
+    })),
   ];
 
   return (

@@ -1,17 +1,16 @@
 'use client';
 
-import { MODEL_NAMES } from '@/lib/constants';
-import type { Message } from '@/types/message';
 import { Box, styled } from '@mui/material';
 import Image from 'next/image';
 import type { Session } from 'next-auth';
+import { MODEL_NAMES } from '@/lib/constants';
+import type { Message } from '@/types/message';
 import ReviewResult from './ReviewResult';
 
 interface ChatMessagesProps {
   messages: Message[];
   session: Session | null;
   isGenerating: boolean;
-  reviewStyle: 'review' | 'explain';
   onCopy: () => void;
   streamingContent: string;
   selectedModel: string;
@@ -24,7 +23,6 @@ const ChatMessages = ({
   messages,
   session,
   isGenerating,
-  reviewStyle,
   onCopy,
   streamingContent,
   selectedModel,
@@ -65,7 +63,6 @@ const ChatMessages = ({
             content={message.content}
             modelName={message.modelName || MODEL_NAMES.TINYSWALLOW}
             timestamp={message.timestamp || ''}
-            reviewStyle={reviewStyle}
             onCopy={onCopy}
             isGenerating={false}
           />
@@ -82,7 +79,6 @@ const ChatMessages = ({
             hour: '2-digit',
             minute: '2-digit',
           })}
-          reviewStyle={reviewStyle}
           onCopy={onCopy}
           isGenerating={true}
         />

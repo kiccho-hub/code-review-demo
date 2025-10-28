@@ -5,6 +5,7 @@ import Image from 'next/image';
 import type { Session } from 'next-auth';
 import { MODEL_NAMES } from '@/lib/constants';
 import type { Message } from '@/types/message';
+import ChatEmptyState from './ChatEmptyState';
 import ReviewResult from './ReviewResult';
 
 interface ChatMessagesProps {
@@ -28,6 +29,11 @@ const ChatMessages = ({
   selectedModel,
 }: ChatMessagesProps) => {
   const displayMessages = messages.filter((msg) => msg.role !== 'system');
+
+  // メッセージが空で生成中でもない場合はEmptyStateを表示
+  if (displayMessages.length === 0 && !isGenerating) {
+    return <ChatEmptyState />;
+  }
 
   return (
     <>

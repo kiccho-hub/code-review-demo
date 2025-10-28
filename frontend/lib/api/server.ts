@@ -1,13 +1,58 @@
 /**
  * サーバーサイド専用のAPI呼び出しユーティリティ
- * Server Componentsで使用（cookies()を利用）
+ * Server Componentsで使用
+ *
+ * SSRからバックエンドへのAPI呼び出しは、Next.jsプロキシを経由できないため、
+ * JWTトークンを直接生成してAuthorizationヘッダーで送信する。
  */
 
-import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { config } from '@/lib/config';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
 import type { ChatSessionResponseWithMessages } from './sessions';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+/**
+ * SSR用: NextAuthセッションからJWTを生成してAuthorizationヘッダーを作成
+ */
+async function createAuthHeaders(): Promise<Record<string, string>> {
+  try {
+    // NextAuth.jsのセッションをサーバーサイドで取得
+    const session = await getServerSession(authOptions);
+
+    if (!session || !session.user || !session.user.email) {
+      return {
+        'Content-Type': 'application/json',
+      };
+    }
+
+    // JWT生成（バックエンドが検証可能な形式）
+    const jwtToken = jwt.sign(
+      {
+        email: session.user.email,
+        name: session.user.name,
+        image: session.user.image,
+        userId: session.user.id,
+      },
+      config.nextAuth.secret,
+      {
+        algorithm: 'HS256',
+        expiresIn: '15m', // 15分の短命トークン
+      }
+    );
+
+    return {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwtToken}`,
+    };
+  } catch (error) {
+    console.error('[SSR AUTH] Failed to create auth headers:', error);
+    return {
+      'Content-Type': 'application/json',
+    };
+  }
+}
 
 /**
  * サーバーサイドでAPIキー状態を取得
@@ -15,22 +60,22 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 export const getApiKeyStatusServer =
   async (): Promise<ApiKeyStatusResponse | null> => {
     try {
-      const cookieStore = await cookies();
-      const sessionToken = cookieStore.get('next-auth.session-token')?.value;
+      // JWT生成してAuthorizationヘッダーを作成
+      const headers = await createAuthHeaders();
 
-      if (!sessionToken) {
-        // 未ログインの場合はnullを返す
+      // Authorizationヘッダーがない = 未ログイン
+      if (!headers.Authorization) {
         return null;
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/status`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `next-auth.session-token=${sessionToken}`,
-        },
-        cache: 'no-store', // SSR用にキャッシュを無効化
-      });
+      const response = await fetch(
+        `${config.backendUrl}/api/v1/api-keys/status`,
+        {
+          method: 'GET',
+          headers,
+          cache: 'no-store', // SSR用にキャッシュを無効化
+        }
+      );
 
       // 403はログイン済みだがAPIキー未登録 → null返却（エラーではない）
       if (response.status === 403) {
@@ -59,22 +104,19 @@ export const getSessionWithMessagesServer = async (
   sessionId: string
 ): Promise<ChatSessionResponseWithMessages | null> => {
   try {
-    const cookieStore = await cookies();
-    const sessionToken = cookieStore.get('next-auth.session-token')?.value;
+    // JWT生成してAuthorizationヘッダーを作成
+    const headers = await createAuthHeaders();
 
-    if (!sessionToken) {
-      // 未ログインの場合はnullを返す
+    // Authorizationヘッダーがない = 未ログイン
+    if (!headers.Authorization) {
       return null;
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/sessions/${sessionId}?include_messages=true`,
+      `${config.backendUrl}/api/v1/sessions/${sessionId}?include_messages=true`,
       {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `next-auth.session-token=${sessionToken}`,
-        },
+        headers,
         cache: 'no-store', // SSR用にキャッシュを無効化
       }
     );

@@ -35,10 +35,6 @@ export const authOptions: NextAuthOptions = {
         token.image = user.image;
         token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
 
-        console.log(
-          `[AUTH DEBUG] Initial login for user: ${user.email}, trigger: ${trigger}`
-        );
-
         // バックエンドでユーザーを作成または取得
         try {
           let backendUser;
@@ -46,20 +42,12 @@ export const authOptions: NextAuthOptions = {
           // 既存のuserIdがあれば、まずDBから取得を試みる
           // （リフレッシュ時やブラウザ再起動時はuserIdが保持されている）
           if (token.userId) {
-            console.log(
-              `[AUTH DEBUG] Token already has userId: ${token.userId}, skipping user creation`
-            );
             try {
               backendUser = await getUser(token.userId as string);
-              console.log('[AUTH DEBUG] User found in DB:', backendUser.id);
             } catch (error: any) {
               // 404エラー: ユーザーがDBから削除された（異常事態）
               // この場合は新規作成を試みる
               if (error.response?.status === 404) {
-                console.warn(
-                  '[AUTH DEBUG] User not found in DB, recreating:',
-                  token.userId
-                );
                 backendUser = null;
               } else {
                 // その他のエラーは再スロー
@@ -70,28 +58,16 @@ export const authOptions: NextAuthOptions = {
 
           // ユーザーが存在しない場合、新規作成
           if (!backendUser) {
-            console.log(
-              `[AUTH DEBUG] Creating new user for email: ${user.email}`
-            );
             backendUser = await createUser({
               email: user.email ?? '',
               name: user.name ?? '',
               image: user.image,
             });
-            console.log('[AUTH DEBUG] User created:', backendUser.id);
           }
 
           // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
           token.hasApiKey = !!backendUser.openai_api_key_encrypted; // APIキーが存在する場合はtrue
-
-          // デバッグログ: APIキー判定状態を確認
-          console.log('[AUTH DEBUG] backendUser:', backendUser);
-          console.log(
-            '[AUTH DEBUG] openai_api_key_encrypted:',
-            backendUser.openai_api_key_encrypted
-          );
-          console.log('[AUTH DEBUG] hasApiKey:', token.hasApiKey);
         } catch (error) {
           console.error('[AUTH ERROR] Error during user registration:', error);
           // エラーをthrowしてログインを失敗させる
@@ -106,7 +82,6 @@ export const authOptions: NextAuthOptions = {
 
       if (now - accessTokenIssuedAt > accessTokenMaxAge) {
         token.accessTokenIssuedAt = now;
-        console.log('Access token refreshed for user:', token.email);
       }
 
       return token;

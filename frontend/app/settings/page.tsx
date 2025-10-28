@@ -3,10 +3,12 @@
  * SSRでセッション取得、ユーザーデータ・APIキー状態をフェッチ
  */
 
+import jwt from 'jsonwebtoken';
 import dynamic from 'next/dynamic';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { config } from '@/lib/config';
 import { ROUTES } from '@/lib/constants';
 
 // Client Componentを動的インポート（index.tsを経由せず直接パス指定）
@@ -17,15 +19,40 @@ const SettingsPageClient = dynamic(
 
 /**
  * バックエンドからユーザー情報を取得（SSR）
+ * JWT認証を使用
  */
 async function getUserData(userId: string) {
   try {
+    // NextAuth.jsのセッションをサーバーサイドで取得
+    const session = await getServerSession(authOptions);
+
+    if (!session || !session.user || !session.user.email) {
+      console.error('[SSR] No authentication session found');
+      return null;
+    }
+
+    // JWT生成（バックエンドが検証可能な形式）
+    const jwtToken = jwt.sign(
+      {
+        email: session.user.email,
+        name: session.user.name,
+        image: session.user.image,
+        userId: session.user.id,
+      },
+      config.nextAuth.secret,
+      {
+        algorithm: 'HS256',
+        expiresIn: '15m', // 15分の短命トークン
+      }
+    );
+
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/v1/users/${userId}`,
+      `${config.backendUrl}/api/v1/users/${userId}`,
       {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${jwtToken}`,
         },
         cache: 'no-store', // SSRで常に最新データを取得
       }

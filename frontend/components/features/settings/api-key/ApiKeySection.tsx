@@ -61,13 +61,10 @@ const ApiKeySection = ({
     setIsDeleteDialogOpen(false);
 
     try {
-      console.log('[API KEY DELETE] Starting deletion...');
       await onDelete();
-      console.log('[API KEY DELETE] Deletion successful');
       setShowForm(true);
       setIsEditing(false);
     } catch (error) {
-      console.error('[API KEY DELETE ERROR]', error);
       alert('APIキーの削除に失敗しました。もう一度お試しください。');
     }
   };
@@ -87,7 +84,6 @@ const ApiKeySection = ({
       setShowForm(false);
       setIsEditing(false);
     } catch (error) {
-      console.error('APIキー保存エラー:', error);
       throw error;
     }
   };

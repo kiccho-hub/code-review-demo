@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import type { Message } from '@/components/features/new';
-import CodeReviewClientNew from '@/components/features/review/CodeReviewClientNew';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import { getSessionWithMessagesServer } from '@/lib/api/server';
 import { getUser } from '@/lib/api/users';
 import { authOptions } from '@/lib/auth';
@@ -527,9 +527,9 @@ const HistoryDetailPage = async ({
     }
   }
 
-  // CodeReviewClientNewを再利用（初期値を渡す）
+  // CodeReviewClientを再利用（初期値を渡す）
   return (
-    <CodeReviewClientNew
+    <CodeReviewClient
       session={session}
       hasApiKey={hasApiKey}
       initialMessages={initialMessages}

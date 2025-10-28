@@ -17,6 +17,7 @@ interface CustomSelectProps {
   onChange: (value: string) => void;
   placeholder?: string;
   label?: string;
+  disabled?: boolean; // 全体のdisabled制御
 }
 
 /**
@@ -28,6 +29,7 @@ const CustomSelect = ({
   onChange,
   placeholder = '選択してください',
   label,
+  disabled = false,
 }: CustomSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<'bottom' | 'top'>(
@@ -75,6 +77,7 @@ const CustomSelect = ({
 
   // ドロップダウン位置判定とトグル
   const handleToggleDropdown = () => {
+    if (disabled) return; // disabledの場合は何もしない
     if (!isOpen && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const viewportHeight = window.innerHeight;
@@ -104,6 +107,7 @@ const CustomSelect = ({
       <SelectTrigger
         type="button"
         isOpen={isOpen}
+        disabled={disabled}
         onClick={handleToggleDropdown}
       >
         {label && <SelectLabel>{label}</SelectLabel>}
@@ -138,17 +142,17 @@ const SelectContainer = styled(Box)(() => ({
 }));
 
 const SelectTrigger = styled('button', {
-  shouldForwardProp: (prop) => prop !== 'isOpen',
-})<{ isOpen?: boolean }>(({ theme, isOpen }) => ({
+  shouldForwardProp: (prop) => prop !== 'isOpen' && prop !== 'disabled',
+})<{ isOpen?: boolean; disabled?: boolean }>(({ theme, isOpen, disabled }) => ({
   width: '100%',
   padding: theme.spacing(1, 5, 1, 2),
   border: `1px solid ${isOpen ? theme.palette.primary[500] : theme.palette.grey[300]}`,
   borderRadius: theme.spacing(1), // --radius-md
   ...theme.typography.body2, // 14pxに統一
   fontWeight: 500,
-  color: theme.palette.grey[900],
-  backgroundColor: 'white',
-  cursor: 'pointer',
+  color: disabled ? theme.palette.grey[400] : theme.palette.grey[900],
+  backgroundColor: disabled ? theme.palette.grey[50] : 'white',
+  cursor: disabled ? 'not-allowed' : 'pointer',
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
   display: 'flex',
   alignItems: 'center',
@@ -158,15 +162,20 @@ const SelectTrigger = styled('button', {
   fontFamily: theme.typography.fontFamily,
   textAlign: 'left',
   boxShadow: isOpen ? '0 0 0 3px rgba(59, 130, 246, 0.1)' : 'none',
-  '&:hover': {
-    borderColor: theme.palette.grey[400],
-    backgroundColor: theme.palette.grey[50],
-  },
-  '&:focus': {
-    outline: 'none',
-    borderColor: theme.palette.primary[500],
-    boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.1)',
-  },
+  opacity: disabled ? 0.6 : 1,
+  '&:hover': disabled
+    ? {}
+    : {
+        borderColor: theme.palette.grey[400],
+        backgroundColor: theme.palette.grey[50],
+      },
+  '&:focus': disabled
+    ? {}
+    : {
+        outline: 'none',
+        borderColor: theme.palette.primary[500],
+        boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.1)',
+      },
 }));
 
 const ArrowIcon = styled(KeyboardArrowDownIcon, {

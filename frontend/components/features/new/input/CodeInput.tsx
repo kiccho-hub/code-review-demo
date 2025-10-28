@@ -10,6 +10,8 @@ interface CodeInputProps {
   isAuthenticated?: boolean;
   isInitializing?: boolean; // 初期化中フラグを追加
   maxLength?: number;
+  onInputChange?: (value: string) => void; // 入力値変更時のコールバック
+  originalCode?: string; // Original Codeの有無をチェックするために追加
 }
 
 /**
@@ -21,18 +23,25 @@ const CodeInput = ({
   isAuthenticated = false,
   isInitializing = false, // 初期化中フラグを受け取る
   maxLength,
+  onInputChange,
+  originalCode = '', // Original Codeを受け取る
 }: CodeInputProps) => {
   const [value, setValue] = useState('');
   const [isComposing, setIsComposing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // 入力値が変更された時に親コンポーネントに通知
+  const handleValueChange = (newValue: string) => {
+    setValue(newValue);
+    onInputChange?.(newValue);
+  };
 
   const maxChars =
     maxLength ||
     (isAuthenticated
       ? CHARACTER_LIMITS.INPUT.AUTHENTICATED
       : CHARACTER_LIMITS.INPUT.GUEST);
-  const charCount = value.length;
-  const isOverLimit = charCount > maxChars;
+  const isOverLimit = value.length > maxChars;
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -82,26 +91,22 @@ const CodeInput = ({
    * メッセージ送信処理
    */
   const handleSend = () => {
-    // 初期化中、生成中、空欄、文字数オーバーの場合は送信しない
-    if (isInitializing || isGenerating || !value.trim() || isOverLimit) return;
+    // Original Codeがない、初期化中、生成中、文字数オーバーの場合は送信しない
+    // チャット入力値が空でもレビュー実行可能（レビュー観点に基づくレビュー）
+    if (!originalCode.trim() || isInitializing || isGenerating || isOverLimit)
+      return;
 
     onSend(value.trim());
-    setValue('');
+    handleValueChange(''); // 送信後は空にする
   };
 
   return (
     <InputContainer data-testid="code-input">
-      {/* 文字数カウンター（フォーム上部に固定） */}
-      <CharCounter isOverLimit={isOverLimit} data-testid="char-counter">
-        {charCount.toLocaleString('ja-JP')} / {maxChars.toLocaleString('ja-JP')}{' '}
-        文字
-      </CharCounter>
-
       <InputWrapper>
         <InputField
           ref={textareaRef}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => handleValueChange(e.target.value)}
           onKeyDown={handleKeyDown}
           onCompositionStart={handleCompositionStart}
           onCompositionEnd={handleCompositionEnd}
@@ -113,7 +118,10 @@ const CodeInput = ({
         <SendButton
           onClick={handleSend}
           disabled={
-            isInitializing || isGenerating || !value.trim() || isOverLimit
+            !originalCode.trim() ||
+            isInitializing ||
+            isGenerating ||
+            isOverLimit
           }
           isGenerating={isGenerating}
           data-testid="send-button"
@@ -157,18 +165,7 @@ const LoadingSpinner = () => (
 const InputContainer = styled(Box)({
   display: 'flex',
   flexDirection: 'column',
-  gap: '8px',
 });
-
-const CharCounter = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'isOverLimit',
-})<{ isOverLimit: boolean }>(({ theme, isOverLimit }) => ({
-  ...theme.typography.caption, // theme.typographyを使用（12px）
-  color: isOverLimit ? theme.palette.error.main : theme.palette.grey[600],
-  fontWeight: isOverLimit ? 600 : 400,
-  textAlign: 'right',
-  pointerEvents: 'none',
-}));
 
 const InputWrapper = styled(Box)(({ theme }) => ({
   position: 'relative',

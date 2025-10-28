@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-10-28 21:30 JST
+**最終更新**: 2025-10-28 23:15 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -36,7 +36,7 @@
 - **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
 - **1日の開発時間**: 2.5時間
 - **総開発時間**: 33.5時間
-- **進捗率**: 57% (12/21 Issues完了)
+- **進捗率**: 62% (13/21 Issues完了)
 
 ### Phase別進捗管理表
 
@@ -54,7 +54,7 @@
 | Phase 9 | [#22](https://github.com/kiccho-hub/code-review-demo/issues/22) | モデル選択機能 | 10/21 (月) | 1.5h | ✅ Closed | 2025-10-19 | [#47](https://github.com/kiccho-hub/code-review-demo/pull/47) |
 | Phase 10 | [#23](https://github.com/kiccho-hub/code-review-demo/issues/23) | レビュー機能実装 | 10/21-22 | 2.5h | ✅ Closed | 2025-10-19 | [#48](https://github.com/kiccho-hub/code-review-demo/pull/48) |
 | Phase 11 | [#24](https://github.com/kiccho-hub/code-review-demo/issues/24) | TinySwallow統合 | 10/22-23 | 2.5h | ✅ Closed | 2025-10-24 | [#49](https://github.com/kiccho-hub/code-review-demo/pull/49) |
-| Phase 11.5 | [#52](https://github.com/kiccho-hub/code-review-demo/issues/52) | GPT-4o フロントエンド統合（最優先） | 10/29 (火) | 2.0h | 🔵 Open | - | - |
+| Phase 11.5 | [#52](https://github.com/kiccho-hub/code-review-demo/issues/52) | GPT-4o フロントエンド統合（最優先） | 10/29 (火) | 2.0h | ✅ Closed | 2025-10-28 | [#53](https://github.com/kiccho-hub/code-review-demo/pull/53) |
 | Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | 🔵 Open | - | - |
 | Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 10/24 (木) | 1.0h | 🔵 Open | - | - |
 | Phase 14 | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | エラーハンドリング・UX | 10/24-25 | 1.5h | 🔵 Open | - | - |
@@ -63,7 +63,7 @@
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
-| **合計** | **21 Issues** | - | - | **33.5h** | **12 Closed / 9 Open** | - | **12 PRs** |
+| **合計** | **21 Issues** | - | - | **33.5h** | **13 Closed / 8 Open** | - | **13 PRs** |
 
 ### PR マージ後の同期手順
 
@@ -324,10 +324,10 @@ git push
 
 ---
 
-### Phase 11.5: GPT-4o フロントエンド統合（最優先）
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #52 | 🔵 Open | 10/29 (火) | 2.0h | [Phase 11.5: GPT-4o フロントエンド統合（最優先）](https://github.com/kiccho-hub/code-review-demo/issues/52) |
+### Phase 11.5: GPT-4o フロントエンド統合（最優先） ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #52 | ✅ Closed | 10/29 (火) | 2.0h | 2025-10-28 | [Phase 11.5: GPT-4o フロントエンド統合（最優先）](https://github.com/kiccho-hub/code-review-demo/issues/52) |
 
 **タスク概要**:
 - Server-Sent Events（SSE）でGPT-4oレスポンスをストリーミング受信
@@ -336,22 +336,16 @@ git push
 - 認証トークン取得ユーティリティ実装
 - GPT-4o固有のエラーハンドリング強化
 
-**優先度**: 🔴 **最優先** - Phase 12より前に実装必須
-
-**実装ステップ**:
-1. フロントエンドSSEクライアント実装（`useChatGeneration.ts`）
-2. NextAuth.jsセッショントークン取得ヘルパー
-3. エラーハンドリング強化（APIキー未登録、無効、レート制限）
-4. モデル選択時のUI/UX改善（バナー表示、オンライン/オフライン制御）
-
-**完了条件**:
-- `useChatGeneration.ts`でGPT-4o生成が正常に動作
-- SSEストリーミングでリアルタイムレスポンス表示
-- APIキー未登録時の適切なエラーメッセージ表示
-- オンライン/オフライン状態に応じたモデル選択制御
-- バックエンドプロキシ経由でOpenAI API正常呼び出し
-- レート制限、認証エラーのエラーハンドリング動作
-- TinySwallowとGPT-4oの両方でレビュー機能正常動作
+**完了内容**:
+- PR #53でマージ完了
+- Monaco Editor初期化エラー修正（SSR対応）
+- GPT-4oフロントエンド統合完了
+- SSEストリーミング実装完了
+- 共有コンポーネント追加（ReviewControls, ChatEmptyState）
+- カスタムHooks追加（useTinySwallowManager）
+- バックエンドAPI改修（GPT-4o専用エンドポイント化）
+- デフォルトモードをChatに変更
+- Original Code必須警告UI追加
 
 ---
 
@@ -483,25 +477,25 @@ git push
 - ✅ Phase 4完了（PR #41）
 - ✅ Phase 5完了（PR #43）
 - ✅ Phase 6完了（PR #44）
-- ✅ Phase 7完了（Issue #20 Closed: 2025-10-17）
-- ✅ Phase 8完了（Issue #21 Closed: 2025-10-18）
-- ✅ Phase 9完了（Issue #22 Closed: 2025-10-19）
-- ✅ Phase 10完了（Issue #23 Closed: 2025-10-19）
-- ✅ Phase 11完了（Issue #24 Closed: 2025-10-24）
-- 🎯 **次: Phase 11.5 - GPT-4o フロントエンド統合（最優先）（Issue #52）**
+- ✅ Phase 7完了（PR #45, Issue #20 Closed: 2025-10-17）
+- ✅ Phase 8完了（PR #46, Issue #21 Closed: 2025-10-18）
+- ✅ Phase 9完了（PR #47, Issue #22 Closed: 2025-10-19）
+- ✅ Phase 10完了（PR #48, Issue #23 Closed: 2025-10-19）
+- ✅ Phase 11完了（PR #49, Issue #24 Closed: 2025-10-24）
+- ✅ Phase 11.5完了（PR #53, Issue #52 Closed: 2025-10-28）
+- 🎯 **次: Phase 12 - データ永続化（Issue #25）**
 
-### Phase 11.5 開始手順
+### Phase 12 開始手順
 
-1. **Issue確認**: [Phase 11.5: GPT-4o フロントエンド統合（最優先） (#52)](https://github.com/kiccho-hub/code-review-demo/issues/52)
+1. **Issue確認**: [Phase 12: データ永続化 (#25)](https://github.com/kiccho-hub/code-review-demo/issues/25)
 2. **タスク実施**:
-   - フロントエンドSSEクライアント実装（`useChatGeneration.ts`）
-   - NextAuth.jsセッショントークン取得ヘルパー
-   - GPT-4o固有のエラーハンドリング強化
-   - モデル選択時のUI/UX改善
+   - SessionStorage（ゲスト）実装
+   - IndexedDB（ログイン）実装
+   - 履歴保存・取得・削除API実装
 3. **PR作成・マージ**: フィーチャーブランチ → main
-4. **GitHub IssueをClose**: `gh issue close 52 --comment "Phase完了: PR #XX でマージ済み"`
-5. **TASKS.md更新**: Phase別進捗管理表のPhase 11.5行を更新
-6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 11.5 completed"`
+4. **GitHub IssueをClose**: `gh issue close 25 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 12行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 12 completed"`
 
 ---
 

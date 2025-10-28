@@ -2,17 +2,22 @@
  * チャット生成Hook
  *
  * モデル別（TinySwallow / GPT-4o）のメッセージ生成ロジックを提供
- * CodeReviewClientから生成ロジックを分離し、再利用可能にする
+ * handleReviewとhandleSendMessageのビジネスロジックも提供
+ * CodeReviewClientから生成ロジックとビジネスロジックを完全に分離
  */
 
 import type { Message } from '@/components/features/new';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { config, isDevelopment } from '@/lib/config';
 import {
   getReviewPrompt,
   type CustomPerspective,
   type ReviewPerspective,
 } from '@/lib/prompts/reviewPrompts';
 import { getTinySwallowService } from '@/lib/services/tinyswallow';
+import { StreamParser } from '@/lib/services/streamParser';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
+import type { Session } from 'next-auth';
 import { useCallback, useState } from 'react';
 
 // 生成モード（レビューモード or チャットモード）
@@ -20,18 +25,32 @@ type GenerationMode = 'review' | 'chat';
 
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
-  isAuthenticated: boolean;
+  session: Session | null;
+  hasApiKey: boolean;
+  canExecuteReview: boolean; // TinySwallow実行可否（useTinySwallowManagerから取得）
+  isModelDownloaded: boolean; // TinySwallowダウンロード済みフラグ
+  isInitializing: boolean; // TinySwallow初期化中フラグ
+  onToast: (
+    message: string,
+    type: 'success' | 'error' | 'warning' | 'info'
+  ) => void;
   onError?: (error: Error) => void;
   onStreamChunk?: (chunk: string) => void; // ストリーミング時のチャンクコールバック
 }
 
 export const useChatGeneration = ({
   selectedModel,
-  isAuthenticated,
+  session,
+  hasApiKey,
+  canExecuteReview,
+  isModelDownloaded,
+  isInitializing,
+  onToast,
   onError,
   onStreamChunk,
 }: UseChatGenerationOptions) => {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [streamParser] = useState(() => new StreamParser()); // StreamParserインスタンスを保持
 
   /**
    * メッセージ生成（ストリーミング対応）
@@ -60,7 +79,7 @@ export const useChatGeneration = ({
             originalCode,
             userInput,
             language,
-            isAuthenticated,
+            !!session,
             mode,
             perspective,
             onStreamChunk
@@ -69,8 +88,18 @@ export const useChatGeneration = ({
 
           return res;
         } else if (selectedModel === MODEL_NAMES.GPT4O) {
-          // GPT-4o生成（将来実装）
-          throw new Error('GPT-4o is not implemented yet');
+          // GPT-4o生成（SSEストリーミング対応）
+          const res = await generateWithGPT4o(
+            originalCode,
+            userInput,
+            language,
+            mode,
+            perspective,
+            onStreamChunk
+          );
+          setIsGenerating(false);
+
+          return res;
         }
 
         throw new Error('Unknown model');
@@ -80,7 +109,7 @@ export const useChatGeneration = ({
         throw error;
       }
     },
-    [selectedModel, isAuthenticated, onError, onStreamChunk]
+    [selectedModel, session, onError, onStreamChunk]
   );
 
   /**
@@ -95,9 +124,286 @@ export const useChatGeneration = ({
     }
   }, [isGenerating]);
 
+  /**
+   * レビュー実行（レビューモード専用）
+   *
+   * @param originalCode - レビュー対象コード
+   * @param language - プログラミング言語
+   * @param perspective - レビュー観点
+   * @param messages - 現在のメッセージ履歴
+   * @param setMessages - メッセージ更新関数
+   * @param setImprovedCode - Improved Code更新関数
+   * @returns 生成されたアシスタントメッセージ、またはエラー時はnull
+   */
+  const handleReview = useCallback(
+    async (
+      originalCode: string,
+      language: string | null,
+      perspective: string,
+      messages: Message[],
+      setMessages: (
+        messages: Message[] | ((prev: Message[]) => Message[])
+      ) => void,
+      setImprovedCode: (code: string) => void
+    ): Promise<Message | null> => {
+      // 入力検証
+      if (!originalCode || originalCode.trim() === '') {
+        onToast('コードを入力してください', 'warning');
+        return null;
+      }
+
+      // TinySwallow実行可否チェック
+      if (!canExecuteReview) {
+        if (!isModelDownloaded) {
+          onToast('TinySwallowをダウンロードしてください', 'warning');
+        } else if (isInitializing) {
+          onToast('TinySwallowを初期化中です。しばらくお待ちください', 'info');
+        }
+        return null;
+      }
+
+      // 言語検出
+      const currentLanguage = language || (await detectLanguage(originalCode));
+      const perspectiveKey = perspective as ReviewPerspective;
+
+      // ユーザーメッセージを作成
+      const userMessage: Message = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: `以下の${currentLanguage}コードをレビューしてください（観点: ${perspectiveKey}）`,
+        originalCode: originalCode,
+        improvedCode: '',
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        language: currentLanguage,
+        review_perspective: perspectiveKey,
+      };
+
+      // ユーザーメッセージを追加
+      const updatedMessages = [...messages, userMessage];
+      setMessages(updatedMessages);
+
+      // StreamParserをリセット
+      streamParser.reset();
+
+      try {
+        onToast('レビューを開始しました', 'info');
+
+        // GPT-4o専用の認証チェック
+        if (selectedModel === MODEL_NAMES.GPT4O) {
+          if (!session) {
+            onToast('GPT-4oを使用するにはログインが必要です', 'error');
+            return null;
+          }
+
+          if (!hasApiKey) {
+            onToast(
+              'OpenAI APIキーが登録されていません。設定ページでAPIキーを登録してください。',
+              'error'
+            );
+            return null;
+          }
+        }
+
+        // メッセージ生成
+        const fullResponse = await generateMessage(
+          originalCode,
+          '',
+          currentLanguage,
+          'review',
+          perspectiveKey
+        );
+
+        // パース結果を取得
+        const result = streamParser.parseComplete(fullResponse);
+        const content = result.content;
+        const code = result.code;
+
+        // アシスタントメッセージを作成
+        const assistantMessage: Message = {
+          id: `assistant-${Date.now()}`,
+          role: 'assistant',
+          content: content,
+          originalCode: originalCode,
+          improvedCode: code || '',
+          modelName: selectedModel,
+          timestamp: new Date().toLocaleTimeString('ja-JP', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          language: currentLanguage,
+          review_perspective: perspectiveKey,
+        };
+
+        setMessages((prev) => [...prev, assistantMessage]);
+
+        // Improved Codeの更新
+        if (code) {
+          setImprovedCode(code);
+        }
+
+        onToast('レビューが完了しました', 'success');
+        return assistantMessage;
+      } catch (error) {
+        onToast('レビュー中にエラーが発生しました', 'error');
+        return null;
+      }
+    },
+    [
+      canExecuteReview,
+      isModelDownloaded,
+      isInitializing,
+      selectedModel,
+      session,
+      hasApiKey,
+      generateMessage,
+      streamParser,
+      onToast,
+    ]
+  );
+
+  /**
+   * チャットメッセージ送信（チャットモード専用）
+   *
+   * @param content - ユーザーのチャット入力
+   * @param originalCode - Original Code
+   * @param language - プログラミング言語
+   * @param messages - 現在のメッセージ履歴
+   * @param setMessages - メッセージ更新関数
+   * @param setImprovedCode - Improved Code更新関数
+   * @returns 生成されたアシスタントメッセージ、またはエラー時はnull
+   */
+  const handleSendMessage = useCallback(
+    async (
+      content: string,
+      originalCode: string,
+      language: string | null,
+      messages: Message[],
+      setMessages: (
+        messages: Message[] | ((prev: Message[]) => Message[])
+      ) => void,
+      setImprovedCode: (code: string) => void
+    ): Promise<Message | null> => {
+      // 入力検証
+      if (!content || content.trim() === '') {
+        onToast('メッセージを入力してください', 'warning');
+        return null;
+      }
+
+      // TinySwallow実行可否チェック
+      if (!canExecuteReview) {
+        if (!isModelDownloaded) {
+          onToast('TinySwallowをダウンロードしてください', 'warning');
+        } else if (isInitializing) {
+          onToast('TinySwallowを初期化中です。しばらくお待ちください', 'info');
+        }
+        return null;
+      }
+
+      // ユーザーメッセージを作成
+      const userMessage: Message = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content,
+        originalCode: originalCode,
+        improvedCode: '',
+        timestamp: new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        language: language || 'javascript',
+        review_perspective: undefined,
+      };
+
+      // ユーザーメッセージを追加
+      const updatedMessages = [...messages, userMessage];
+      setMessages(updatedMessages);
+
+      // StreamParserをリセット
+      streamParser.reset();
+
+      try {
+        onToast('レビューを開始しました', 'info');
+
+        // GPT-4o専用の認証チェック
+        if (selectedModel === MODEL_NAMES.GPT4O) {
+          if (!session) {
+            onToast('GPT-4oを使用するにはログインが必要です', 'error');
+            return null;
+          }
+
+          if (!hasApiKey) {
+            onToast(
+              'OpenAI APIキーが登録されていません。設定ページでAPIキーを登録してください。',
+              'error'
+            );
+            return null;
+          }
+        }
+
+        // メッセージ生成
+        const fullResponse = await generateMessage(
+          originalCode,
+          content,
+          language || 'javascript',
+          'chat'
+        );
+
+        // パース結果を取得
+        const result = streamParser.parseComplete(fullResponse);
+        const responseContent = result.content;
+        const responseCode = result.code;
+
+        // アシスタントメッセージを作成
+        const newMessage: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: responseContent,
+          originalCode: originalCode,
+          improvedCode: responseCode || '',
+          modelName: selectedModel,
+          timestamp: new Date().toLocaleTimeString('ja-JP', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          language: language || 'javascript',
+          review_perspective: undefined,
+        };
+
+        setMessages((prev) => [...prev, newMessage]);
+
+        // Improved Codeの更新
+        if (responseCode) {
+          setImprovedCode(responseCode);
+        }
+
+        onToast('レビューが完了しました', 'success');
+        return newMessage;
+      } catch (error) {
+        onToast('レビュー中にエラーが発生しました', 'error');
+        return null;
+      }
+    },
+    [
+      canExecuteReview,
+      isModelDownloaded,
+      isInitializing,
+      selectedModel,
+      session,
+      hasApiKey,
+      generateMessage,
+      streamParser,
+      onToast,
+    ]
+  );
+
   return {
     isGenerating,
     generateMessage,
+    handleReview,
+    handleSendMessage,
     cleanup,
   };
 };
@@ -310,4 +616,136 @@ function checkPromptLimit(
     totalLength,
     limit,
   };
+}
+
+/**
+ * GPT-4oでメッセージ生成（SSEストリーミング対応）
+ *
+ * @param originalCode - Original Code（現在のコードエディタの内容）
+ * @param userInput - ユーザーの新しい入力（レビューモード時は未使用、チャットモード時は質問文）
+ * @param language - プログラミング言語
+ * @param mode - 生成モード（'review' | 'chat'）
+ * @param perspective - レビュー観点（レビューモード時のみ必須）
+ * @param onStreamChunk - ストリーミングチャンクコールバック
+ * @returns 生成されたAIレスポンス全文
+ */
+async function generateWithGPT4o(
+  originalCode: string,
+  userInput: string,
+  language: string,
+  mode: GenerationMode,
+  perspective: ReviewPerspective | CustomPerspective | undefined,
+  onStreamChunk?: (chunk: string) => void
+): Promise<string> {
+  // 1. Next.jsプロキシ経由でバックエンドAPIにリクエスト送信
+  const apiUrl = '/api/backend-proxy/v1/reviews/stream';
+
+  // モードに応じてリクエストボディを構築
+  const requestBody: any = {
+    code: originalCode,
+    language,
+    mode,
+  };
+
+  // reviewモードではperspectiveを含める
+  if (mode === 'review' && perspective) {
+    requestBody.perspective = perspective;
+  }
+
+  // chatモードではinputを含める
+  if (mode === 'chat' && userInput) {
+    requestBody.input = userInput;
+  }
+
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include', // HTTP-only CookieをNext.jsサーバーに送信
+    body: JSON.stringify(requestBody),
+  });
+
+  // 2. HTTPステータスコードチェック
+  if (!response.ok) {
+    const errorData = await response
+      .json()
+      .catch(() => ({ detail: 'Unknown error' }));
+    throw new Error(
+      errorData.detail || `HTTP ${response.status}: ${response.statusText}`
+    );
+  }
+
+  // 3. SSEストリームの読み取り
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error('ReadableStreamが取得できませんでした');
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let fullResponse = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+
+    if (done) {
+      if (isDevelopment) {
+        console.log('[GPT-4o] Stream completed');
+      }
+      break;
+    }
+
+    // 4. チャンクをデコードしてバッファに追加
+    buffer += decoder.decode(value, { stream: true });
+
+    // 5. SSE形式のデータを行ごとに処理
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || ''; // 最後の不完全な行はバッファに残す
+
+    for (const line of lines) {
+      if (!line.trim() || !line.startsWith('data: ')) {
+        continue;
+      }
+
+      const data = line.slice(6); // "data: " を除去
+
+      // ストリーム終了シグナル
+      if (data === '[DONE]') {
+        if (isDevelopment) {
+          console.log('[GPT-4o] Received [DONE] signal');
+        }
+        return fullResponse;
+      }
+
+      try {
+        const parsed = JSON.parse(data);
+
+        // エラーメッセージの場合
+        if (parsed.error) {
+          if (isDevelopment) {
+            console.error('[GPT-4o] Server error:', parsed.error);
+          }
+          throw new Error(parsed.error);
+        }
+
+        // コンテンツチャンクの場合
+        if (parsed.content) {
+          fullResponse += parsed.content;
+          onStreamChunk?.(parsed.content);
+        }
+      } catch (parseError) {
+        if (isDevelopment) {
+          console.error(
+            '[GPT-4o] JSON parse error:',
+            parseError,
+            'Data:',
+            data
+          );
+        }
+      }
+    }
+  }
+
+  return fullResponse;
 }

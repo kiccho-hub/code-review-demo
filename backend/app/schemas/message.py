@@ -17,7 +17,9 @@ class MessageCreate(BaseModel):
 
     chat_session_id: UUID = Field(..., description="チャットセッションID（UUID）")
     role: str = Field(..., description="メッセージの役割（'user' または 'assistant'）")
-    content: str = Field(..., min_length=1, description="メッセージ内容（最大20,000文字）")
+    content: str = Field(
+        ..., min_length=1, description="メッセージ内容（最大20,000文字）"
+    )
     model_name: Optional[str] = Field(
         None, description="使用したLLMモデル（'TinySwallow-1.5B' または 'GPT-4o'）"
     )

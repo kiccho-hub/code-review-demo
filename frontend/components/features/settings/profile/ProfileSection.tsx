@@ -1,5 +1,7 @@
+'use client';
+
 /**
- * プロフィールセクション（Server Component）
+ * プロフィールセクション（Client Component）
  * Googleプロフィール情報を読み取り専用で表示
  */
 
@@ -14,15 +16,6 @@ interface ProfileSectionProps {
 }
 
 const ProfileSection = ({ user }: ProfileSectionProps) => {
-  const _getInitials = (name?: string | null): string => {
-    if (!name) return '?';
-    const parts = name.split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
-
   return (
     <SectionContainer id="profile">
       <SectionHeader>
@@ -37,6 +30,7 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
       <FieldWrapper>
         <FieldLabel>名前</FieldLabel>
         <StyledTextField
+          id="profile-name"
           fullWidth
           value={user.name || ''}
           disabled
@@ -48,6 +42,7 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
       <FieldWrapper>
         <FieldLabel>メールアドレス</FieldLabel>
         <StyledTextField
+          id="profile-email"
           fullWidth
           type="email"
           value={user.email || ''}

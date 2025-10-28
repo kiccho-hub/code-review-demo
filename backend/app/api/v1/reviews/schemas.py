@@ -6,7 +6,7 @@
 import re
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class CodeReviewRequest(BaseModel):
@@ -15,9 +15,10 @@ class CodeReviewRequest(BaseModel):
 
     フィールド:
         code: レビュー対象コード（1〜20,000文字）
-        model_name: 使用モデル（tinyswallow または gpt-4o）
-        style: レビュースタイル（review または explain）
-        language: プログラミング言語（オプション、未指定時は自動判定）
+        language: プログラミング言語
+        mode: 生成モード（review または chat）
+        perspective: レビュー観点（reviewモード時のみ必須）
+        input: ユーザー入力（chatモード時のみ必須）
     """
 
     code: str = Field(
@@ -26,16 +27,25 @@ class CodeReviewRequest(BaseModel):
         max_length=20000,
         description="レビュー対象コード（1〜20,000文字）",
     )
-    model_name: Literal["tinyswallow", "gpt-4o"] = Field(
-        default="tinyswallow", description="使用モデル（tinyswallow または gpt-4o）"
+    language: str = Field(
+        ...,
+        description="プログラミング言語",
     )
-    style: Literal["review", "explain"] = Field(
-        default="review", description="レビュースタイル（review: レビューモード、explain: 解説モード）"
+    mode: Literal["review", "chat"] = Field(
+        ...,
+        description="生成モード（review: レビュー実行、chat: 質問応答）",
     )
-    language: Optional[str] = Field(
-        default=None,
-        pattern="^(python|javascript|typescript|java|go|rust|cpp|c|ruby|php|swift|kotlin|csharp)$",
-        description="プログラミング言語（オプション、未指定時は自動判定）",
+    perspective: Optional[
+        Literal["overall", "security", "performance", "maintainability", "readability"]
+    ] = Field(
+        None,
+        description="レビュー観点（reviewモード時のみ必須）",
+    )
+    input: Optional[str] = Field(
+        None,
+        min_length=1,
+        max_length=1000,
+        description="チャットモードでのユーザー入力（chatモード時のみ必須）",
     )
 
     @field_validator("code")
@@ -56,7 +66,7 @@ class CodeReviewRequest(BaseModel):
             サニタイズ後のコード
 
         Raises:
-            ValueError: 空白のみの入力、または極端に短いコード（10文字未満）の場合
+            ValueError: 空白のみの入力の場合
         """
         # NULL文字の除去（SQLインジェクション対策）
         v = v.replace("\x00", "")
@@ -68,27 +78,72 @@ class CodeReviewRequest(BaseModel):
         if not v.strip():
             raise ValueError("コードを入力してください")
 
-        # 極端に短いコードの警告（10文字未満）
-        if len(v.strip()) < 10:
-            raise ValueError("コードが短すぎます。最低10文字以上のコードを入力してください")
+        return v
+
+    @field_validator("input")
+    @classmethod
+    def sanitize_input(cls, v: Optional[str]) -> Optional[str]:
+        """
+        ユーザー入力のサニタイズ（セキュリティ対策）。
+
+        処理内容:
+            - 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
+            - NULL文字（\x00）を検出・除去
+            - 空白のみの入力をエラー
+
+        Args:
+            v: ユーザー入力
+
+        Returns:
+            サニタイズ後の入力、またはNone
+
+        Raises:
+            ValueError: 空白のみの入力の場合
+        """
+        if v is None:
+            return None
+
+        # NULL文字の除去
+        v = v.replace("\x00", "")
+
+        # 制御文字を除去
+        v = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]", "", v)
+
+        # 空白のみの入力をブロック
+        if not v.strip():
+            raise ValueError("入力が空です。質問を入力してください")
 
         return v
+
+    @model_validator(mode="after")
+    def validate_mode_requirements(self):
+        """
+        モードに応じた必須フィールドのバリデーション。
+
+        - reviewモード: perspectiveが必須、inputは不要
+        - chatモード: inputが必須、perspectiveは不要
+        """
+        if self.mode == "review":
+            if not self.perspective:
+                raise ValueError("reviewモードではperspectiveが必須です")
+            # reviewモードではinputは不要（あっても無視）
+            self.input = None
+        elif self.mode == "chat":
+            if not self.input:
+                raise ValueError("chatモードではinputが必須です")
+            # chatモードではperspectiveは不要（あっても無視）
+            self.perspective = None
+        return self
 
 
 class CodeReviewResponse(BaseModel):
     """
-    コードレビューレスポンススキーマ。
+    コードレビューレスポンススキーマ（非ストリーミング用）。
 
     フィールド:
-        review_text: レビュー結果のテキスト
-        model_name: 使用したモデル名
-        tokens_used: 使用トークン数（GPT-4oの場合のみ）
-        language: 検出されたプログラミング言語
-        session_id: 保存されたセッションID（ログインユーザーの場合のみ）
+        review: レビュー結果
+        improved_code: 改善後のコード（オプション）
     """
 
-    review_text: str
-    model_name: str
-    tokens_used: int = 0
-    language: str
-    session_id: Optional[str] = None
+    review: str = Field(..., description="レビュー結果")
+    improved_code: Optional[str] = Field(None, description="改善後のコード")

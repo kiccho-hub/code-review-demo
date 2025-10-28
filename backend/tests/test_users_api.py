@@ -190,9 +190,7 @@ async def test_create_user_already_exists(
     assert data["name"] == test_user.name  # 元のユーザー名（payloadのnameではない）
 
     # データベースには元のユーザーのみが存在することを検証
-    result = await db_session.execute(
-        select(User).where(User.email == test_user.email)
-    )
+    result = await db_session.execute(select(User).where(User.email == test_user.email))
     users = result.scalars().all()
     assert len(users) == 1
     assert users[0].name == test_user.name  # 元のユーザー名のまま

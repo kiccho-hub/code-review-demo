@@ -2,8 +2,9 @@
 
 import { Box, styled } from '@mui/material';
 import type { ModelName } from '@/lib/constants';
-import { BREAKPOINTS, useDeviceType } from '@/lib/constants/breakpoints';
-import { ModelSelector } from '../model';
+import { useDeviceType } from '@/lib/constants/breakpoints';
+import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
+import { ReviewControls } from '@/components/features/shared';
 import { CodeInput } from './';
 
 interface InputAreaProps {
@@ -14,12 +15,19 @@ interface InputAreaProps {
   isOnline: boolean;
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
-  isInitializing?: boolean; // 初期化中フラグを追加
+  isInitializing?: boolean;
+  onInputChange?: (value: string) => void;
+  perspective: ReviewPerspective;
+  onPerspectiveChange: (perspective: ReviewPerspective) => void;
+  language: string;
+  onLanguageChange: (language: string) => void;
+  chatInputValue: string;
+  originalCode: string; // Original Codeを追加
 }
 
 /**
  * 入力エリアコンポーネント
- * モバイルでは2x2グリッドレイアウト
+ * Chat UIの入力エリアとコントロール群を含む
  */
 const InputArea = ({
   onSend,
@@ -30,6 +38,13 @@ const InputArea = ({
   selectedModel,
   onModelChange,
   isInitializing = false,
+  onInputChange,
+  perspective,
+  onPerspectiveChange,
+  language,
+  onLanguageChange,
+  chatInputValue,
+  originalCode,
 }: InputAreaProps) => {
   const { isMobile } = useDeviceType();
 
@@ -41,40 +56,24 @@ const InputArea = ({
           isGenerating={isGenerating}
           isAuthenticated={isAuthenticated}
           isInitializing={isInitializing}
+          onInputChange={onInputChange}
+          originalCode={originalCode}
         />
 
-        {/* デスクトップ・タブレット: 横並び、モバイル: 2x2グリッド */}
-        {isMobile ? (
-          <MobileControlGrid>
-            {/* モバイル2x2グリッド（上段：モデル選択、下段：言語・送信） */}
-            {isAuthenticated && (
-              <GridItem>
-                <ModelSelector
-                  isAuthenticated={isAuthenticated}
-                  hasApiKey={hasApiKey}
-                  isOnline={isOnline}
-                  selectedModel={selectedModel}
-                  onModelChange={onModelChange}
-                />
-              </GridItem>
-            )}
-            {/* 将来的に観点セレクタ、言語入力、送信ボタンなどを配置 */}
-          </MobileControlGrid>
-        ) : (
-          <SelectorsRow>
-            {isAuthenticated && (
-              <SelectorWrapper>
-                <ModelSelector
-                  isAuthenticated={isAuthenticated}
-                  hasApiKey={hasApiKey}
-                  isOnline={isOnline}
-                  selectedModel={selectedModel}
-                  onModelChange={onModelChange}
-                />
-              </SelectorWrapper>
-            )}
-          </SelectorsRow>
-        )}
+        {/* ReviewControls共通コンポーネントを使用 */}
+        <ReviewControls
+          isAuthenticated={isAuthenticated}
+          hasApiKey={hasApiKey}
+          isOnline={isOnline}
+          selectedModel={selectedModel}
+          onModelChange={onModelChange}
+          perspective={perspective}
+          onPerspectiveChange={onPerspectiveChange}
+          language={language}
+          onLanguageChange={onLanguageChange}
+          chatInputValue={chatInputValue}
+          layout={isMobile ? 'grid' : 'horizontal'}
+        />
       </InputContainer>
     </InputAreaContainer>
   );
@@ -108,37 +107,3 @@ const InputContainer = styled(Box)({
   flexDirection: 'column',
   gap: '12px',
 });
-
-const SelectorsRow = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  flexDirection: 'row', // デスクトップもモバイルも常に横並び
-  alignItems: 'flex-start',
-  gap: theme.spacing(2),
-}));
-
-const SelectorWrapper = styled(Box)(({ theme }) => ({
-  flex: 1,
-  minWidth: '200px',
-
-  [theme.breakpoints.down('sm')]: {
-    minWidth: 'auto',
-    width: '100%',
-  },
-}));
-
-// モバイル用2x2グリッドコンテナ
-const MobileControlGrid = styled(Box)(({ theme }) => ({
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gridTemplateRows: '1fr 1fr',
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(1),
-}));
-
-// グリッドアイテム
-const GridItem = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: theme.spacing(0.5),
-}));

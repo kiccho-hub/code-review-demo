@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { type NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { config } from '@/lib/config';
 
 /**
  * バックエンドAPIプロキシ
@@ -17,10 +18,8 @@ import { getToken } from 'next-auth/jwt';
  * - POST   /api/backend-proxy/v1/api-keys/register
  * - PUT    /api/backend-proxy/v1/api-keys/update
  * - DELETE /api/backend-proxy/v1/api-keys/delete
+ * - POST   /api/backend-proxy/v1/reviews/stream (GPT-4o)
  */
-
-const BACKEND_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
 
 /**
  * 全HTTPメソッドに対応するプロキシハンドラー
@@ -31,24 +30,16 @@ async function handleRequest(
 ) {
   const { path } = await context.params;
   const targetPath = path.join('/');
-  const targetUrl = `${BACKEND_BASE_URL}/api/${targetPath}`;
-
-  console.log(
-    `[PROXY DEBUG] Incoming request: ${request.method} ${targetPath}`
-  );
-  console.log(`[PROXY DEBUG] Target URL: ${targetUrl}`);
+  const targetUrl = `${config.backendUrl}/api/${targetPath}`;
 
   try {
     // 1. NextAuth.jsのJWEトークンをCookieから取得してデコード
     const token = await getToken({
       req: request,
-      secret: process.env.NEXTAUTH_SECRET || 'dev-secret-key-12345',
+      secret: config.nextAuth.secret,
     });
 
-    console.log('[PROXY DEBUG] Token decoded:', token);
-
     if (!token) {
-      console.warn('[PROXY DEBUG] No token found in cookies');
       return NextResponse.json(
         { detail: 'Authentication required' },
         { status: 401 }
@@ -64,19 +55,17 @@ async function handleRequest(
         image: token.image,
         userId: token.userId,
       },
-      process.env.NEXTAUTH_SECRET || 'dev-secret-key-12345',
-      { algorithm: 'HS256' }
-    );
-
-    console.log(
-      `[PROXY DEBUG] JWT token created: ${jwtToken.substring(0, 20)}...`
+      config.nextAuth.secret,
+      {
+        algorithm: 'HS256',
+        expiresIn: '15m', // JWT有効期限: 15分（リクエストごとに再生成）
+      }
     );
 
     // 3. リクエストボディを取得（POST/PUTの場合）
     let body = null;
     if (request.method === 'POST' || request.method === 'PUT') {
       body = await request.json();
-      console.log('[PROXY DEBUG] Request body:', body);
     }
 
     // 4. バックエンドAPIを呼び出し（JWTをAuthorizationヘッダーに付与）
@@ -91,26 +80,33 @@ async function handleRequest(
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    console.log(
-      `[PROXY DEBUG] Backend response status: ${backendResponse.status}`
-    );
-
     // 5. バックエンドのレスポンスをフロントエンドに返却
+    // SSEストリーミングレスポンス（text/event-stream）の場合はそのまま転送
+    const contentType = backendResponse.headers.get('content-type');
+    if (contentType?.includes('text/event-stream')) {
+      // SSEレスポンスをそのまま返す
+      return new NextResponse(backendResponse.body, {
+        status: backendResponse.status,
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        },
+      });
+    }
+
+    // 通常のJSON/テキストレスポンスの処理
     let responseData;
 
     // 204 No Content の場合は空オブジェクトを返す
     if (backendResponse.status === 204) {
-      console.log('[PROXY DEBUG] No content response (204)');
       responseData = {};
     } else {
       try {
         responseData = await backendResponse.json();
-        console.log('[PROXY DEBUG] Backend response data:', responseData);
       } catch (error) {
         console.error('[PROXY ERROR] Failed to parse backend response:', error);
-        // レスポンステキストを取得してログに出力（デバッグ用）
-        const responseText = await backendResponse.text();
-        console.log('[PROXY DEBUG] Response text:', responseText);
 
         // エラーレスポンスの場合はステータスメッセージをフォールバック
         if (!backendResponse.ok) {

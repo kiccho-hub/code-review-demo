@@ -60,7 +60,9 @@ async def test_cors_headers(client: AsyncClient):
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert (
+        response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    )
     assert response.headers.get("access-control-allow-credentials") == "true"
 
 
@@ -252,7 +254,9 @@ async def test_openai_api_proxy_with_api_key(client: AsyncClient, mock_user):
     バックエンドがOpenAI APIをプロキシ呼び出しすることを検証する。
     """
     with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
-        with patch("app.services.openai_service.OpenAIService.create_review_stream") as mock_openai:
+        with patch(
+            "app.services.openai_service.OpenAIService.create_review_stream"
+        ) as mock_openai:
             mock_openai.return_value = AsyncMock()
 
             response = await client.post(
@@ -277,11 +281,13 @@ async def test_sse_streaming_format(client: AsyncClient, mock_user):
     "data: {json}\n\n" の形式を確認する。
     """
     with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
-        with patch("app.services.openai_service.OpenAIService.create_review_stream") as mock_openai:
+        with patch(
+            "app.services.openai_service.OpenAIService.create_review_stream"
+        ) as mock_openai:
             # モックストリーム生成
             async def mock_stream_generator():
-                yield "data: {\"chunk\": \"レビュー\"}\n\n"
-                yield "data: {\"chunk\": \"結果\"}\n\n"
+                yield 'data: {"chunk": "レビュー"}\n\n'
+                yield 'data: {"chunk": "結果"}\n\n'
                 yield "data: [DONE]\n\n"
 
             mock_openai.return_value = mock_stream_generator()
@@ -336,12 +342,17 @@ async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
     app.dependency_overrides[get_current_user_optional] = lambda: mock_user
 
     try:
-        with patch("app.api.v1.reviews.router.build_prompt", return_value="Mock prompt") as mock_build_prompt:
+        with patch(
+            "app.api.v1.reviews.router.build_prompt", return_value="Mock prompt"
+        ) as mock_build_prompt:
             # OpenAI APIのモックも設定
             async def mock_stream():
                 yield "test"
 
-            with patch("app.services.openai_service.OpenAIService.create_review_stream", return_value=mock_stream()):
+            with patch(
+                "app.services.openai_service.OpenAIService.create_review_stream",
+                return_value=mock_stream(),
+            ):
                 response = await client.post(
                     "/api/v1/reviews/stream",
                     json={
@@ -374,12 +385,17 @@ async def test_prompt_generation_explain_style(client: AsyncClient, mock_user):
     app.dependency_overrides[get_current_user_optional] = lambda: mock_user
 
     try:
-        with patch("app.api.v1.reviews.router.build_prompt", return_value="Mock prompt") as mock_build_prompt:
+        with patch(
+            "app.api.v1.reviews.router.build_prompt", return_value="Mock prompt"
+        ) as mock_build_prompt:
             # OpenAI APIのモックも設定
             async def mock_stream():
                 yield "test"
 
-            with patch("app.services.openai_service.OpenAIService.create_review_stream", return_value=mock_stream()):
+            with patch(
+                "app.services.openai_service.OpenAIService.create_review_stream",
+                return_value=mock_stream(),
+            ):
                 response = await client.post(
                     "/api/v1/reviews/stream",
                     json={

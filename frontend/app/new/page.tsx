@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 // モックアップ準拠の新実装を使用
-import CodeReviewClientNew from '@/components/features/review/CodeReviewClientNew';
+import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import { getUser } from '@/lib/api/users';
 import { authOptions } from '@/lib/auth';
 
@@ -29,7 +29,7 @@ const NewPage = async () => {
     }
   }
 
-  return <CodeReviewClientNew session={session} hasApiKey={hasApiKey} />;
+  return <CodeReviewClient session={session} hasApiKey={hasApiKey} />;
 };
 
 export default NewPage;

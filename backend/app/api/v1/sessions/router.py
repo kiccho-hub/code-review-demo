@@ -30,7 +30,9 @@ async def get_sessions(
     user_id: Optional[str] = Query(
         None, description="ユーザーID（UUID文字列）でフィルタリング"
     ),
-    language: Optional[str] = Query(None, description="プログラミング言語でフィルタリング"),
+    language: Optional[str] = Query(
+        None, description="プログラミング言語でフィルタリング"
+    ),
     search: Optional[str] = Query(None, description="タイトル検索キーワード"),
     limit: int = Query(20, ge=1, le=100, description="取得件数（デフォルト: 20）"),
     offset: int = Query(0, ge=0, description="オフセット（デフォルト: 0）"),
@@ -168,7 +170,9 @@ async def get_session(
         ) from e
 
 
-@router.post("/", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_session(
     session_data: ChatSessionCreate,
     db: AsyncSession = Depends(get_db),
@@ -252,9 +256,7 @@ async def update_session(
         # セッションを取得
         result = await db.execute(
             select(ChatSession).where(
-                and_(
-                    ChatSession.id == session_id, ChatSession.deleted_at.is_(None)
-                )
+                and_(ChatSession.id == session_id, ChatSession.deleted_at.is_(None))
             )
         )
         session = result.scalar_one_or_none()
@@ -319,9 +321,7 @@ async def delete_session(
         # セッションを取得
         result = await db.execute(
             select(ChatSession).where(
-                and_(
-                    ChatSession.id == session_id, ChatSession.deleted_at.is_(None)
-                )
+                and_(ChatSession.id == session_id, ChatSession.deleted_at.is_(None))
             )
         )
         session = result.scalar_one_or_none()

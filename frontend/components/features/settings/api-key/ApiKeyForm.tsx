@@ -64,6 +64,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
     <FormContainer onSubmit={handleSubmit}>
       {/* APIキー入力フィールド */}
       <StyledTextField
+        id="api-key-input"
         fullWidth
         type="password"
         value={apiKey}

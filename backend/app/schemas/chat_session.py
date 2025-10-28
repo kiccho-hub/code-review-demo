@@ -18,9 +18,13 @@ class ChatSessionCreate(BaseModel):
     """
 
     user_id: UUID = Field(..., description="ユーザーID（UUID）")
-    title: str = Field(..., min_length=1, max_length=200, description="セッションタイトル")
+    title: str = Field(
+        ..., min_length=1, max_length=200, description="セッションタイトル"
+    )
     language: Optional[str] = Field(
-        None, max_length=50, description="プログラミング言語（例: 'python', 'javascript'）"
+        None,
+        max_length=50,
+        description="プログラミング言語（例: 'python', 'javascript'）",
     )
 
     class Config:

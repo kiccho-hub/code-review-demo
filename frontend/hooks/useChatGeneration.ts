@@ -23,6 +23,12 @@ import { useCallback, useState } from 'react';
 // 生成モード（レビューモード or チャットモード）
 type GenerationMode = 'review' | 'chat';
 
+// レビュー結果型（Phase 12: データ永続化）
+export interface ReviewResult {
+  code: string; // improvedCode
+  content: string; // assistantメッセージのMarkdownレスポンス
+}
+
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
   session: Session | null;
@@ -145,7 +151,7 @@ export const useChatGeneration = ({
         messages: Message[] | ((prev: Message[]) => Message[])
       ) => void,
       setImprovedCode: (code: string) => void
-    ): Promise<Message | null> => {
+    ): Promise<ReviewResult | null> => {
       // 入力検証
       if (!originalCode || originalCode.trim() === '') {
         onToast('コードを入力してください', 'warning');
@@ -245,7 +251,12 @@ export const useChatGeneration = ({
         }
 
         onToast('レビューが完了しました', 'success');
-        return assistantMessage;
+
+        // Phase 12: ReviewResult型で返す（DB保存用）
+        return {
+          code: code || '',
+          content: content,
+        };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
@@ -285,7 +296,7 @@ export const useChatGeneration = ({
         messages: Message[] | ((prev: Message[]) => Message[])
       ) => void,
       setImprovedCode: (code: string) => void
-    ): Promise<Message | null> => {
+    ): Promise<ReviewResult | null> => {
       // 入力検証
       if (!content || content.trim() === '') {
         onToast('メッセージを入力してください', 'warning');
@@ -380,7 +391,12 @@ export const useChatGeneration = ({
         }
 
         onToast('レビューが完了しました', 'success');
-        return newMessage;
+
+        // Phase 12: ReviewResult型で返す（DB保存用）
+        return {
+          code: responseCode || '',
+          content: responseContent,
+        };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;

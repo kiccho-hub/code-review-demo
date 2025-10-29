@@ -18,13 +18,19 @@ class MessageCreate(BaseModel):
     chat_session_id: UUID = Field(..., description="チャットセッションID（UUID）")
     role: str = Field(..., description="メッセージの役割（'user' または 'assistant'）")
     content: str = Field(
-        ..., min_length=1, description="メッセージ内容（最大20,000文字）"
+        ..., min_length=1, description="メッセージ内容（user: 質問 / assistant: Markdownレスポンス）"
+    )
+    code: Optional[str] = Field(
+        None, description="コード内容（user: originalCode / assistant: improvedCode）"
+    )
+    language: Optional[str] = Field(
+        None, max_length=50, description="プログラミング言語"
+    )
+    review_perspective: Optional[str] = Field(
+        None, max_length=100, description="レビュー観点（Phase 13で実装）"
     )
     model_name: Optional[str] = Field(
         None, description="使用したLLMモデル（'TinySwallow-1.5B' または 'GPT-4o'）"
-    )
-    tokens_used: Optional[int] = Field(
-        None, ge=0, description="使用したトークン数（GPT-4oの場合のみ記録）"
     )
 
     class Config:
@@ -32,9 +38,11 @@ class MessageCreate(BaseModel):
             "example": {
                 "chat_session_id": "650e8400-e29b-41d4-a716-446655440001",
                 "role": "user",
-                "content": "def calculate_sum(a, b):\n    return a + b",
-                "model_name": "TinySwallow-1.5B",
-                "tokens_used": None,
+                "content": "以下のコードをレビューしてください",
+                "code": "def calculate_sum(a, b):\n    return a + b",
+                "language": "python",
+                "review_perspective": None,
+                "model_name": None,
             }
         }
 
@@ -49,8 +57,10 @@ class MessageResponse(BaseModel):
     chat_session_id: UUID = Field(..., description="チャットセッションID（UUID）")
     role: str = Field(..., description="メッセージの役割")
     content: str = Field(..., description="メッセージ内容")
+    code: Optional[str] = Field(None, description="コード内容")
+    language: Optional[str] = Field(None, description="プログラミング言語")
+    review_perspective: Optional[str] = Field(None, description="レビュー観点")
     model_name: Optional[str] = Field(None, description="使用したLLMモデル")
-    tokens_used: Optional[int] = Field(None, description="使用したトークン数")
     created_at: datetime = Field(..., description="作成日時（UTC）")
 
     class Config:
@@ -61,8 +71,10 @@ class MessageResponse(BaseModel):
                 "chat_session_id": "650e8400-e29b-41d4-a716-446655440001",
                 "role": "assistant",
                 "content": "このコードは基本的な加算関数です。問題ありません。",
+                "code": "def calculate_sum(a: int, b: int) -> int:\n    return a + b",
+                "language": "python",
+                "review_perspective": None,
                 "model_name": "TinySwallow-1.5B",
-                "tokens_used": None,
                 "created_at": "2025-10-15T02:00:00Z",
             }
         }

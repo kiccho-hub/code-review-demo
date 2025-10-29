@@ -90,6 +90,8 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar title
+        varchar language
+        varchar model
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -100,12 +102,10 @@ erDiagram
         uuid chat_session_id FK
         varchar role
         text content
-        text original_code
-        text improved_code
+        text code
         varchar language
         varchar review_perspective
         varchar model_name
-        integer tokens_used
         timestamp created_at
     }
 
@@ -138,16 +138,16 @@ erDiagram
 **2. chat_sessions**
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
-- タイトルは最初のオリジナルコードから自動生成
+- タイトルは最初のユーザー質問の先頭50文字
+- language/modelは最新のassistantメッセージと同期
 
 **3. messages**
 - 個々のメッセージ（ユーザー入力とAIレスポンス）を管理
 - role: 'user'（ユーザーの質問）、'assistant'（AIのレビュー結果）
-- content: レビュー結果のテキスト（ChatUIに表示）
-- original_code: その時点でのオリジナルコード（ユーザーが変更する可能性あり）
-- improved_code: AIが生成した改善コード
-- language: その時点での言語設定
-- review_perspective: 使用したレビュー観点
+- content: user=ユーザーの質問、assistant=Markdownレスポンス
+- code: user=originalCode、assistant=improvedCode
+- language: 各メッセージごとの言語設定
+- review_perspective: 使用したレビュー観点（Phase 13で実装）
 - model_name: 使用したLLMモデル（TinySwallow-1.5B / GPT-4o）
 
 **4. user_custom_perspectives（新規）**
@@ -181,7 +181,9 @@ erDiagram
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
 | `user_id` | UUID | FK, NOT NULL | ユーザーID |
-| `title` | VARCHAR(500) | NULL | セッションタイトル |
+| `title` | VARCHAR(50) | NULL | セッションタイトル（ユーザー質問の先頭50文字） |
+| `language` | VARCHAR(50) | NULL | プログラミング言語（最新assistantメッセージと同期） |
+| `model` | VARCHAR(50) | NULL | 使用モデル（最新assistantメッセージと同期） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
 | `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時 |
@@ -195,18 +197,23 @@ erDiagram
 | `id` | UUID | PK | 主キー |
 | `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID |
 | `role` | VARCHAR(20) | NOT NULL | 'user' または 'assistant' |
-| `content` | TEXT | NOT NULL | メッセージ内容（レビュー結果/ユーザー入力） |
-| `original_code` | TEXT | NULL | その時点のオリジナルコード |
-| `improved_code` | TEXT | NULL | AIが生成した改善コード |
-| `language` | VARCHAR(50) | NULL | その時点の言語設定 |
-| `review_perspective` | VARCHAR(100) | NULL | レビュー観点 |
-| `model_name` | VARCHAR(50) | NULL | 使用モデル |
-| `tokens_used` | INTEGER | NULL | 使用トークン数 |
+| `content` | TEXT | NOT NULL | user: ユーザーの質問 / assistant: Markdownレスポンス |
+| `code` | TEXT | NULL | user: originalCode / assistant: improvedCode |
+| `language` | VARCHAR(50) | NULL | 各メッセージの言語設定 |
+| `review_perspective` | VARCHAR(100) | NULL | レビュー観点（Phase 13で実装） |
+| `model_name` | VARCHAR(50) | NULL | 使用モデル（assistantのみ） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
 
 **制約**:
 - `role`は'user'または'assistant'のみ（CHECK制約）
 - セッション削除時はCASCADE削除
+
+**Phase 12での変更点**:
+- ✅ `code` TEXT を追加（user: originalCode / assistant: improvedCode）
+- ✅ `language` VARCHAR(50) を追加
+- ❌ `original_code` TEXT を削除
+- ❌ `improved_code` TEXT を削除
+- ❌ `tokens_used` INTEGER を削除
 
 ---
 
@@ -246,6 +253,8 @@ erDiagram
 **chat_sessionsテーブル**:
 - `idx_chat_sessions_user_id` (user_id) - FK、ユーザー別セッション取得
 - `idx_chat_sessions_user_created` (user_id, created_at DESC) - 履歴一覧の日時ソート
+- `idx_chat_sessions_model` (model) - モデルでのフィルタリング
+- `idx_chat_sessions_language` (language) - 言語でのフィルタリング
 
 **messagesテーブル**:
 - `idx_messages_session_id` (chat_session_id) - FK、セッション内メッセージ取得
@@ -271,8 +280,8 @@ erDiagram
 
 ### メッセージデータの最適化
 
-- 最新のoriginal_codeをセッションレベルでキャッシュ
-- 改善コードは各メッセージに保存し、時系列で追跡
+- 最新のcodeをセッションレベルでキャッシュ（user: originalCode / assistant: improvedCode）
+- コード履歴は各メッセージに保存し、時系列で追跡
 - 古いセッションの自動アーカイブ（将来実装）
 
 ---

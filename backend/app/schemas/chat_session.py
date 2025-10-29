@@ -26,6 +26,11 @@ class ChatSessionCreate(BaseModel):
         max_length=50,
         description="プログラミング言語（例: 'python', 'javascript'）",
     )
+    model: Optional[str] = Field(
+        None,
+        max_length=50,
+        description="使用モデル（例: 'tinyswallow', 'gpt-4o'）",
+    )
 
     class Config:
         json_schema_extra = {
@@ -49,6 +54,9 @@ class ChatSessionUpdate(BaseModel):
     language: Optional[str] = Field(
         None, max_length=50, description="プログラミング言語"
     )
+    model: Optional[str] = Field(
+        None, max_length=50, description="使用モデル"
+    )
 
     class Config:
         json_schema_extra = {
@@ -69,6 +77,7 @@ class ChatSessionResponse(BaseModel):
     user_id: UUID = Field(..., description="ユーザーID（UUID）")
     title: str = Field(..., description="セッションタイトル")
     language: Optional[str] = Field(None, description="プログラミング言語")
+    model: Optional[str] = Field(None, description="使用モデル")
     created_at: datetime = Field(..., description="作成日時（UTC）")
     updated_at: datetime = Field(..., description="更新日時（UTC）")
 

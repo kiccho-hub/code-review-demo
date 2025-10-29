@@ -20,8 +20,9 @@ class ChatSession(Base):
     Attributes:
         id: UUID primary key
         user_id: Foreign key to users table (CASCADE on delete)
-        title: Session title/description
-        language: Programming language (e.g., 'python', 'javascript')
+        title: Session title/description (最初のユーザー質問の先頭50文字)
+        language: Programming language (最新assistantメッセージと同期)
+        model: LLM model used (最新assistantメッセージと同期)
         created_at: Timestamp when session was created (UTC)
         updated_at: Timestamp when session was last updated (UTC)
         deleted_at: Soft delete timestamp (NULL if not deleted)
@@ -38,6 +39,7 @@ class ChatSession(Base):
     )
     title = Column(String(200), nullable=False)
     language = Column(String(50), nullable=True)
+    model = Column(String(50), nullable=True)  # 使用モデル（最新assistantメッセージと同期）
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

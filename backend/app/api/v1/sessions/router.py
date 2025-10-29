@@ -21,6 +21,11 @@ from app.schemas.chat_session import (
     ChatSessionResponseWithMessages,
     ChatSessionUpdate,
 )
+from app.schemas.review_session import (
+    AppendMessagesRequest,
+    CreateReviewSessionRequest,
+    ReviewSessionResponse,
+)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -32,6 +37,9 @@ async def get_sessions(
     ),
     language: Optional[str] = Query(
         None, description="プログラミング言語でフィルタリング"
+    ),
+    model: Optional[str] = Query(
+        None, description="モデルでフィルタリング（tinyswallow / gpt-4o）"
     ),
     search: Optional[str] = Query(None, description="タイトル検索キーワード"),
     limit: int = Query(20, ge=1, le=100, description="取得件数（デフォルト: 20）"),
@@ -48,6 +56,7 @@ async def get_sessions(
     Args:
         user_id: フィルタリング用ユーザーID（現在のユーザーと一致する必要がある）
         language: プログラミング言語フィルタ
+        model: LLMモデルフィルタ（tinyswallow / gpt-4o）
         search: タイトル検索キーワード
         limit: 取得件数（最大100件）
         offset: オフセット
@@ -81,6 +90,9 @@ async def get_sessions(
         # フィルタリング
         if language:
             query = query.where(ChatSession.language == language)
+
+        if model:
+            query = query.where(ChatSession.model == model)
 
         if search:
             # タイトル部分一致検索（大文字小文字を区別しない）
@@ -209,6 +221,7 @@ async def create_session(
             user_id=session_data.user_id,
             title=session_data.title,
             language=session_data.language,
+            model=session_data.model,
         )
         db.add(new_session)
         await db.commit()
@@ -222,6 +235,87 @@ async def create_session(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create session",
+        ) from e
+
+
+@router.post("/review", response_model=ReviewSessionResponse, status_code=status.HTTP_201_CREATED)
+async def create_review_session(
+    request: CreateReviewSessionRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ReviewSessionResponse:
+    """
+    初回レビューセッション作成（アトミック操作）
+
+    同一トランザクション内で以下を実行:
+    1. Sessionレコード作成（model, languageは assistantメッセージから設定）
+    2. userメッセージ作成
+    3. assistantメッセージ作成
+
+    エラー時は全てロールバック
+
+    Args:
+        request: レビューセッション作成リクエスト
+        db: データベースセッション
+        current_user: 認証済みユーザー
+
+    Returns:
+        作成されたセッションとメッセージのID
+
+    Raises:
+        HTTPException:
+            - 500: データベースエラー
+    """
+    try:
+        # 1. Session作成
+        new_session = ChatSession(
+            user_id=current_user.id,
+            title=request.title,  # ユーザー質問の先頭50文字
+            language=request.assistant_message.language,  # assistantメッセージから
+            model=request.assistant_message.model_name,   # assistantメッセージから
+        )
+        db.add(new_session)
+        await db.flush()  # IDを取得するためflush
+
+        # 2. userメッセージ作成
+        user_message = Message(
+            chat_session_id=new_session.id,
+            role="user",
+            content=request.user_message.content,  # 質問のみ
+            code=request.user_message.code,        # originalCode
+            language=request.user_message.language,
+        )
+        db.add(user_message)
+
+        # 3. assistantメッセージ作成
+        assistant_message = Message(
+            chat_session_id=new_session.id,
+            role="assistant",
+            content=request.assistant_message.content,     # Markdownレスポンス
+            code=request.assistant_message.code,           # improvedCode
+            language=request.assistant_message.language,
+            model_name=request.assistant_message.model_name,
+        )
+        db.add(assistant_message)
+
+        # コミット
+        await db.commit()
+        await db.refresh(new_session)
+        await db.refresh(user_message)
+        await db.refresh(assistant_message)
+
+        return ReviewSessionResponse(
+            session_id=new_session.id,
+            user_message_id=user_message.id,
+            assistant_message_id=assistant_message.id,
+            created_at=new_session.created_at,
+        )
+
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create review session: {str(e)}"
         ) from e
 
 
@@ -278,6 +372,8 @@ async def update_session(
             session.title = session_data.title
         if session_data.language is not None:
             session.language = session_data.language
+        if session_data.model is not None:
+            session.model = session_data.model
 
         await db.commit()
         await db.refresh(session)
@@ -290,6 +386,111 @@ async def update_session(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to update session",
+        ) from e
+
+
+@router.post("/{session_id}/messages", response_model=ReviewSessionResponse)
+async def append_messages(
+    session_id: str,
+    request: AppendMessagesRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ReviewSessionResponse:
+    """
+    既存セッションにメッセージ追加（アトミック操作）
+
+    同一トランザクション内で以下を実行:
+    1. Session存在確認・権限チェック
+    2. userメッセージ作成
+    3. assistantメッセージ作成
+    4. Sessionのmodel/language更新（最新assistantメッセージと同期）
+
+    エラー時は全てロールバック
+
+    Args:
+        session_id: 対象セッションID
+        request: メッセージ追加リクエスト
+        db: データベースセッション
+        current_user: 認証済みユーザー
+
+    Returns:
+        セッションとメッセージのID
+
+    Raises:
+        HTTPException:
+            - 403: 他のユーザーのセッションを更新しようとした
+            - 404: セッションが見つからない
+            - 500: データベースエラー
+    """
+    try:
+        # 1. Session取得・権限チェック
+        result = await db.execute(
+            select(ChatSession).where(
+                and_(
+                    ChatSession.id == session_id,
+                    ChatSession.deleted_at.is_(None)
+                )
+            )
+        )
+        session = result.scalar_one_or_none()
+
+        if not session:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Session not found"
+            )
+
+        if session.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only add messages to your own sessions"
+            )
+
+        # 2. userメッセージ作成
+        user_message = Message(
+            chat_session_id=session.id,
+            role="user",
+            content=request.user_message.content,
+            code=request.user_message.code,
+            language=request.user_message.language,
+        )
+        db.add(user_message)
+
+        # 3. assistantメッセージ作成
+        assistant_message = Message(
+            chat_session_id=session.id,
+            role="assistant",
+            content=request.assistant_message.content,
+            code=request.assistant_message.code,
+            language=request.assistant_message.language,
+            model_name=request.assistant_message.model_name,
+        )
+        db.add(assistant_message)
+
+        # 4. Sessionのmodel/language更新（最新assistantメッセージと同期）
+        session.model = request.assistant_message.model_name
+        if request.assistant_message.language:
+            session.language = request.assistant_message.language
+
+        # コミット
+        await db.commit()
+        await db.refresh(user_message)
+        await db.refresh(assistant_message)
+
+        return ReviewSessionResponse(
+            session_id=session.id,
+            user_message_id=user_message.id,
+            assistant_message_id=assistant_message.id,
+            created_at=assistant_message.created_at,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to append messages: {str(e)}"
         ) from e
 
 

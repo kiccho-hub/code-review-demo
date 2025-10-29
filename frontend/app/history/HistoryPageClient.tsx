@@ -13,7 +13,7 @@ import {
   useTheme,
 } from '@mui/material';
 import type { Session } from 'next-auth';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   EmptyState,
   HistoryList,
@@ -22,7 +22,7 @@ import {
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
-import { deleteSession } from '@/lib/api/sessions';
+import { deleteSession, getSessions } from '@/lib/api/sessions';
 
 interface HistoryPageClientProps {
   session: Session;
@@ -44,11 +44,11 @@ const HistoryPageClient = ({
   const [sessions, setSessions] =
     useState<ChatSessionResponse[]>(initialSessions);
 
-  // フィルタリング用のstate
+  // Phase 12: APIベースフィルタリング用のstate
   const [searchQuery, setSearchQuery] = useState('');
   const [modelFilter, setModelFilter] = useState('all');
   const [languageFilter, setLanguageFilter] = useState('all');
-  const [periodFilter, setPeriodFilter] = useState('all');
+  const [isLoading, setIsLoading] = useState(false);
 
   // ページネーション用のstate
   const [currentPage, setCurrentPage] = useState(1);
@@ -90,79 +90,35 @@ const HistoryPageClient = ({
     }
   };
 
-  // フィルタリング処理
-  const filteredSessions = useMemo(() => {
-    return sessions.filter((s) => {
-      // 検索フィルタ（タイトルで検索）
-      if (
-        searchQuery &&
-        !s.title.toLowerCase().includes(searchQuery.toLowerCase())
-      ) {
-        return false;
+  // Phase 12: APIベースフィルタリング - フィルター変更時にAPIを再呼び出し
+  useEffect(() => {
+    const fetchFilteredSessions = async () => {
+      setIsLoading(true);
+      try {
+        const result = await getSessions({
+          language: languageFilter !== 'all' ? languageFilter : undefined,
+          model: modelFilter !== 'all' ? modelFilter : undefined,
+          search: searchQuery || undefined,
+          limit: 20,
+          offset: 0,
+        });
+        setSessions(result);
+      } catch (error) {
+        console.error('[HISTORY] Failed to fetch filtered sessions:', error);
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      // モデルフィルタ
-      if (modelFilter !== 'all') {
-        // セッション内のメッセージからモデルを判定（最初のassistantメッセージのmodel_nameを使用）
-        // 注: ChatSessionResponseにはmodel情報がないため、titleやlanguageから推測する必要がある
-        // ここでは簡易的にtitleに含まれるキーワードで判定
-        const titleLower = s.title.toLowerCase();
-        if (modelFilter === 'tinyswallow' && !titleLower.includes('tiny')) {
-          return false;
-        }
-        if (modelFilter === 'gpt4o' && !titleLower.includes('gpt')) {
-          return false;
-        }
-      }
+    fetchFilteredSessions();
+  }, [searchQuery, modelFilter, languageFilter]);
 
-      // 言語フィルタ
-      if (languageFilter !== 'all') {
-        if (s.language?.toLowerCase() !== languageFilter) {
-          return false;
-        }
-      }
-
-      // 期間フィルタ
-      if (periodFilter !== 'all') {
-        const sessionDate = new Date(s.created_at);
-        const now = new Date();
-
-        if (periodFilter === 'today') {
-          // 今日
-          const todayStart = new Date(
-            now.getFullYear(),
-            now.getMonth(),
-            now.getDate()
-          );
-          if (sessionDate < todayStart) {
-            return false;
-          }
-        } else if (periodFilter === 'week') {
-          // 今週（過去7日間）
-          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          if (sessionDate < weekAgo) {
-            return false;
-          }
-        } else if (periodFilter === 'month') {
-          // 今月（過去30日間）
-          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          if (sessionDate < monthAgo) {
-            return false;
-          }
-        }
-      }
-
-      return true;
-    });
-  }, [sessions, searchQuery, modelFilter, languageFilter, periodFilter]);
-
-  // ページネーション処理
-  const totalPages = Math.ceil(filteredSessions.length / ITEMS_PER_PAGE);
-  const paginatedSessions = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIndex = startIndex + ITEMS_PER_PAGE;
-    return filteredSessions.slice(startIndex, endIndex);
-  }, [filteredSessions, currentPage]);
+  // ページネーション処理（クライアントサイド）
+  const totalPages = Math.ceil(sessions.length / ITEMS_PER_PAGE);
+  const paginatedSessions = sessions.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   // ページ変更時の処理
   const handlePageChange = (page: number) => {
@@ -211,22 +167,6 @@ const HistoryPageClient = ({
     setCurrentPage(1);
   };
 
-  const handlePeriodChange = (value: string) => {
-    // ラベルから値に変換
-    const periodValue =
-      value === 'すべての期間'
-        ? 'all'
-        : value === '今日'
-          ? 'today'
-          : value === '今週'
-            ? 'week'
-            : value === '今月'
-              ? 'month'
-              : 'all';
-    setPeriodFilter(periodValue);
-    setCurrentPage(1);
-  };
-
   return (
     <PageContainer data-testid="history-page">
       {/* ヘッダー */}
@@ -265,7 +205,7 @@ const HistoryPageClient = ({
               ) : (
                 <>
                   {/* フィルタ後のセッション一覧 */}
-                  {filteredSessions.length === 0 ? (
+                  {sessions.length === 0 ? (
                     <NoResultsMessage>
                       検索条件に一致する履歴が見つかりませんでした
                     </NoResultsMessage>

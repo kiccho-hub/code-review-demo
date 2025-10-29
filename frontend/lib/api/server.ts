@@ -11,7 +11,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { config } from '@/lib/config';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
-import type { ChatSessionResponseWithMessages } from './sessions';
+import type {
+  ChatSessionResponse,
+  ChatSessionResponseWithMessages,
+  GetSessionsParams,
+} from './sessions';
 
 /**
  * SSR用: NextAuthセッションからJWTを生成してAuthorizationヘッダーを作成
@@ -141,5 +145,52 @@ export const getSessionWithMessagesServer = async (
       `[HISTORY] Network error fetching session ${sessionId}, using mock data for development`
     );
     return null;
+  }
+};
+
+/**
+ * サーバーサイドでセッション一覧を取得
+ *
+ * @param params フィルタリング・ページネーションパラメータ
+ * @returns セッション一覧（作成日時降順）、エラー時は空配列
+ */
+export const getSessionsServer = async (
+  params: GetSessionsParams = {}
+): Promise<ChatSessionResponse[]> => {
+  try {
+    // JWT生成してAuthorizationヘッダーを作成
+    const headers = await createAuthHeaders();
+
+    // Authorizationヘッダーがない = 未ログイン
+    if (!headers.Authorization) {
+      return [];
+    }
+
+    // クエリパラメータ構築
+    const queryParams = new URLSearchParams();
+    if (params.language) queryParams.append('language', params.language);
+    if (params.model) queryParams.append('model', params.model);
+    if (params.search) queryParams.append('search', params.search);
+    if (params.limit) queryParams.append('limit', params.limit.toString());
+    if (params.offset) queryParams.append('offset', params.offset.toString());
+
+    const queryString = queryParams.toString();
+    const url = `${config.backendUrl}/api/v1/sessions${queryString ? `?${queryString}` : ''}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers,
+      cache: 'no-store', // SSR用にキャッシュを無効化
+    });
+
+    if (!response.ok) {
+      console.error(`[HISTORY] Failed to fetch sessions: ${response.status}`);
+      return [];
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('[HISTORY] Network error fetching sessions:', error);
+    return [];
   }
 };

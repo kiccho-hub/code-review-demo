@@ -22,11 +22,14 @@ import { InputArea } from '@/components/features/new/input';
 import { ReviewControls } from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
-import { useChatGeneration } from '@/hooks/useChatGeneration';
+import {
+  useChatGeneration,
+  type ReviewResult,
+} from '@/hooks/useChatGeneration';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useTinySwallowManager } from '@/hooks/useTinySwallowManager';
 import { useToast } from '@/hooks/useToast';
-import { MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { MODEL_NAMES, ROUTES, type ModelName } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
 import { type ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 import { StreamParser } from '@/lib/services/streamParser';
@@ -38,7 +41,15 @@ import type { Message } from '@/types/message';
 import { Box, CircularProgress, styled } from '@mui/material';
 import type { Session } from 'next-auth';
 import dynamic from 'next/dynamic';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import {
+  createReviewSession,
+  appendMessages,
+  type CreateReviewSessionRequest,
+  type AppendMessagesRequest,
+  type ReviewSessionResponse,
+} from '@/lib/api/review-sessions';
 
 // Monaco Editorの動的インポート（SSR無効化）
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -86,6 +97,17 @@ const CodeReviewClient = ({
   hasApiKey,
   initialMessages = [],
 }: CodeReviewClientProps) => {
+  // Router設定
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // currentSessionIdはURLパスから取得
+  // /history/[id]の場合: pathname = "/history/abc-123" → sessionId = "abc-123"
+  // /newの場合: pathname = "/new" → sessionId = undefined
+  const currentSessionId = pathname?.startsWith('/history/')
+    ? pathname.split('/').pop()
+    : undefined;
+
   // デバイスタイプ
   const { isMobile } = useDeviceType();
 
@@ -310,6 +332,7 @@ const CodeReviewClient = ({
   /**
    * レビュー実行の統一エントリーポイント
    * currentModeに応じてhandleReview()またはhandleSendMessage()を呼び出す
+   * Phase 12: DB保存とルーティング機能を追加
    */
   const executeReview = async () => {
     // currentModeの判定: チャット入力欄に値があればchatモード、なければreviewモード
@@ -319,9 +342,12 @@ const CodeReviewClient = ({
     streamParser.reset();
     setStreamingContent('');
 
+    let reviewResult: ReviewResult | null = null;
+
+    // 1. LLM生成を実行（既存のhandleReview/handleSendMessageを使用）
     if (currentMode === 'chat') {
       // Chatモード: useChatGenerationのhandleSendMessage()を呼び出し
-      await handleSendMessage(
+      reviewResult = await handleSendMessage(
         chatInputValue,
         originalCode,
         language,
@@ -331,7 +357,7 @@ const CodeReviewClient = ({
       );
     } else {
       // Reviewモード: useChatGenerationのhandleReview()を呼び出し
-      await handleReview(
+      reviewResult = await handleReview(
         originalCode,
         language,
         perspective,
@@ -339,6 +365,83 @@ const CodeReviewClient = ({
         setMessages,
         setImprovedCode
       );
+    }
+
+    // 2. reviewResultがnullなら生成失敗（エラーハンドリング済み）
+    if (!reviewResult) {
+      return;
+    }
+
+    // 3-A. ゲストユーザー: ローカルStateは既に更新済み、DB保存はスキップ
+    if (!session?.user) {
+      return;
+    }
+
+    // 3-B. ログインユーザー: DB保存 + State更新（DBベース）
+    try {
+      // ✅ userメッセージの内容はmessages Stateの最後のuserメッセージから取得
+      const lastUserMessage = messages.filter((m) => m.role === 'user').pop();
+      const userContent = lastUserMessage?.content || '';
+
+      // タイトル生成（初回のみ、先頭50文字）
+      const title = userContent.slice(0, 50);
+
+      // DB保存のリクエストデータ
+      const messageData = {
+        user_message: {
+          content: userContent,
+          code: originalCode,
+          language: language || undefined,
+        },
+        assistant_message: {
+          content: reviewResult.content, // ← Markdownレスポンス
+          code: reviewResult.code, // ← improvedCode（確実な値）
+          model_name: selectedModel,
+          language: language || undefined,
+        },
+      };
+
+      let dbResponse: ReviewSessionResponse;
+      const isFirstReview = !currentSessionId; // 初回レビューかどうか
+
+      // 初回ならcreateReviewSession、2回目以降ならappendMessages
+      if (isFirstReview) {
+        // 初回セッション作成
+        const createRequest: CreateReviewSessionRequest = {
+          title,
+          ...messageData,
+        };
+        dbResponse = await createReviewSession(createRequest);
+      } else {
+        // 既存セッションにメッセージ追加
+        const appendRequest: AppendMessagesRequest = messageData;
+        dbResponse = await appendMessages(currentSessionId, appendRequest);
+      }
+
+      // 4. ✅ DB保存成功 → messages StateのIDをDBのIDで同期（裏で実行）
+      // 重要: UIはmessages Stateを常に参照しており、既にhandleReview/handleSendMessage内で更新済み
+      // DB保存は裏で実行され、IDの同期のみ行う（楽観的UI更新パターン）
+      setMessages((prev) => {
+        // 最後の2つのメッセージ（userとassistant）のIDをDBのIDで置き換え
+        const updated = [...prev];
+        if (updated.length >= 2) {
+          updated[updated.length - 2].id = dbResponse.user_message_id;
+          updated[updated.length - 1].id = dbResponse.assistant_message_id;
+        }
+        return updated;
+      });
+
+      showToast('レビュー結果を保存しました', 'success');
+
+      // 5. 初回レビュー完了後、自動的にHistory/[id]ページへ遷移（ページリロードなし）
+      if (isFirstReview) {
+        router.push(`${ROUTES.HISTORY}/${dbResponse.session_id}`);
+      }
+    } catch (error) {
+      console.error('[DB SAVE] Failed to save review:', error);
+      showToast('レビュー結果の保存に失敗しました', 'error');
+      // ✅ DB保存失敗してもローカルStateは既に更新済みなので、UIには表示される
+      // これが楽観的UI更新の利点：ユーザーはDB保存の完了を待たずにUIを確認できる
     }
   };
 

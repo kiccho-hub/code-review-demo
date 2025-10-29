@@ -10,8 +10,10 @@ export interface MessageResponse {
   chat_session_id: string; // UUID
   role: 'user' | 'assistant';
   content: string;
+  code?: string | null; // user: originalCode / assistant: improvedCode
+  language?: string | null;
+  review_perspective?: string | null;
   model_name?: string | null;
-  tokens_used?: number | null;
   created_at: string;
 }
 
@@ -20,6 +22,7 @@ export interface ChatSessionResponse {
   user_id: string; // UUID
   title: string;
   language?: string | null;
+  model?: string | null; // LLMモデル（tinyswallow / gpt-4o）
   created_at: string;
   updated_at: string;
 }
@@ -31,6 +34,7 @@ export interface ChatSessionResponseWithMessages extends ChatSessionResponse {
 export interface GetSessionsParams {
   user_id?: string;
   language?: string;
+  model?: string; // LLMモデルフィルター（tinyswallow / gpt-4o）
   search?: string;
   limit?: number;
   offset?: number;

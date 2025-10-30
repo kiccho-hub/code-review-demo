@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
 // モックアップ準拠の新実装を使用
 import CodeReviewClient from '@/components/features/review/CodeReviewClient';
-import { getUser } from '@/lib/api/users';
+import { getUserServer, getSessionsServer } from '@/lib/api/server';
 import { authOptions } from '@/lib/auth';
 
 // Server Component
@@ -12,24 +12,23 @@ const NewPage = async () => {
   // APIキー登録状態をサーバーサイドで確認
   let hasApiKey = false;
   if (session?.user?.id) {
-    try {
-      const user = await getUser(session.user.id);
-      hasApiKey = !!user.openai_api_key_encrypted;
-    } catch (error: any) {
-      // バックエンドが起動していない場合は情報ログのみ（オフライン対応）
-      if (error.code === 'ECONNREFUSED') {
-        console.info(
-          '[NEW PAGE] Backend server is not running. Operating in offline mode (TinySwallow only).'
-        );
-      } else {
-        // その他のエラーは警告として記録
-        console.warn('[NEW PAGE] Failed to fetch user data:', error.message);
-      }
-      // エラー時はfalseのまま（APIキー未登録として扱う）
-    }
+    const user = await getUserServer(session.user.id);
+    // getUserServerはnullを返す可能性がある（エラー時、未ログイン時）
+    hasApiKey = !!user?.openai_api_key_encrypted;
   }
 
-  return <CodeReviewClient session={session} hasApiKey={hasApiKey} />;
+  // サイドバー用の履歴データを取得（認証済みの場合のみ、最新10件）
+  const recentSessions = session?.user?.id
+    ? await getSessionsServer({ limit: 10 })
+    : [];
+
+  return (
+    <CodeReviewClient
+      session={session}
+      hasApiKey={hasApiKey}
+      recentSessions={recentSessions}
+    />
+  );
 };
 
 export default NewPage;

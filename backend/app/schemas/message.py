@@ -18,7 +18,9 @@ class MessageCreate(BaseModel):
     chat_session_id: UUID = Field(..., description="チャットセッションID（UUID）")
     role: str = Field(..., description="メッセージの役割（'user' または 'assistant'）")
     content: str = Field(
-        ..., min_length=1, description="メッセージ内容（user: 質問 / assistant: Markdownレスポンス）"
+        ...,
+        min_length=1,
+        description="メッセージ内容（user: 質問 / assistant: Markdownレスポンス）",
     )
     code: Optional[str] = Field(
         None, description="コード内容（user: originalCode / assistant: improvedCode）"
@@ -62,6 +64,10 @@ class MessageResponse(BaseModel):
     review_perspective: Optional[str] = Field(None, description="レビュー観点")
     model_name: Optional[str] = Field(None, description="使用したLLMモデル")
     created_at: datetime = Field(..., description="作成日時（UTC）")
+    updated_at: datetime = Field(..., description="更新日時（UTC）")
+    deleted_at: Optional[datetime] = Field(
+        None, description="削除日時（ソフトデリート、NULL=未削除）"
+    )
 
     class Config:
         from_attributes = True
@@ -76,5 +82,7 @@ class MessageResponse(BaseModel):
                 "review_perspective": None,
                 "model_name": "TinySwallow-1.5B",
                 "created_at": "2025-10-15T02:00:00Z",
+                "updated_at": "2025-10-15T02:00:00Z",
+                "deleted_at": None,
             }
         }

@@ -1,9 +1,10 @@
 /**
  * Review Sessions API クライアント
  * アトミック操作（Session + Messages）を提供
+ * ⚠️ apiClient経由でProxyを使用（認証Cookie送信のため）
  */
 
-import { config } from '@/lib/config';
+import apiClient from './client';
 
 // リクエスト型定義
 export interface MessageData {
@@ -14,7 +15,7 @@ export interface MessageData {
 
 export interface AssistantMessageData {
   content: string; // Markdownレスポンス
-  code: string; // improvedCode
+  code?: string; // improvedCode（改善コードが生成されない場合はundefined）
   model_name: string;
   language?: string;
 }
@@ -40,44 +41,29 @@ export interface ReviewSessionResponse {
 
 /**
  * 初回レビューセッション作成（アトミック操作）
+ * ⚠️ apiClient経由でProxyを使用（認証Cookie送信）
  */
 export const createReviewSession = async (
   data: CreateReviewSessionRequest
 ): Promise<ReviewSessionResponse> => {
-  const response = await fetch(`${config.backendUrl}/api/v1/sessions/review`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to create review session: ${response.status}`);
-  }
-
-  return response.json();
+  const response = await apiClient.post<ReviewSessionResponse>(
+    '/backend-proxy/v1/sessions/review',
+    data
+  );
+  return response.data;
 };
 
 /**
  * 既存セッションにメッセージ追加（アトミック操作）
+ * ⚠️ apiClient経由でProxyを使用（認証Cookie送信）
  */
 export const appendMessages = async (
   sessionId: string,
   data: AppendMessagesRequest
 ): Promise<ReviewSessionResponse> => {
-  const response = await fetch(
-    `${config.backendUrl}/api/v1/sessions/${sessionId}/messages`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(data),
-    }
+  const response = await apiClient.post<ReviewSessionResponse>(
+    `/backend-proxy/v1/sessions/${sessionId}/messages`,
+    data
   );
-
-  if (!response.ok) {
-    throw new Error(`Failed to append messages: ${response.status}`);
-  }
-
-  return response.json();
+  return response.data;
 };

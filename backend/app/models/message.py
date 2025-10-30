@@ -27,6 +27,8 @@ class Message(Base):
         review_perspective: Review perspective used (Phase 13で実装)
         model_name: LLM model used ('TinySwallow-1.5B' or 'GPT-4o')
         created_at: Timestamp when message was created (UTC)
+        updated_at: Timestamp when message was last updated (UTC)
+        deleted_at: Soft delete timestamp (NULL if not deleted)
     """
 
     __tablename__ = "messages"
@@ -42,11 +44,20 @@ class Message(Base):
     content = Column(Text, nullable=False)
     code = Column(Text, nullable=True)  # user: originalCode / assistant: improvedCode
     language = Column(String(50), nullable=True)  # 各メッセージの言語
-    review_perspective = Column(String(100), nullable=True)  # レビュー観点（Phase 13で実装）
+    review_perspective = Column(
+        String(100), nullable=True
+    )  # レビュー観点（Phase 13で実装）
     model_name = Column(String(50), nullable=True)  # 'TinySwallow-1.5B' or 'GPT-4o'
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+    deleted_at = Column(DateTime(timezone=True), nullable=True)  # Soft delete
 
     # Relationships
     chat_session = relationship("ChatSession", back_populates="messages")

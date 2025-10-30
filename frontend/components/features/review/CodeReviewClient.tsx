@@ -50,6 +50,7 @@ import {
   type AppendMessagesRequest,
   type ReviewSessionResponse,
 } from '@/lib/api/review-sessions';
+import type { ChatSessionResponse } from '@/lib/api/sessions';
 
 // Monaco Editorの動的インポート（SSR無効化）
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -61,41 +62,18 @@ interface CodeReviewClientProps {
   session: Session | null;
   hasApiKey: boolean;
   initialMessages?: Message[];
-  sessionId?: string;
+  initialOriginalCode?: string; // Phase 12: 履歴ページでの初期コード
+  initialImprovedCode?: string; // Phase 12: 履歴ページでの改善後コード
+  recentSessions?: ChatSessionResponse[]; // Phase 12: サーバーサイドで取得した履歴データ
 }
-
-// モック履歴データ（ChatSessionResponse型に適合）
-const mockHistory = [
-  {
-    id: '1',
-    user_id: 'mock-user-id',
-    title: '認証システムのレビュー',
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    language: 'TypeScript',
-  },
-  {
-    id: '2',
-    user_id: 'mock-user-id',
-    title: 'APIエンドポイントの最適化',
-    created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-    updated_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-    language: 'Python',
-  },
-  {
-    id: '3',
-    user_id: 'mock-user-id',
-    title: 'Reactコンポーネントのリファクタリング',
-    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    updated_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    language: 'JavaScript',
-  },
-];
 
 const CodeReviewClient = ({
   session,
   hasApiKey,
   initialMessages = [],
+  initialOriginalCode = '',
+  initialImprovedCode = '',
+  recentSessions = [],
 }: CodeReviewClientProps) => {
   // Router設定
   const router = useRouter();
@@ -123,8 +101,9 @@ const CodeReviewClient = ({
   const [perspective, setPerspective] = useState<ReviewPerspective>('overall');
   const [language, setLanguage] = useState(''); // 初期値は未選択
   const [isLanguageManuallySet, setIsLanguageManuallySet] = useState(false); // 手動変更フラグ
-  const [originalCode, setOriginalCode] = useState('');
-  const [improvedCode, setImprovedCode] = useState('');
+  // Phase 12: 履歴ページでの初期コードをpropsから受け取る
+  const [originalCode, setOriginalCode] = useState(initialOriginalCode);
+  const [improvedCode, setImprovedCode] = useState(initialImprovedCode);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [streamingContent, setStreamingContent] = useState('');
   // ChatUI入力状態の追跡（mode制御用）
@@ -379,9 +358,8 @@ const CodeReviewClient = ({
 
     // 3-B. ログインユーザー: DB保存 + State更新（DBベース）
     try {
-      // ✅ userメッセージの内容はmessages Stateの最後のuserメッセージから取得
-      const lastUserMessage = messages.filter((m) => m.role === 'user').pop();
-      const userContent = lastUserMessage?.content || '';
+      // ✅ userメッセージの内容はreviewResultから取得（React State非同期問題の回避）
+      const userContent = reviewResult.userMessage.content;
 
       // タイトル生成（初回のみ、先頭50文字）
       const title = userContent.slice(0, 50);
@@ -395,7 +373,7 @@ const CodeReviewClient = ({
         },
         assistant_message: {
           content: reviewResult.content, // ← Markdownレスポンス
-          code: reviewResult.code, // ← improvedCode（確実な値）
+          code: reviewResult.code || undefined, // ← improvedCode（空文字列の場合はundefined）
           model_name: selectedModel,
           language: language || undefined,
         },
@@ -473,7 +451,8 @@ const CodeReviewClient = ({
           onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
           isAuthenticated={isAuthenticated}
           session={session}
-          recentSessions={mockHistory}
+          recentSessions={recentSessions}
+          currentSessionId={currentSessionId}
         />
 
         {/* Main Content */}

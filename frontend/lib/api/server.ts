@@ -99,6 +99,45 @@ export const getApiKeyStatusServer =
   };
 
 /**
+ * サーバーサイドでユーザー情報を取得
+ *
+ * @param userId ユーザーID（UUID）
+ * @returns ユーザー情報、エラー時はnull
+ */
+export const getUserServer = async (userId: string): Promise<any | null> => {
+  try {
+    // JWT生成してAuthorizationヘッダーを作成
+    const headers = await createAuthHeaders();
+
+    // Authorizationヘッダーがない = 未ログイン
+    if (!headers.Authorization) {
+      return null;
+    }
+
+    const response = await fetch(
+      `${config.backendUrl}/api/v1/users/${userId}`,
+      {
+        method: 'GET',
+        headers,
+        cache: 'no-store', // SSR用にキャッシュを無効化
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        `[SSR] Failed to fetch user data: ${response.status} ${response.statusText}`
+      );
+      return null;
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('[SSR] Error fetching user data:', error);
+    return null;
+  }
+};
+
+/**
  * サーバーサイドでセッション詳細を取得（メッセージ含む）
  *
  * @param sessionId セッションID（UUID）

@@ -12,15 +12,18 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { debounce } from 'lodash';
 import type { Session } from 'next-auth';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   EmptyState,
   HistoryList,
   Pagination,
+  SearchFilterBar,
 } from '@/components/features/history';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { useToast } from '@/hooks/useToast';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { deleteSession, getSessions } from '@/lib/api/sessions';
 
@@ -40,12 +43,15 @@ const HistoryPageClient = ({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
+  // Toast表示用のフック
+  const { showToast } = useToast();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [sessions, setSessions] =
     useState<ChatSessionResponse[]>(initialSessions);
 
   // Phase 12: APIベースフィルタリング用のstate
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(''); // 表示用state（UI即座反映）
   const [modelFilter, setModelFilter] = useState('all');
   const [languageFilter, setLanguageFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
@@ -84,21 +90,22 @@ const HistoryPageClient = ({
       setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
       setDeleteDialogOpen(false);
       setSessionToDelete(null);
+      showToast('レビュー履歴を削除しました', 'success');
     } catch (error) {
       console.error('[HISTORY PAGE] Failed to delete session:', error);
-      alert('削除に失敗しました。もう一度お試しください。');
+      showToast('削除に失敗しました。もう一度お試しください。', 'error');
     }
   };
 
-  // Phase 12: APIベースフィルタリング - フィルター変更時にAPIを再呼び出し
-  useEffect(() => {
-    const fetchFilteredSessions = async () => {
+  // デバウンス関数をuseRefで安定化（再生成されない）
+  const debouncedFetchSessionsRef = useRef(
+    debounce(async (search: string, lang: string, model: string) => {
       setIsLoading(true);
       try {
         const result = await getSessions({
-          language: languageFilter !== 'all' ? languageFilter : undefined,
-          model: modelFilter !== 'all' ? modelFilter : undefined,
-          search: searchQuery || undefined,
+          language: lang !== 'all' ? lang : undefined,
+          model: model !== 'all' ? model : undefined,
+          search: search || undefined,
           limit: 20,
           offset: 0,
         });
@@ -108,9 +115,22 @@ const HistoryPageClient = ({
       } finally {
         setIsLoading(false);
       }
-    };
+    }, 500)
+  );
 
-    fetchFilteredSessions();
+  // フィルター・検索変更時にデバウンス付きで検索実行
+  useEffect(() => {
+    debouncedFetchSessionsRef.current(searchQuery, languageFilter, modelFilter);
+
+    // クリーンアップ: コンポーネントアンマウント時にデバウンスをキャンセル
+    return () => {
+      debouncedFetchSessionsRef.current.cancel();
+    };
+  }, [searchQuery, languageFilter, modelFilter]);
+
+  // フィルター変更時はページを1にリセット
+  useEffect(() => {
+    setCurrentPage(1);
   }, [searchQuery, modelFilter, languageFilter]);
 
   // ページネーション処理（クライアントサイド）
@@ -127,44 +147,17 @@ const HistoryPageClient = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // フィルタ変更時はページを1にリセット
+  // フィルター変更ハンドラー
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    setCurrentPage(1);
   };
 
   const handleModelChange = (value: string) => {
-    // ラベルから値に変換
-    const modelValue =
-      value === 'すべてのモデル'
-        ? 'all'
-        : value === 'TinySwallow-1.5B'
-          ? 'tinyswallow'
-          : value === 'GPT-4o'
-            ? 'gpt4o'
-            : 'all';
-    setModelFilter(modelValue);
-    setCurrentPage(1);
+    setModelFilter(value);
   };
 
   const handleLanguageChange = (value: string) => {
-    // ラベルから値に変換
-    const langValue =
-      value === 'すべての言語'
-        ? 'all'
-        : value === 'JavaScript'
-          ? 'javascript'
-          : value === 'Python'
-            ? 'python'
-            : value === 'TypeScript'
-              ? 'typescript'
-              : value === 'Java'
-                ? 'java'
-                : value === 'Go'
-                  ? 'go'
-                  : 'all';
-    setLanguageFilter(langValue);
-    setCurrentPage(1);
+    setLanguageFilter(value);
   };
 
   return (
@@ -199,32 +192,41 @@ const HistoryPageClient = ({
                 </PageDescription>
               </PageHeader>
 
+              {/* 検索・フィルターバー */}
+              <SearchFilterBar
+                searchQuery={searchQuery}
+                onSearchChange={handleSearchChange}
+                modelFilter={modelFilter}
+                onModelChange={handleModelChange}
+                languageFilter={languageFilter}
+                onLanguageChange={handleLanguageChange}
+              />
+
               {/* セッション一覧または空状態 */}
               {sessions.length === 0 ? (
-                <EmptyState />
+                <EmptyState
+                  variant={
+                    searchQuery ||
+                    modelFilter !== 'all' ||
+                    languageFilter !== 'all'
+                      ? 'no-results'
+                      : 'no-sessions'
+                  }
+                />
               ) : (
                 <>
-                  {/* フィルタ後のセッション一覧 */}
-                  {sessions.length === 0 ? (
-                    <NoResultsMessage>
-                      検索条件に一致する履歴が見つかりませんでした
-                    </NoResultsMessage>
-                  ) : (
-                    <>
-                      <HistoryList
-                        sessions={paginatedSessions}
-                        onDelete={handleDeleteClick}
-                      />
+                  <HistoryList
+                    sessions={paginatedSessions}
+                    onDelete={handleDeleteClick}
+                  />
 
-                      {/* ページネーション（2ページ以上ある場合のみ表示） */}
-                      {totalPages > 1 && (
-                        <Pagination
-                          currentPage={currentPage}
-                          totalPages={totalPages}
-                          onPageChange={handlePageChange}
-                        />
-                      )}
-                    </>
+                  {/* ページネーション（2ページ以上ある場合のみ表示） */}
+                  {totalPages > 1 && (
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={handlePageChange}
+                    />
                   )}
                 </>
               )}
@@ -336,14 +338,4 @@ const PageDescription = styled('p')(({ theme }) => ({
   fontSize: '1rem',
   color: theme.palette.text.secondary,
   lineHeight: 1.6,
-}));
-
-const NoResultsMessage = styled('div')(({ theme }) => ({
-  padding: theme.spacing(6, 2),
-  textAlign: 'center',
-  fontSize: '1rem',
-  color: theme.palette.text.secondary,
-  backgroundColor: 'white',
-  borderRadius: '16px',
-  boxShadow: theme.shadows[1],
 }));

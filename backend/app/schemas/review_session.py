@@ -16,6 +16,7 @@ class MessageData(BaseModel):
     - code: originalCode
     - language: プログラミング言語
     """
+
     content: str = Field(..., min_length=1, description="ユーザーの質問")
     code: str = Field(..., min_length=1, description="オリジナルコード")
     language: Optional[str] = Field(None, description="プログラミング言語")
@@ -25,12 +26,15 @@ class AssistantMessageData(BaseModel):
     """
     アシスタントメッセージデータ
     - content: AIのMarkdownレスポンス
-    - code: improvedCode
+    - code: improvedCode（改善コードが生成されない場合は空文字列またはNone）
     - model_name: 使用したLLMモデル（必須）
     - language: プログラミング言語
     """
+
     content: str = Field(..., min_length=1, description="AIのMarkdownレスポンス")
-    code: str = Field(..., min_length=1, description="改善されたコード")
+    code: Optional[str] = Field(
+        None, description="改善されたコード（生成されない場合はNone）"
+    )
     model_name: str = Field(..., description="使用したLLMモデル")
     language: Optional[str] = Field(None, description="プログラミング言語")
 
@@ -42,7 +46,13 @@ class CreateReviewSessionRequest(BaseModel):
 
     title: ユーザーの質問の先頭50文字（フロントエンドで生成）
     """
-    title: str = Field(..., min_length=1, max_length=50, description="セッションタイトル（質問の先頭50文字）")
+
+    title: str = Field(
+        ...,
+        min_length=1,
+        max_length=50,
+        description="セッションタイトル（質問の先頭50文字）",
+    )
     user_message: MessageData
     assistant_message: AssistantMessageData
 
@@ -53,14 +63,14 @@ class CreateReviewSessionRequest(BaseModel):
                 "user_message": {
                     "content": "以下のJavaScriptコードをレビューしてください（観点: overall）",
                     "code": "const add = (a, b) => a + b;",
-                    "language": "javascript"
+                    "language": "javascript",
                 },
                 "assistant_message": {
                     "content": "## 📋 分析概要\n...",
                     "code": "const add = (a: number, b: number): number => a + b;",
                     "model_name": "tinyswallow",
-                    "language": "javascript"
-                }
+                    "language": "javascript",
+                },
             }
         }
 
@@ -70,6 +80,7 @@ class AppendMessagesRequest(BaseModel):
     既存セッションにメッセージ追加リクエスト
     同一トランザクション内でuserメッセージ + assistantメッセージを作成
     """
+
     user_message: MessageData
     assistant_message: AssistantMessageData
 
@@ -79,6 +90,7 @@ class ReviewSessionResponse(BaseModel):
     レビューセッションレスポンス
     フロントエンドはこのIDを使ってmessages Stateを更新する
     """
+
     session_id: UUID
     user_message_id: UUID
     assistant_message_id: UUID
@@ -90,6 +102,6 @@ class ReviewSessionResponse(BaseModel):
                 "session_id": "650e8400-e29b-41d4-a716-446655440001",
                 "user_message_id": "750e8400-e29b-41d4-a716-446655440002",
                 "assistant_message_id": "750e8400-e29b-41d4-a716-446655440003",
-                "created_at": "2025-10-29T10:00:00Z"
+                "created_at": "2025-10-29T10:00:00Z",
             }
         }

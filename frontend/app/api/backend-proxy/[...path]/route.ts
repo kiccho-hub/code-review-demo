@@ -30,7 +30,14 @@ async function handleRequest(
 ) {
   const { path } = await context.params;
   const targetPath = path.join('/');
-  const targetUrl = `${config.backendUrl}/api/${targetPath}`;
+
+  // クエリパラメータを元のリクエストから取得して転送
+  const queryString = request.nextUrl.searchParams.toString();
+  const targetUrl = `${config.backendUrl}/api/${targetPath}${queryString ? `?${queryString}` : ''}`;
+
+  // デバッグログ
+  console.log(`[PROXY] ${request.method} /api/backend-proxy/${targetPath}`);
+  console.log(`[PROXY] Target URL: ${targetUrl}`);
 
   try {
     // 1. NextAuth.jsのJWEトークンをCookieから取得してデコード
@@ -80,6 +87,10 @@ async function handleRequest(
       body: body ? JSON.stringify(body) : undefined,
     });
 
+    console.log(
+      `[PROXY] Backend response status: ${backendResponse.status} ${backendResponse.statusText}`
+    );
+
     // 5. バックエンドのレスポンスをフロントエンドに返却
     // SSEストリーミングレスポンス（text/event-stream）の場合はそのまま転送
     const contentType = backendResponse.headers.get('content-type');
@@ -97,31 +108,36 @@ async function handleRequest(
     }
 
     // 通常のJSON/テキストレスポンスの処理
-    let responseData;
-
-    // 204 No Content の場合は空オブジェクトを返す
+    // 204 No Content の場合は空レスポンスを返す（ボディなし）
     if (backendResponse.status === 204) {
-      responseData = {};
-    } else {
-      try {
-        responseData = await backendResponse.json();
-      } catch (error) {
-        console.error('[PROXY ERROR] Failed to parse backend response:', error);
+      return new NextResponse(null, {
+        status: 204,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+    }
 
-        // エラーレスポンスの場合はステータスメッセージをフォールバック
-        if (!backendResponse.ok) {
-          return NextResponse.json(
-            { detail: backendResponse.statusText || 'Backend error' },
-            { status: backendResponse.status }
-          );
-        }
+    // 通常のJSONレスポンス処理
+    let responseData;
+    try {
+      responseData = await backendResponse.json();
+    } catch (error) {
+      console.error('[PROXY ERROR] Failed to parse backend response:', error);
 
-        // 成功レスポンスでJSONパース失敗の場合は502エラー
+      // エラーレスポンスの場合はステータスメッセージをフォールバック
+      if (!backendResponse.ok) {
         return NextResponse.json(
-          { detail: 'Invalid backend response format' },
-          { status: 502 }
+          { detail: backendResponse.statusText || 'Backend error' },
+          { status: backendResponse.status }
         );
       }
+
+      // 成功レスポンスでJSONパース失敗の場合は502エラー
+      return NextResponse.json(
+        { detail: 'Invalid backend response format' },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json(responseData, { status: backendResponse.status });

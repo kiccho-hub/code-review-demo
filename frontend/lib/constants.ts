@@ -182,3 +182,17 @@ export const UI_TEXT = {
     API_KEY_INPUT: 'sk-...',
   },
 } as const;
+
+// ==================== タイトル・検索クエリ制限 ====================
+
+/**
+ * タイトル・検索クエリの最大文字数
+ * フロントエンドの入力制限とバックエンドのバリデーションで使用
+ */
+export const TITLE_MAX_LENGTH = 50;
+
+/**
+ * バックエンドのタイトル最大許容値（参考）
+ * データベースのVARCHAR(200)制限
+ */
+export const TITLE_MAX_LENGTH_BACKEND = 200;

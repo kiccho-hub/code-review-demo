@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -41,7 +41,9 @@ async def get_sessions(
     model: Optional[str] = Query(
         None, description="モデルでフィルタリング（tinyswallow / gpt-4o）"
     ),
-    search: Optional[str] = Query(None, description="タイトル検索キーワード"),
+    search: Optional[str] = Query(
+        None, max_length=50, description="タイトル検索キーワード（最大50文字）"
+    ),
     limit: int = Query(20, ge=1, le=100, description="取得件数（デフォルト: 20）"),
     offset: int = Query(0, ge=0, description="オフセット（デフォルト: 0）"),
     db: AsyncSession = Depends(get_db),
@@ -57,7 +59,7 @@ async def get_sessions(
         user_id: フィルタリング用ユーザーID（現在のユーザーと一致する必要がある）
         language: プログラミング言語フィルタ
         model: LLMモデルフィルタ（tinyswallow / gpt-4o）
-        search: タイトル検索キーワード
+        search: タイトル検索キーワード（最大50文字、部分一致）
         limit: 取得件数（最大100件）
         offset: オフセット
         db: データベースセッション
@@ -69,6 +71,7 @@ async def get_sessions(
     Raises:
         HTTPException:
             - 403: 他のユーザーのセッションを取得しようとした
+            - 422: 検索クエリが50文字を超えた
             - 500: データベースエラー
     """
     try:
@@ -238,7 +241,9 @@ async def create_session(
         ) from e
 
 
-@router.post("/review", response_model=ReviewSessionResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/review", response_model=ReviewSessionResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_review_session(
     request: CreateReviewSessionRequest,
     db: AsyncSession = Depends(get_db),
@@ -272,7 +277,7 @@ async def create_review_session(
             user_id=current_user.id,
             title=request.title,  # ユーザー質問の先頭50文字
             language=request.assistant_message.language,  # assistantメッセージから
-            model=request.assistant_message.model_name,   # assistantメッセージから
+            model=request.assistant_message.model_name,  # assistantメッセージから
         )
         db.add(new_session)
         await db.flush()  # IDを取得するためflush
@@ -282,7 +287,7 @@ async def create_review_session(
             chat_session_id=new_session.id,
             role="user",
             content=request.user_message.content,  # 質問のみ
-            code=request.user_message.code,        # originalCode
+            code=request.user_message.code,  # originalCode
             language=request.user_message.language,
         )
         db.add(user_message)
@@ -291,8 +296,8 @@ async def create_review_session(
         assistant_message = Message(
             chat_session_id=new_session.id,
             role="assistant",
-            content=request.assistant_message.content,     # Markdownレスポンス
-            code=request.assistant_message.code,           # improvedCode
+            content=request.assistant_message.content,  # Markdownレスポンス
+            code=request.assistant_message.code,  # improvedCode
             language=request.assistant_message.language,
             model_name=request.assistant_message.model_name,
         )
@@ -315,7 +320,7 @@ async def create_review_session(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create review session: {str(e)}"
+            detail=f"Failed to create review session: {str(e)}",
         ) from e
 
 
@@ -426,24 +431,20 @@ async def append_messages(
         # 1. Session取得・権限チェック
         result = await db.execute(
             select(ChatSession).where(
-                and_(
-                    ChatSession.id == session_id,
-                    ChatSession.deleted_at.is_(None)
-                )
+                and_(ChatSession.id == session_id, ChatSession.deleted_at.is_(None))
             )
         )
         session = result.scalar_one_or_none()
 
         if not session:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Session not found"
+                status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
             )
 
         if session.user_id != current_user.id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You can only add messages to your own sessions"
+                detail="You can only add messages to your own sessions",
             )
 
         # 2. userメッセージ作成
@@ -490,7 +491,7 @@ async def append_messages(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to append messages: {str(e)}"
+            detail=f"Failed to append messages: {str(e)}",
         ) from e
 
 
@@ -505,7 +506,7 @@ async def delete_session(
 
     認証必須。自分自身のセッションのみ削除可能。
     deleted_atに現在時刻を設定してソフトデリート。
-    関連するメッセージもCASCADE削除される。
+    関連するメッセージもカスケードでソフトデリートされる。
 
     Args:
         session_id: 削除対象のセッションID（UUID文字列）
@@ -518,6 +519,9 @@ async def delete_session(
             - 404: セッションが見つからない
             - 500: データベースエラー
     """
+    print(f"[DELETE SESSION] Received request to delete session: {session_id}")
+    print(f"[DELETE SESSION] Current user: {current_user.id}")
+
     try:
         # セッションを取得
         result = await db.execute(
@@ -528,20 +532,39 @@ async def delete_session(
         session = result.scalar_one_or_none()
 
         if not session:
+            print(f"[DELETE SESSION] Session not found: {session_id}")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
             )
 
         # 権限チェック: 自分自身のセッションのみ削除可能
         if session.user_id != current_user.id:
+            print(
+                f"[DELETE SESSION] Permission denied: session.user_id={session.user_id}, current_user.id={current_user.id}"
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only delete your own sessions",
             )
 
-        # ソフトデリート
-        session.deleted_at = datetime.utcnow()
+        # ソフトデリート時刻
+        now = datetime.utcnow()
+
+        # セッションをソフトデリート
+        session.deleted_at = now
+        print(f"[DELETE SESSION] Soft-deleting session: {session_id}")
+
+        # 紐づくメッセージもカスケードでソフトデリート
+        result = await db.execute(
+            update(Message)
+            .where(Message.chat_session_id == session_id)
+            .where(Message.deleted_at.is_(None))
+            .values(deleted_at=now)
+        )
+        print(f"[DELETE SESSION] Soft-deleted {result.rowcount} messages")
+
         await db.commit()
+        print(f"[DELETE SESSION] Successfully deleted session: {session_id}")
 
     except HTTPException:
         raise

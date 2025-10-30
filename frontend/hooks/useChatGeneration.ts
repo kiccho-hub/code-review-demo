@@ -27,6 +27,7 @@ type GenerationMode = 'review' | 'chat';
 export interface ReviewResult {
   code: string; // improvedCode
   content: string; // assistantメッセージのMarkdownレスポンス
+  userMessage: Message; // Phase 12: DB保存用にuserMessageを返す
 }
 
 interface UseChatGenerationOptions {
@@ -177,8 +178,7 @@ export const useChatGeneration = ({
         id: `user-${Date.now()}`,
         role: 'user',
         content: `以下の${currentLanguage}コードをレビューしてください（観点: ${perspectiveKey}）`,
-        originalCode: originalCode,
-        improvedCode: '',
+        code: originalCode, // Phase 12: user role = originalCode
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -232,8 +232,7 @@ export const useChatGeneration = ({
           id: `assistant-${Date.now()}`,
           role: 'assistant',
           content: content,
-          originalCode: originalCode,
-          improvedCode: code || '',
+          code: code || '', // Phase 12: assistant role = improvedCode
           modelName: selectedModel,
           timestamp: new Date().toLocaleTimeString('ja-JP', {
             hour: '2-digit',
@@ -256,6 +255,7 @@ export const useChatGeneration = ({
         return {
           code: code || '',
           content: content,
+          userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');
@@ -318,8 +318,7 @@ export const useChatGeneration = ({
         id: `user-${Date.now()}`,
         role: 'user',
         content,
-        originalCode: originalCode,
-        improvedCode: '',
+        code: originalCode, // Phase 12: user role = originalCode
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -372,8 +371,7 @@ export const useChatGeneration = ({
           id: Date.now().toString(),
           role: 'assistant',
           content: responseContent,
-          originalCode: originalCode,
-          improvedCode: responseCode || '',
+          code: responseCode || '', // Phase 12: assistant role = improvedCode
           modelName: selectedModel,
           timestamp: new Date().toLocaleTimeString('ja-JP', {
             hour: '2-digit',
@@ -396,6 +394,7 @@ export const useChatGeneration = ({
         return {
           code: responseCode || '',
           content: responseContent,
+          userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');

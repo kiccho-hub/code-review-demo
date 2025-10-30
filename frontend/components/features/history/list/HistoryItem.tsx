@@ -150,4 +150,16 @@ const IconButtonElement = styled('button', {
     borderColor: danger ? theme.palette.error.main : theme.palette.primary.main,
     color: danger ? theme.palette.error.main : theme.palette.primary.main,
   },
+
+  '&:disabled': {
+    opacity: 0.4,
+    cursor: 'not-allowed',
+    backgroundColor: theme.palette.grey[100],
+
+    '&:hover': {
+      backgroundColor: theme.palette.grey[100],
+      borderColor: theme.palette.grey[300],
+      color: theme.palette.text.secondary,
+    },
+  },
 }));

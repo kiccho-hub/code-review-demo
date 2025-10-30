@@ -21,7 +21,6 @@ import {
   Pagination,
   SearchFilterBar,
 } from '@/components/features/history';
-import { OfflineBanner } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import { useNetworkState } from '@/hooks/useNetworkState';
@@ -153,11 +152,18 @@ const HistoryPageClient = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Phase 13: オンライン復帰Toast
+  // Phase 13: オンライン/オフライン状態変化Toast
   useEffect(() => {
-    // isOnlineがfalse→trueに変化した時のみToast表示
+    // isOnlineがfalse→trueに変化した時（オンライン復帰）
     if (prevIsOnlineRef.current === false && isOnline === true) {
       showToast('オンラインに戻りました', 'success');
+    }
+    // isOnlineがtrue→falseに変化した時（オフライン遷移）
+    else if (prevIsOnlineRef.current === true && isOnline === false) {
+      showToast(
+        'オフラインになりました。削除や検索機能は使用できません。',
+        'warning'
+      );
     }
 
     // 前回の値を更新
@@ -201,9 +207,6 @@ const HistoryPageClient = ({
         <MainContent isSidebarOpen={isSidebarOpen}>
           <ContentArea>
             <ContentContainer>
-              {/* Phase 13: オフラインバナー */}
-              {!isOnline && <OfflineBanner />}
-
               {/* ページヘッダー */}
               <PageHeader>
                 <PageTitle>レビュー履歴</PageTitle>

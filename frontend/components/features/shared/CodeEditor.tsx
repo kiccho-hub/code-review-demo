@@ -9,18 +9,16 @@
  * - オフライン動作対応（CDN不使用）
  */
 
-import { Box, styled, Typography } from '@mui/material';
-import dynamic from 'next/dynamic';
-import { useRef } from 'react';
-
 // Monaco Editorの型定義（SSRエラー回避のためtype-onlyインポート）
 // 動的インポートで読み込むため、型定義のみ使用
 import type { Monaco } from '@monaco-editor/react';
-import type { editor } from 'monaco-editor';
-
 // Monaco Editorのローダーを完全にローカルバンドルに設定（CDN無効化）
 import { loader } from '@monaco-editor/react';
+import { Box, styled, Typography } from '@mui/material';
+import type { editor } from 'monaco-editor';
 import * as monaco from 'monaco-editor';
+import dynamic from 'next/dynamic';
+import { useRef } from 'react';
 
 // CDNを使用せず、npmパッケージからMonacoを読み込む設定（オフライン対応）
 loader.config({ monaco });

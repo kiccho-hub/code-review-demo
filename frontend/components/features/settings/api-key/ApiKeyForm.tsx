@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 
 interface ApiKeyFormProps {
+  isOnline?: boolean;
   onSubmit: (apiKey: string) => Promise<void>;
   onCancel?: () => void;
 }
@@ -14,7 +15,11 @@ interface ApiKeyFormProps {
 /**
  * APIキー登録・更新フォームコンポーネント
  */
-const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
+const ApiKeyForm = ({
+  isOnline = true,
+  onSubmit,
+  onCancel,
+}: ApiKeyFormProps) => {
   const [apiKey, setApiKey] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +75,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
         value={apiKey}
         onChange={(e) => setApiKey(e.target.value)}
         placeholder="sk-proj-..."
-        disabled={isLoading}
+        disabled={isLoading || !isOnline}
         required
         autoComplete="off"
       />
@@ -88,7 +93,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
           type="submit"
           variant="contained"
           color="primary"
-          disabled={isLoading || !apiKey}
+          disabled={isLoading || !apiKey || !isOnline}
           startIcon={
             isLoading ? (
               <CircularProgress size={20} color="inherit" />
@@ -105,7 +110,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
             type="button"
             variant="outlined"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isLoading || !isOnline}
           >
             キャンセル
           </Button>

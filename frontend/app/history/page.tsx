@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
+import { getSessionsServer } from '@/lib/api/server';
+import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { authOptions } from '@/lib/auth';
 import { ROUTES } from '@/lib/constants';
 import HistoryPageClient from './HistoryPageClient';
-import { getSessionsServer } from '@/lib/api/server';
-import type { ChatSessionResponse } from '@/lib/api/sessions';
 
 /**
  * /history ページ（Server Component）

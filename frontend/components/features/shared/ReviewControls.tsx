@@ -1,9 +1,9 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import { ModelSelector } from '@/components/features/new/model';
 import type { ModelName } from '@/lib/constants';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
-import { ModelSelector } from '@/components/features/new/model';
 import CustomSelect from './CustomSelect';
 
 interface ReviewControlsProps {

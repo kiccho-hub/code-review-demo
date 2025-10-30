@@ -3,9 +3,9 @@ import { getServerSession } from 'next-auth';
 import type { Message } from '@/components/features/new';
 import CodeReviewClient from '@/components/features/review/CodeReviewClient';
 import {
+  getSessionsServer,
   getSessionWithMessagesServer,
   getUserServer,
-  getSessionsServer,
 } from '@/lib/api/server';
 import { authOptions } from '@/lib/auth';
 import { ROUTES } from '@/lib/constants';

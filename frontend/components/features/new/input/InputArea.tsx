@@ -1,10 +1,10 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import { ReviewControls } from '@/components/features/shared';
 import type { ModelName } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
-import { ReviewControls } from '@/components/features/shared';
 import { CodeInput } from './';
 
 interface InputAreaProps {
@@ -58,6 +58,8 @@ const InputArea = ({
           isInitializing={isInitializing}
           onInputChange={onInputChange}
           originalCode={originalCode}
+          isOnline={isOnline}
+          selectedModel={selectedModel}
         />
 
         {/* ReviewControls共通コンポーネントを使用 */}

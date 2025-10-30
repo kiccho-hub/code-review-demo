@@ -7,16 +7,27 @@ import HistoryItem from './HistoryItem';
 interface HistoryListProps {
   sessions: ChatSessionResponse[];
   onDelete: (sessionId: string) => void;
+  isOnline?: boolean; // Phase 13: オフライン時の削除ボタン無効化
 }
 
 /**
  * 履歴リストコンポーネント
+ * Phase 13: オフライン時は削除ボタンを無効化
  */
-const HistoryList = ({ sessions, onDelete }: HistoryListProps) => {
+const HistoryList = ({
+  sessions,
+  onDelete,
+  isOnline = true,
+}: HistoryListProps) => {
   return (
     <HistoryListContainer data-testid="history-list">
       {sessions.map((session) => (
-        <HistoryItem key={session.id} session={session} onDelete={onDelete} />
+        <HistoryItem
+          key={session.id}
+          session={session}
+          onDelete={onDelete}
+          isOnline={isOnline}
+        />
       ))}
     </HistoryListContainer>
   );

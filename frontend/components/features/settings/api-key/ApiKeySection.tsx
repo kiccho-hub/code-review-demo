@@ -28,6 +28,7 @@ import ApiKeyForm from './ApiKeyForm';
 interface ApiKeySectionProps {
   isRegistered: boolean;
   maskedKey?: string;
+  isOnline?: boolean;
   onRegister?: (apiKey: string) => Promise<void>;
   onUpdate?: (apiKey: string) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -36,6 +37,7 @@ interface ApiKeySectionProps {
 const ApiKeySection = ({
   isRegistered,
   maskedKey,
+  isOnline = true,
   onRegister,
   onUpdate,
   onDelete,
@@ -148,6 +150,7 @@ const ApiKeySection = ({
           </RegisteredKeyLabel>
           <ApiKeyDisplay
             maskedKey={maskedKey}
+            isOnline={isOnline}
             onEdit={handleEdit}
             onDelete={handleDeleteClick}
             lastUpdated="2024年12月10日 15:30"
@@ -168,7 +171,11 @@ const ApiKeySection = ({
               />
             )}
           </FormLabel>
-          <ApiKeyForm onSubmit={handleSubmit} onCancel={handleCancel} />
+          <ApiKeyForm
+            isOnline={isOnline}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+          />
         </FormWrapper>
       )}
 

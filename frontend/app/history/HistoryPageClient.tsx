@@ -21,8 +21,10 @@ import {
   Pagination,
   SearchFilterBar,
 } from '@/components/features/history';
+import { OfflineBanner } from '@/components/features/new';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { deleteSession, getSessions } from '@/lib/api/sessions';
@@ -45,6 +47,10 @@ const HistoryPageClient = ({
 
   // Toast表示用のフック
   const { showToast } = useToast();
+
+  // Phase 13: ネットワーク状態監視
+  const isOnline = useNetworkState();
+  const prevIsOnlineRef = useRef<boolean>(isOnline);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [sessions, setSessions] =
@@ -147,6 +153,17 @@ const HistoryPageClient = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Phase 13: オンライン復帰Toast
+  useEffect(() => {
+    // isOnlineがfalse→trueに変化した時のみToast表示
+    if (prevIsOnlineRef.current === false && isOnline === true) {
+      showToast('オンラインに戻りました', 'success');
+    }
+
+    // 前回の値を更新
+    prevIsOnlineRef.current = isOnline;
+  }, [isOnline, showToast]);
+
   // フィルター変更ハンドラー
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -184,6 +201,9 @@ const HistoryPageClient = ({
         <MainContent isSidebarOpen={isSidebarOpen}>
           <ContentArea>
             <ContentContainer>
+              {/* Phase 13: オフラインバナー */}
+              {!isOnline && <OfflineBanner />}
+
               {/* ページヘッダー */}
               <PageHeader>
                 <PageTitle>レビュー履歴</PageTitle>
@@ -192,7 +212,7 @@ const HistoryPageClient = ({
                 </PageDescription>
               </PageHeader>
 
-              {/* 検索・フィルターバー */}
+              {/* 検索・フィルターバー（Phase 13: オフライン時は無効化） */}
               <SearchFilterBar
                 searchQuery={searchQuery}
                 onSearchChange={handleSearchChange}
@@ -200,6 +220,7 @@ const HistoryPageClient = ({
                 onModelChange={handleModelChange}
                 languageFilter={languageFilter}
                 onLanguageChange={handleLanguageChange}
+                disabled={!isOnline}
               />
 
               {/* セッション一覧または空状態 */}
@@ -218,6 +239,7 @@ const HistoryPageClient = ({
                   <HistoryList
                     sessions={paginatedSessions}
                     onDelete={handleDeleteClick}
+                    isOnline={isOnline}
                   />
 
                   {/* ページネーション（2ページ以上ある場合のみ表示） */}

@@ -11,6 +11,7 @@ import { Box, IconButton, styled, Typography } from '@mui/material';
 
 interface ApiKeyDisplayProps {
   maskedKey: string;
+  isOnline?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   lastUpdated?: string;
@@ -18,6 +19,7 @@ interface ApiKeyDisplayProps {
 
 const ApiKeyDisplay = ({
   maskedKey,
+  isOnline = true,
   onEdit,
   onDelete,
   lastUpdated,
@@ -29,11 +31,19 @@ const ApiKeyDisplay = ({
         <KeyText>{maskedKey}</KeyText>
         <ButtonGroup>
           {/* 編集ボタン */}
-          <StyledIconButton onClick={onEdit} title="編集">
+          <StyledIconButton
+            onClick={onEdit}
+            title={isOnline ? '編集' : 'オフライン時は編集できません'}
+            disabled={!isOnline}
+          >
             <StyledIcon as={EditIcon} />
           </StyledIconButton>
           {/* 削除ボタン */}
-          <DangerIconButton onClick={onDelete} title="削除">
+          <DangerIconButton
+            onClick={onDelete}
+            title={isOnline ? '削除' : 'オフライン時は削除できません'}
+            disabled={!isOnline}
+          >
             <StyledIcon as={DeleteIcon} />
           </DangerIconButton>
         </ButtonGroup>

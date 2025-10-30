@@ -8,12 +8,18 @@ import { ROUTES } from '@/lib/constants';
 interface HistoryItemProps {
   session: ChatSessionResponse;
   onDelete: (sessionId: string) => void;
+  isOnline?: boolean; // Phase 13: オフライン時の削除ボタン無効化
 }
 
 /**
  * 履歴アイテムコンポーネント
+ * Phase 13: オフライン時は削除ボタンを無効化
  */
-const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
+const HistoryItem = ({
+  session,
+  onDelete,
+  isOnline = true,
+}: HistoryItemProps) => {
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -40,7 +46,13 @@ const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
         </HistoryItemContent>
       </HistoryItemLink>
       <HistoryItemActions>
-        <IconButtonElement type="button" onClick={handleDelete} danger>
+        <IconButtonElement
+          type="button"
+          onClick={handleDelete}
+          danger
+          disabled={!isOnline}
+          title={!isOnline ? 'オフライン時は削除できません' : undefined}
+        >
           <TrashIcon />
         </IconButtonElement>
       </HistoryItemActions>

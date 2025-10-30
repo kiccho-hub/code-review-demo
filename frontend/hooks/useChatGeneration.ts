@@ -6,19 +6,19 @@
  * CodeReviewClientから生成ロジックとビジネスロジックを完全に分離
  */
 
-import type { Message } from '@/components/features/new';
-import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
-import { config, isDevelopment } from '@/lib/config';
-import {
-  getReviewPrompt,
-  type CustomPerspective,
-  type ReviewPerspective,
-} from '@/lib/prompts/reviewPrompts';
-import { getTinySwallowService } from '@/lib/services/tinyswallow';
-import { StreamParser } from '@/lib/services/streamParser';
-import { detectLanguage } from '@/lib/utils/detectLanguage';
 import type { Session } from 'next-auth';
 import { useCallback, useState } from 'react';
+import type { Message } from '@/components/features/new';
+import { config, isDevelopment } from '@/lib/config';
+import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  type CustomPerspective,
+  getReviewPrompt,
+  type ReviewPerspective,
+} from '@/lib/prompts/reviewPrompts';
+import { StreamParser } from '@/lib/services/streamParser';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
 
 // 生成モード（レビューモード or チャットモード）
 type GenerationMode = 'review' | 'chat';

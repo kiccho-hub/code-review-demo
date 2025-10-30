@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getTinySwallowService } from '@/lib/services/tinyswallow';
 import { MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
 
 interface UseTinySwallowManagerProps {
   selectedModel: ModelName;

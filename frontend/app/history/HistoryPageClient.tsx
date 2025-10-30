@@ -86,19 +86,44 @@ const HistoryPageClient = ({
   };
 
   // ダイアログ確定（削除実行）
+  // Phase 14: 楽観的UI更新 + ロールバック実装
   const handleDeleteConfirm = async () => {
     if (!sessionToDelete) return;
 
+    // ダイアログを閉じる
+    setDeleteDialogOpen(false);
+
+    // 1. 楽観的UI更新: 即座にUIから削除（ユーザー体験向上）
+    const sessionToDeleteBackup = sessions.find((s) => s.id === sessionToDelete);
+    setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
+
     try {
+      // 2. バックグラウンドでAPI呼び出し
       await deleteSession(sessionToDelete);
-      // 成功したら一覧から削除
-      setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
-      setDeleteDialogOpen(false);
-      setSessionToDelete(null);
+
+      // 3. 成功Toast表示
       showToast('レビュー履歴を削除しました', 'success');
+      setSessionToDelete(null);
     } catch (error) {
       console.error('[HISTORY PAGE] Failed to delete session:', error);
-      showToast('削除に失敗しました。もう一度お試しください。', 'error');
+
+      // 4. 失敗時のロールバック: 削除した項目を復元
+      if (sessionToDeleteBackup) {
+        setSessions((prev) => {
+          // 元の位置に挿入するため、created_atでソートして復元
+          const restored = [...prev, sessionToDeleteBackup].sort(
+            (a, b) =>
+              new Date(b.created_at).getTime() -
+              new Date(a.created_at).getTime()
+          );
+          return restored;
+        });
+      }
+
+      // 5. エラーToast表示
+      const errorMessage =
+        error instanceof Error ? error.message : '削除に失敗しました';
+      showToast(errorMessage, 'error');
     }
   };
 

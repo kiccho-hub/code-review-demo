@@ -3,6 +3,7 @@
 import { Box, styled } from '@mui/material';
 import Image from 'next/image';
 import type { Session } from 'next-auth';
+import { useState } from 'react';
 import { MODEL_NAMES } from '@/lib/constants';
 import type { Message } from '@/types/message';
 import ChatEmptyState from './ChatEmptyState';
@@ -28,12 +29,38 @@ const ChatMessages = ({
   streamingContent,
   selectedModel,
 }: ChatMessagesProps) => {
+  // 画像読み込みエラー状態管理（メッセージIDごと）
+  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
+
   const displayMessages = messages.filter((msg) => msg.role !== 'system');
 
   // メッセージが空で生成中でもない場合はEmptyStateを表示
   if (displayMessages.length === 0 && !isGenerating) {
     return <ChatEmptyState />;
   }
+
+  // 画像エラーハンドラ
+  const handleImageError = (messageId: string) => {
+    setImageErrors((prev) => ({ ...prev, [messageId]: true }));
+  };
+
+  const handleImageLoad = (messageId: string) => {
+    setImageErrors((prev) => ({ ...prev, [messageId]: false }));
+  };
+
+  // イニシャル取得
+  const getInitials = (): string => {
+    if (session?.user?.name) {
+      const words = session.user.name.trim().split(/\s+/);
+      if (words.length === 1) {
+        return words[0].charAt(0).toUpperCase();
+      }
+      return (
+        words[0].charAt(0) + words[words.length - 1].charAt(0)
+      ).toUpperCase();
+    }
+    return 'U';
+  };
 
   return (
     <>
@@ -44,18 +71,18 @@ const ChatMessages = ({
             <UserAvatarRow>
               <MessageTimestamp>{message.timestamp}</MessageTimestamp>
               <UserAvatar>
-                {session?.user?.image ? (
+                {session?.user?.image && !imageErrors[message.id] ? (
                   <Image
                     src={session.user.image}
                     alt="User avatar"
                     width={36}
                     height={36}
                     style={{ borderRadius: '50%', objectFit: 'cover' }}
+                    onError={() => handleImageError(message.id)}
+                    onLoad={() => handleImageLoad(message.id)}
                   />
-                ) : session?.user?.name ? (
-                  session.user.name.substring(0, 2).toUpperCase()
                 ) : (
-                  'U'
+                  getInitials()
                 )}
               </UserAvatar>
             </UserAvatarRow>

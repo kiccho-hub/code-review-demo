@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>オフライン - AI Code Reviewer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background-color: #f8fafc;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+      }
+
+      .container {
+        text-align: center;
+        max-width: 600px;
+      }
+
+      .icon {
+        font-size: 64px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 16px;
+        color: #0f172a;
+      }
+
+      p {
+        font-size: 16px;
+        color: #64748b;
+        line-height: 1.6;
+        margin-bottom: 32px;
+      }
+
+      .buttons {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: 500;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 150ms ease;
+        min-width: 120px;
+      }
+
+      .primary-button {
+        background-color: #3b82f6;
+        color: white;
+        border: none;
+      }
+
+      .primary-button:hover {
+        background-color: #2563eb;
+      }
+
+      .secondary-button {
+        background-color: white;
+        color: #3b82f6;
+        border: 1px solid #3b82f6;
+      }
+
+      .secondary-button:hover {
+        background-color: #f0f9ff;
+      }
+
+      .status {
+        margin-top: 32px;
+        padding: 16px;
+        background-color: white;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #ef4444;
+        margin-right: 8px;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      .status-indicator.online {
+        background-color: #10b981;
+        animation: none;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .features {
+        margin-top: 32px;
+        text-align: left;
+        background-color: white;
+        padding: 24px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .features h2 {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: #0f172a;
+      }
+
+      .features ul {
+        list-style: none;
+      }
+
+      .features li {
+        padding: 8px 0;
+        color: #64748b;
+        font-size: 14px;
+      }
+
+      .features li::before {
+        content: '✓ ';
+        color: #10b981;
+        font-weight: bold;
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="icon">📡</div>
+      <h1>オフラインです</h1>
+      <p>
+        インターネット接続が確認できません。<br />
+        オンラインに戻るまでお待ちください。
+      </p>
+
+      <div class="buttons">
+        <button class="primary-button" onclick="location.reload()">
+          再読み込み
+        </button>
+        <button class="secondary-button" onclick="window.history.back()">
+          戻る
+        </button>
+      </div>
+
+      <div class="status">
+        <span class="status-indicator" id="status-indicator"></span>
+        <span id="status-text">オフライン</span>
+      </div>
+
+      <div class="features">
+        <h2>オンライン時に利用可能な機能</h2>
+        <ul>
+          <li>TinySwallow-1.5B（オンデバイスAI）</li>
+          <li>GPT-4o（クラウドAI）</li>
+          <li>コードレビュー履歴の保存・閲覧</li>
+          <li>複数デバイス間での同期</li>
+        </ul>
+      </div>
+    </div>
+
+    <script>
+      // オンライン状態の監視
+      function updateStatus() {
+        const indicator = document.getElementById('status-indicator');
+        const text = document.getElementById('status-text');
+
+        if (navigator.onLine) {
+          indicator.classList.add('online');
+          text.textContent = 'オンライン - ページをリロードしてください';
+          setTimeout(() => {
+            location.reload();
+          }, 1000);
+        } else {
+          indicator.classList.remove('online');
+          text.textContent = 'オフライン';
+        }
+      }
+
+      // 初期状態チェック
+      updateStatus();
+
+      // オンライン/オフライン状態の変化を監視
+      window.addEventListener('online', updateStatus);
+      window.addEventListener('offline', updateStatus);
+    </script>
+  </body>
+</html>

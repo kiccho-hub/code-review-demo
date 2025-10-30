@@ -28,10 +28,40 @@ loader.config({ monaco });
 const Editor = dynamic(
   () => {
     console.log('🔍 [Monaco] Starting dynamic import...');
-    return import('@monaco-editor/react').then((module) => {
-      console.log('🔍 [Monaco] Dynamic import completed successfully');
-      return module;
-    });
+    return import('@monaco-editor/react')
+      .then((module) => {
+        console.log('🔍 [Monaco] Dynamic import completed successfully');
+        return module;
+      })
+      .catch((error) => {
+        console.error('❌ [Monaco] Failed to load editor:', error);
+        // エラー時はフォールバックコンポーネントを返す
+        return {
+          default: () => (
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '400px',
+                backgroundColor: 'grey.100',
+                padding: 3,
+                textAlign: 'center',
+              }}
+            >
+              <Typography variant="h6" color="error" gutterBottom>
+                エディタの読み込みに失敗しました
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                オフライン時やネットワークエラーが発生した可能性があります。
+                <br />
+                ページをリロードしてもう一度お試しください。
+              </Typography>
+            </Box>
+          ),
+        };
+      });
   },
   {
     ssr: false,

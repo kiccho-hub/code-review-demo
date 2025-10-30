@@ -13,6 +13,7 @@
 
 import { getSession } from 'next-auth/react';
 import type { ApiKeyStatusResponse } from '@/types/apiKey';
+import { getErrorMessage } from '@/lib/errors/errorMessages';
 
 // プロキシ経由でバックエンドAPIを呼び出す（相対パス）
 const PROXY_BASE_URL = '/api/backend-proxy';
@@ -37,7 +38,9 @@ export const getApiKeyStatus = async (): Promise<ApiKeyStatusResponse> => {
   });
 
   if (!response.ok) {
-    throw new Error('APIキーの状態取得に失敗しました');
+    const statusCode = response.status;
+    const errorMsg = getErrorMessage(statusCode);
+    throw new Error(errorMsg.message);
   }
 
   return response.json();
@@ -78,9 +81,18 @@ export const registerApiKey = async (
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    console.error('[API DEBUG] Error response:', error);
-    throw new Error(error.detail || 'APIキーの登録に失敗しました');
+    const statusCode = response.status;
+    const errorMsg = getErrorMessage(statusCode);
+
+    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
+    try {
+      const error = await response.json();
+      console.error('[API DEBUG] Error response:', error);
+    } catch {
+      // JSON解析エラーは無視
+    }
+
+    throw new Error(errorMsg.message);
   }
 
   return response.json();
@@ -121,9 +133,18 @@ export const updateApiKey = async (
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    console.error('[API DEBUG] Error response:', error);
-    throw new Error(error.detail || 'APIキーの更新に失敗しました');
+    const statusCode = response.status;
+    const errorMsg = getErrorMessage(statusCode);
+
+    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
+    try {
+      const error = await response.json();
+      console.error('[API DEBUG] Error response:', error);
+    } catch {
+      // JSON解析エラーは無視
+    }
+
+    throw new Error(errorMsg.message);
   }
 
   return response.json();
@@ -146,7 +167,17 @@ export const deleteApiKey = async (): Promise<void> => {
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || 'APIキーの削除に失敗しました');
+    const statusCode = response.status;
+    const errorMsg = getErrorMessage(statusCode);
+
+    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
+    try {
+      const error = await response.json();
+      console.error('[API DEBUG] Error response:', error);
+    } catch {
+      // JSON解析エラーは無視
+    }
+
+    throw new Error(errorMsg.message);
   }
 };

@@ -5,6 +5,10 @@
  */
 import type { AxiosError } from 'axios';
 import apiClient from './client';
+import {
+  getErrorMessage,
+  getNetworkErrorMessage,
+} from '@/lib/errors/errorMessages';
 
 export interface UserCreateRequest {
   email: string;
@@ -33,10 +37,25 @@ export interface UserResponse {
  * @throws 500: サーバーエラー
  */
 export const getUser = async (userId: string): Promise<UserResponse> => {
-  const response = await apiClient.get<UserResponse>(
-    `/backend-proxy/v1/users/${userId}`
-  );
-  return response.data;
+  try {
+    const response = await apiClient.get<UserResponse>(
+      `/backend-proxy/v1/users/${userId}`
+    );
+    return response.data;
+  } catch (error) {
+    const axiosError = error as AxiosError;
+
+    // ネットワークエラー（レスポンスなし）
+    if (!axiosError.response) {
+      const networkError = getNetworkErrorMessage();
+      throw new Error(networkError.message);
+    }
+
+    // HTTPエラー（ステータスコード付き）
+    const statusCode = axiosError.response.status;
+    const errorMsg = getErrorMessage(statusCode);
+    throw new Error(errorMsg.message);
+  }
 };
 
 /**
@@ -71,9 +90,20 @@ export const createUser = async (
     );
     return response.data;
   } catch (error) {
-    // エラーは再スロー
+    const axiosError = error as AxiosError;
+
     console.error('[API ERROR] Failed to create user:', error);
-    throw error;
+
+    // ネットワークエラー（レスポンスなし）
+    if (!axiosError.response) {
+      const networkError = getNetworkErrorMessage();
+      throw new Error(networkError.message);
+    }
+
+    // HTTPエラー（ステータスコード付き）
+    const statusCode = axiosError.response.status;
+    const errorMsg = getErrorMessage(statusCode);
+    throw new Error(errorMsg.message);
   }
 };
 
@@ -93,9 +123,24 @@ export const updateUser = async (
   userId: string,
   data: Partial<UserCreateRequest>
 ): Promise<UserResponse> => {
-  const response = await apiClient.put<UserResponse>(
-    `/backend-proxy/v1/users/${userId}`,
-    data
-  );
-  return response.data;
+  try {
+    const response = await apiClient.put<UserResponse>(
+      `/backend-proxy/v1/users/${userId}`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    const axiosError = error as AxiosError;
+
+    // ネットワークエラー（レスポンスなし）
+    if (!axiosError.response) {
+      const networkError = getNetworkErrorMessage();
+      throw new Error(networkError.message);
+    }
+
+    // HTTPエラー（ステータスコード付き）
+    const statusCode = axiosError.response.status;
+    const errorMsg = getErrorMessage(statusCode);
+    throw new Error(errorMsg.message);
+  }
 };

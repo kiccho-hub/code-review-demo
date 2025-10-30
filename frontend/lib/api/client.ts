@@ -3,7 +3,7 @@
  *
  * バックエンドAPIとの通信に使用するAxiosインスタンスを提供します。
  */
-import axios from 'axios';
+import axios, { type AxiosError } from 'axios';
 
 /**
  * baseURLの動的解決
@@ -49,16 +49,26 @@ if (process.env.NODE_ENV === 'development') {
 // レスポンスインターセプター（エラーハンドリング）
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  (error: AxiosError) => {
+    // 開発環境でのみ詳細なエラーログを出力
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[API Client Error]:', {
+        message: error.message,
+        code: error.code,
+        response: error.response?.data,
+        status: error.response?.status,
+      });
+    }
+
     // バックエンドが起動していない場合は情報ログ（オフライン対応）
     if (error.code === 'ECONNREFUSED') {
       console.info(
         'API Info: Backend server is not available. Operating in offline mode.'
       );
-    } else {
-      // その他のエラーはエラーログとして記録
-      console.error('API Error:', error.response?.status, error.response?.data);
     }
+
+    // エラーはそのまま再スローする（呼び出し元でToast表示を処理）
+    // ここでToastを表示すると重複通知が発生する
     return Promise.reject(error);
   }
 );

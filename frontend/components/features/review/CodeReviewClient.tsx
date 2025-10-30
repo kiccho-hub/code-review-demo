@@ -12,7 +12,7 @@
  * - モバイル対応（2x2グリッド）
  */
 
-import { Box, CircularProgress, styled } from '@mui/material';
+import { Box, CircularProgress, styled, Tooltip } from '@mui/material';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from 'next-auth';
@@ -537,44 +537,68 @@ const CodeReviewClient = ({
                 />
                 {isMobile ? (
                   <GridItem>
-                    <SubmitButtonMobile
-                      onClick={executeReview}
-                      disabled={
-                        !originalCode.trim() ||
-                        isGenerating ||
-                        (selectedModel === MODEL_NAMES.TINYSWALLOW &&
-                          isInitializing)
+                    <Tooltip
+                      title={
+                        selectedModel === MODEL_NAMES.GPT4O && !isOnline
+                          ? 'オフライン時はGPT-4oを使用できません'
+                          : ''
                       }
+                      arrow
                     >
-                      {isGenerating ? (
-                        <>
-                          <LoadingIndicator size={14} />
-                          生成中...
-                        </>
-                      ) : (
-                        'レビューを実行'
-                      )}
-                    </SubmitButtonMobile>
+                      <span style={{ display: 'block', width: '100%' }}>
+                        <SubmitButtonMobile
+                          onClick={executeReview}
+                          disabled={
+                            !originalCode.trim() ||
+                            isGenerating ||
+                            (selectedModel === MODEL_NAMES.TINYSWALLOW &&
+                              isInitializing) ||
+                            (selectedModel === MODEL_NAMES.GPT4O && !isOnline)
+                          }
+                        >
+                          {isGenerating ? (
+                            <>
+                              <LoadingIndicator size={14} />
+                              生成中...
+                            </>
+                          ) : (
+                            'レビューを実行'
+                          )}
+                        </SubmitButtonMobile>
+                      </span>
+                    </Tooltip>
                   </GridItem>
                 ) : (
-                  <SubmitButton
-                    onClick={executeReview}
-                    disabled={
-                      !originalCode.trim() ||
-                      isGenerating ||
-                      (selectedModel === MODEL_NAMES.TINYSWALLOW &&
-                        isInitializing)
+                  <Tooltip
+                    title={
+                      selectedModel === MODEL_NAMES.GPT4O && !isOnline
+                        ? 'オフライン時はGPT-4oを使用できません'
+                        : ''
                     }
+                    arrow
                   >
-                    {isGenerating ? (
-                      <>
-                        <LoadingIndicator size={16} />
-                        生成中...
-                      </>
-                    ) : (
-                      'レビューを実行'
-                    )}
-                  </SubmitButton>
+                    <span>
+                      <SubmitButton
+                        onClick={executeReview}
+                        disabled={
+                          !originalCode.trim() ||
+                          isGenerating ||
+                          (selectedModel === MODEL_NAMES.TINYSWALLOW &&
+                            isInitializing) ||
+                          (selectedModel === MODEL_NAMES.GPT4O && !isOnline)
+                        }
+                      >
+                        {isGenerating ? (
+                          <>
+                            <LoadingIndicator size={16} />
+                            生成中...
+                          </>
+                        ) : (
+                          'レビューを実行'
+                        )}
+                      </SubmitButton>
+                    </span>
+                  </Tooltip>
                 )}
               </ControlBarContent>
             </ControlBar>

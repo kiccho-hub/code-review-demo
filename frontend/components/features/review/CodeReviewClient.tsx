@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * コードレビュークライアントコンポーネント（新実装）
@@ -16,44 +16,44 @@ import {
   ApiKeyBanner,
   OfflineBanner,
   TinySwallowDownloadBanner,
-} from '@/components/features/new';
-import { ChatMessages } from '@/components/features/new/chat';
-import { InputArea } from '@/components/features/new/input';
-import { ReviewControls } from '@/components/features/shared';
-import { Header } from '@/components/layout/Header';
-import Sidebar from '@/components/layout/Sidebar';
+} from "@/components/features/new";
+import { ChatMessages } from "@/components/features/new/chat";
+import { InputArea } from "@/components/features/new/input";
+import { ReviewControls } from "@/components/features/shared";
+import { Header } from "@/components/layout/Header";
+import Sidebar from "@/components/layout/Sidebar";
 import {
   useChatGeneration,
   type ReviewResult,
-} from '@/hooks/useChatGeneration';
-import { useNetworkState } from '@/hooks/useNetworkState';
-import { useTinySwallowManager } from '@/hooks/useTinySwallowManager';
-import { useToast } from '@/hooks/useToast';
-import { MODEL_NAMES, ROUTES, type ModelName } from '@/lib/constants';
-import { useDeviceType } from '@/lib/constants/breakpoints';
-import { type ReviewPerspective } from '@/lib/prompts/reviewPrompts';
-import { StreamParser } from '@/lib/services/streamParser';
+} from "@/hooks/useChatGeneration";
+import { useNetworkState } from "@/hooks/useNetworkState";
+import { useTinySwallowManager } from "@/hooks/useTinySwallowManager";
+import { useToast } from "@/hooks/useToast";
+import { MODEL_NAMES, ROUTES, type ModelName } from "@/lib/constants";
+import { useDeviceType } from "@/lib/constants/breakpoints";
+import { type ReviewPerspective } from "@/lib/prompts/reviewPrompts";
+import { StreamParser } from "@/lib/services/streamParser";
 import {
   detectLanguage,
   preloadLanguageDetectionModel,
-} from '@/lib/utils/detectLanguage';
-import type { Message } from '@/types/message';
-import { Box, CircularProgress, styled } from '@mui/material';
-import type { Session } from 'next-auth';
-import dynamic from 'next/dynamic';
-import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+} from "@/lib/utils/detectLanguage";
+import type { Message } from "@/types/message";
+import { Box, CircularProgress, styled } from "@mui/material";
+import type { Session } from "next-auth";
+import dynamic from "next/dynamic";
+import { useRouter, usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
   createReviewSession,
   appendMessages,
   type CreateReviewSessionRequest,
   type AppendMessagesRequest,
   type ReviewSessionResponse,
-} from '@/lib/api/review-sessions';
-import type { ChatSessionResponse } from '@/lib/api/sessions';
+} from "@/lib/api/review-sessions";
+import type { ChatSessionResponse } from "@/lib/api/sessions";
 
 // Monaco Editorの動的インポート（SSR無効化）
-const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
+const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
   loading: () => <LoadingBox>エディター読み込み中...</LoadingBox>,
 });
@@ -71,8 +71,8 @@ const CodeReviewClient = ({
   session,
   hasApiKey,
   initialMessages = [],
-  initialOriginalCode = '',
-  initialImprovedCode = '',
+  initialOriginalCode = "",
+  initialImprovedCode = "",
   recentSessions = [],
 }: CodeReviewClientProps) => {
   // Router設定
@@ -82,8 +82,8 @@ const CodeReviewClient = ({
   // currentSessionIdはURLパスから取得
   // /history/[id]の場合: pathname = "/history/abc-123" → sessionId = "abc-123"
   // /newの場合: pathname = "/new" → sessionId = undefined
-  const currentSessionId = pathname?.startsWith('/history/')
-    ? pathname.split('/').pop()
+  const currentSessionId = pathname?.startsWith("/history/")
+    ? pathname.split("/").pop()
     : undefined;
 
   // デバイスタイプ
@@ -91,23 +91,23 @@ const CodeReviewClient = ({
 
   // State
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // デフォルトは閉じた状態
-  const [displayMode, setDisplayMode] = useState<'full-screen' | 'chat'>(
-    'chat'
+  const [displayMode, setDisplayMode] = useState<"full-screen" | "chat">(
+    "chat",
   );
   // 全ユーザーのデフォルトをTinySwallowに統一
   const [selectedModel, setSelectedModel] = useState<ModelName>(
-    MODEL_NAMES.TINYSWALLOW
+    MODEL_NAMES.TINYSWALLOW,
   );
-  const [perspective, setPerspective] = useState<ReviewPerspective>('overall');
-  const [language, setLanguage] = useState(''); // 初期値は未選択
+  const [perspective, setPerspective] = useState<ReviewPerspective>("overall");
+  const [language, setLanguage] = useState(""); // 初期値は未選択
   const [isLanguageManuallySet, setIsLanguageManuallySet] = useState(false); // 手動変更フラグ
   // Phase 12: 履歴ページでの初期コードをpropsから受け取る
   const [originalCode, setOriginalCode] = useState(initialOriginalCode);
   const [improvedCode, setImprovedCode] = useState(initialImprovedCode);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [streamingContent, setStreamingContent] = useState('');
+  const [streamingContent, setStreamingContent] = useState("");
   // ChatUI入力状態の追跡（mode制御用）
-  const [chatInputValue, setChatInputValue] = useState<string>('');
+  const [chatInputValue, setChatInputValue] = useState<string>("");
   // Monaco Editor設定完了フラグ
   const [isMonacoConfigured, setIsMonacoConfigured] = useState(false);
 
@@ -135,6 +135,9 @@ const CodeReviewClient = ({
   const editorRef = useRef<any>(null);
   const isTruncatingRef = useRef(false);
 
+  // チャットメッセージコンテナの参照（自動スクロール用）
+  const chatMessagesContainerRef = useRef<HTMLDivElement>(null);
+
   // Stream Parser（useRefで永続化し、再レンダリング時に状態を保持）
   const streamParserRef = useRef(new StreamParser());
   const streamParser = streamParserRef.current;
@@ -150,7 +153,7 @@ const CodeReviewClient = ({
       isInitializing,
       onToast: showToast,
       onError: (error) => {
-        showToast(error.message || 'エラーが発生しました', 'error');
+        showToast(error.message || "エラーが発生しました", "error");
       },
       onStreamChunk: (chunk) => {
         // ストリーミングパース: ==CODE==までをリアルタイム表示
@@ -158,7 +161,7 @@ const CodeReviewClient = ({
 
         if (result.isComplete) {
           // ストリーミング表示をクリア（完了後はmessagesから表示）
-          setStreamingContent('');
+          setStreamingContent("");
           return;
         }
 
@@ -174,12 +177,26 @@ const CodeReviewClient = ({
   // isGeneratingはuseChatGenerationから直接取得（TinySwallow / GPT-4o共通）
 
   /**
+   * チャットメッセージを最下部にスクロールする関数
+   * スムーズスクロールで自然な動きを実現
+   */
+  const scrollToBottom = () => {
+    if (chatMessagesContainerRef.current) {
+      const container = chatMessagesContainerRef.current;
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  /**
    * 初期化処理（monaco-config設定 + 言語検出モデルの事前ロード）
    */
   useEffect(() => {
     const initializeMonaco = async () => {
       // Monaco Editorのローカルバンドル設定をクライアントサイドでロード
-      await import('@/lib/monaco-config');
+      await import("@/lib/monaco-config");
 
       // 設定完了フラグを立てる
       setIsMonacoConfigured(true);
@@ -204,16 +221,16 @@ const CodeReviewClient = ({
         // 非同期で言語判定を実行
         const detectedLang = await detectLanguage(originalCode);
         const supportedLanguages = [
-          'javascript',
-          'typescript',
-          'python',
-          'java',
-          'go',
-          'rust',
-          'cpp',
-          'csharp',
-          'php',
-          'ruby',
+          "javascript",
+          "typescript",
+          "python",
+          "java",
+          "go",
+          "rust",
+          "cpp",
+          "csharp",
+          "php",
+          "ruby",
         ];
 
         // サポートされている言語の場合のみ設定
@@ -224,14 +241,14 @@ const CodeReviewClient = ({
           }
         } else {
           // サポートされていない言語の場合、デフォルトでjavascriptに設定
-          if (language !== 'javascript') {
-            setLanguage('javascript');
+          if (language !== "javascript") {
+            setLanguage("javascript");
           }
         }
       } else {
         // コードが空の場合
-        if (language !== '') {
-          setLanguage('');
+        if (language !== "") {
+          setLanguage("");
         }
       }
     };
@@ -297,7 +314,7 @@ const CodeReviewClient = ({
         // ユーザーに通知
         showToast(
           `コードは${maxLength.toLocaleString()}文字以内で入力してください。最初の${maxLength.toLocaleString()}文字まで反映されました。`,
-          'warning'
+          "warning",
         );
 
         // 切り捨てフラグをOFF（次回のイベント用）
@@ -315,16 +332,16 @@ const CodeReviewClient = ({
    */
   const executeReview = async () => {
     // currentModeの判定: チャット入力欄に値があればchatモード、なければreviewモード
-    const currentMode = chatInputValue.trim() ? 'chat' : 'review';
+    const currentMode = chatInputValue.trim() ? "chat" : "review";
 
     // StreamParserをリセット
     streamParser.reset();
-    setStreamingContent('');
+    setStreamingContent("");
 
     let reviewResult: ReviewResult | null = null;
 
     // 1. LLM生成を実行（既存のhandleReview/handleSendMessageを使用）
-    if (currentMode === 'chat') {
+    if (currentMode === "chat") {
       // Chatモード: useChatGenerationのhandleSendMessage()を呼び出し
       reviewResult = await handleSendMessage(
         chatInputValue,
@@ -332,7 +349,7 @@ const CodeReviewClient = ({
         language,
         messages,
         setMessages,
-        setImprovedCode
+        setImprovedCode,
       );
     } else {
       // Reviewモード: useChatGenerationのhandleReview()を呼び出し
@@ -342,7 +359,7 @@ const CodeReviewClient = ({
         perspective,
         messages,
         setMessages,
-        setImprovedCode
+        setImprovedCode,
       );
     }
 
@@ -409,19 +426,31 @@ const CodeReviewClient = ({
         return updated;
       });
 
-      showToast('レビュー結果を保存しました', 'success');
+      showToast("レビュー結果を保存しました", "success");
 
       // 5. 初回レビュー完了後、自動的にHistory/[id]ページへ遷移（ページリロードなし）
       if (isFirstReview) {
         router.push(`${ROUTES.HISTORY}/${dbResponse.session_id}`);
       }
     } catch (error) {
-      console.error('[DB SAVE] Failed to save review:', error);
-      showToast('レビュー結果の保存に失敗しました', 'error');
+      console.error("[DB SAVE] Failed to save review:", error);
+      showToast("レビュー結果の保存に失敗しました", "error");
       // ✅ DB保存失敗してもローカルStateは既に更新済みなので、UIには表示される
       // これが楽観的UI更新の利点：ユーザーはDB保存の完了を待たずにUIを確認できる
     }
   };
+
+  /**
+   * メッセージまたはストリーミング内容が更新されたときに自動スクロール
+   * 新しいメッセージが表示されるたびに最下部にスクロール
+   */
+  useEffect(() => {
+    // メッセージが追加されたとき、または生成中で内容が更新されたときにスクロール
+    if (messages.length > 0 || (isGenerating && streamingContent)) {
+      // 少し遅延させてDOMレンダリングを待つ
+      scrollToBottom();
+    }
+  }, [messages, isGenerating, streamingContent]);
 
   // クリーンアップ
   useEffect(() => {
@@ -470,7 +499,7 @@ const CodeReviewClient = ({
             )}
 
           {/* Control Bar（Full-screenモードのみ表示） */}
-          {displayMode === 'full-screen' && (
+          {displayMode === "full-screen" && (
             <ControlBar data-testid="control-bar">
               <ControlBarContent>
                 <ReviewControls
@@ -484,7 +513,7 @@ const CodeReviewClient = ({
                   language={language}
                   onLanguageChange={handleLanguageChange}
                   chatInputValue={chatInputValue}
-                  layout={isMobile ? 'grid' : 'horizontal'}
+                  layout={isMobile ? "grid" : "horizontal"}
                 />
                 {isMobile ? (
                   <GridItem>
@@ -503,7 +532,7 @@ const CodeReviewClient = ({
                           生成中...
                         </>
                       ) : (
-                        'レビューを実行'
+                        "レビューを実行"
                       )}
                     </SubmitButtonMobile>
                   </GridItem>
@@ -523,7 +552,7 @@ const CodeReviewClient = ({
                         生成中...
                       </>
                     ) : (
-                      'レビューを実行'
+                      "レビューを実行"
                     )}
                   </SubmitButton>
                 )}
@@ -540,7 +569,7 @@ const CodeReviewClient = ({
                 <EditorPaneHeader>
                   <EditorPaneTitle>Original Code</EditorPaneTitle>
                   <EditorPaneActions>
-                    <ActionButton onClick={() => setOriginalCode('')}>
+                    <ActionButton onClick={() => setOriginalCode("")}>
                       クリア
                     </ActionButton>
                   </EditorPaneActions>
@@ -550,18 +579,18 @@ const CodeReviewClient = ({
                     <MonacoEditor
                       height="100%"
                       value={originalCode}
-                      onChange={(value) => handleCodeChange(value || '')}
+                      onChange={(value) => handleCodeChange(value || "")}
                       onMount={handleEditorDidMount}
                       language={
-                        language ? language.toLowerCase() : 'javascript'
+                        language ? language.toLowerCase() : "javascript"
                       }
                       theme="vs-light"
                       options={{
                         minimap: { enabled: false },
                         fontSize: 14,
-                        lineNumbers: 'on',
+                        lineNumbers: "on",
                         scrollBeyondLastLine: false,
-                        wordWrap: 'off',
+                        wordWrap: "off",
                         automaticLayout: true,
                         // 行番号の余白設定
                         lineNumbersMinChars: 3,
@@ -573,7 +602,7 @@ const CodeReviewClient = ({
                   ) : (
                     <LoadingBox>エディター初期化中...</LoadingBox>
                   )}
-                </MonacoEditorContainer>{' '}
+                </MonacoEditorContainer>{" "}
                 {/* Original Code必須項目警告 */}
                 {!originalCode.trim() && (
                   <RequiredFieldWarning>
@@ -593,7 +622,7 @@ const CodeReviewClient = ({
                     <ActionButton
                       onClick={() => {
                         navigator.clipboard.writeText(improvedCode);
-                        showToast('コードをコピーしました', 'success');
+                        showToast("コードをコピーしました", "success");
                       }}
                     >
                       コピー
@@ -620,16 +649,16 @@ const CodeReviewClient = ({
                       height="100%"
                       value={improvedCode}
                       language={
-                        language ? language.toLowerCase() : 'javascript'
+                        language ? language.toLowerCase() : "javascript"
                       }
                       theme="vs-light"
                       options={{
                         readOnly: true,
                         minimap: { enabled: false },
                         fontSize: 14,
-                        lineNumbers: 'on',
+                        lineNumbers: "on",
                         scrollBeyondLastLine: false,
-                        wordWrap: 'off',
+                        wordWrap: "off",
                         automaticLayout: true,
                         // 行番号の余白設定
                         lineNumbersMinChars: 3,
@@ -646,17 +675,17 @@ const CodeReviewClient = ({
             </EditorWrapper>
 
             {/* Chat Panel（Chatモードのみ） */}
-            {displayMode === 'chat' && (
+            {displayMode === "chat" && (
               <ChatPanel className="chat-panel">
                 <ChatHeader>
                   <ChatTitle>レビュー結果</ChatTitle>
                 </ChatHeader>
-                <ChatMessagesContainer>
+                <ChatMessagesContainer ref={chatMessagesContainerRef}>
                   <ChatMessages
                     messages={messages}
                     session={session}
                     isGenerating={isGenerating}
-                    onCopy={() => showToast('コピーしました', 'success')}
+                    onCopy={() => showToast("コピーしました", "success")}
                     streamingContent={streamingContent}
                     selectedModel={selectedModel}
                   />
@@ -693,160 +722,160 @@ export default CodeReviewClient;
 // Styled Components
 
 const AppLayout = styled(Box)({
-  display: 'flex',
-  height: 'calc(100vh - 64px)', // Headerの高さを引いた残りの高さ
-  width: '100%',
-  overflow: 'hidden', // 全体のスクロールを防ぐ
-  position: 'relative',
-  marginTop: '64px', // Headerの高さ
+  display: "flex",
+  height: "calc(100vh - 64px)", // Headerの高さを引いた残りの高さ
+  width: "100%",
+  overflow: "hidden", // 全体のスクロールを防ぐ
+  position: "relative",
+  marginTop: "64px", // Headerの高さ
 });
 
 const MainContent = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'isOpen',
+  shouldForwardProp: (prop) => prop !== "isOpen",
 })<{ isOpen: boolean }>(({ isOpen }) => ({
   flex: 1,
-  display: 'flex',
-  flexDirection: 'column',
-  height: '100%', // 親の高さいっぱいに
-  overflow: 'hidden', // MainContentレベルでのスクロール防止
-  marginLeft: isOpen ? '280px' : '0',
-  transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+  display: "flex",
+  flexDirection: "column",
+  height: "100%", // 親の高さいっぱいに
+  overflow: "hidden", // MainContentレベルでのスクロール防止
+  marginLeft: isOpen ? "280px" : "0",
+  transition: "margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
 }));
 
 const ControlBar = styled(Box)(({ theme }) => ({
-  background: 'white',
+  background: "white",
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   padding: theme.spacing(1.5, 3),
 }));
 
 const ControlBarContent = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
+  display: "flex",
+  alignItems: "center",
   gap: theme.spacing(2),
-  flexWrap: 'wrap',
+  flexWrap: "wrap",
 }));
 
 const GridItem = styled(Box)({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
 });
 
-const SubmitButton = styled('button')(({ theme }) => ({
-  marginLeft: 'auto',
-  height: '37px', // 37pxに統一
-  padding: '8px 20px',
+const SubmitButton = styled("button")(({ theme }) => ({
+  marginLeft: "auto",
+  height: "37px", // 37pxに統一
+  padding: "8px 20px",
   background: theme.palette.primary.main,
-  color: 'white',
-  border: 'none',
+  color: "white",
+  border: "none",
   borderRadius: theme.shape.borderRadius,
-  fontSize: '0.875rem',
+  fontSize: "0.875rem",
   fontWeight: 500,
-  cursor: 'pointer',
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  cursor: "pointer",
+  transition: "all 150ms cubic-bezier(0.4, 0, 0.2, 1)",
 
-  '&:hover:not(:disabled)': {
+  "&:hover:not(:disabled)": {
     background: theme.palette.primary.dark,
-    transform: 'translateY(-1px)',
+    transform: "translateY(-1px)",
   },
 
-  '&:disabled': {
+  "&:disabled": {
     opacity: 0.5,
-    cursor: 'not-allowed',
+    cursor: "not-allowed",
   },
 }));
 
 const SubmitButtonMobile = styled(SubmitButton)({
-  width: '100%',
-  padding: '8px 10px',
-  fontSize: '0.875rem',
+  width: "100%",
+  padding: "8px 10px",
+  fontSize: "0.875rem",
 });
 
 const EditorContainer = styled(Box)(({ theme }) => ({
   flex: 1, // 残りの高さを占める
-  display: 'flex',
-  overflow: 'hidden',
-  background: 'white',
+  display: "flex",
+  overflow: "hidden",
+  background: "white",
   minHeight: 0, // flexboxで高さを正しく計算させるため（height: 0の代わり）
 
-  '&.full-screen': {
-    flexDirection: 'row',
+  "&.full-screen": {
+    flexDirection: "row",
 
-    '& .chat-panel': {
-      display: 'none',
+    "& .chat-panel": {
+      display: "none",
     },
   },
 
-  '&.chat': {
-    flexDirection: 'row',
+  "&.chat": {
+    flexDirection: "row",
     gap: 0,
 
-    '& .editor-wrapper': {
-      width: '50%',
+    "& .editor-wrapper": {
+      width: "50%",
       borderRight: `1px solid ${theme.palette.grey[200]}`,
-      display: 'flex', // flexコンテナとして機能させる
-      flexDirection: 'row', // 子要素を横並びに
+      display: "flex", // flexコンテナとして機能させる
+      flexDirection: "row", // 子要素を横並びに
     },
 
-    '& .chat-panel': {
-      width: '50%',
-      display: 'flex',
+    "& .chat-panel": {
+      width: "50%",
+      display: "flex",
     },
   },
 
   // モバイルレイアウト
-  [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column !important',
+  [theme.breakpoints.down("sm")]: {
+    flexDirection: "column !important",
 
-    '&.chat': {
-      '& .editor-wrapper': {
-        width: '100%',
-        borderRight: 'none',
+    "&.chat": {
+      "& .editor-wrapper": {
+        width: "100%",
+        borderRight: "none",
         borderBottom: `1px solid ${theme.palette.grey[200]}`,
-        flexDirection: 'column', // モバイルでは縦並び
+        flexDirection: "column", // モバイルでは縦並び
       },
 
-      '& .chat-panel': {
-        width: '100%',
+      "& .chat-panel": {
+        width: "100%",
       },
     },
   },
 }));
 
 const EditorWrapper = styled(Box)(({ theme }) => ({
-  display: 'flex',
+  display: "flex",
   flex: 1,
-  width: '100%',
-  flexDirection: 'row',
+  width: "100%",
+  flexDirection: "row",
   minHeight: 0, // flexboxでの高さ計算を正しく行う
-  overflow: 'hidden', // 子要素がはみ出さないようにする
+  overflow: "hidden", // 子要素がはみ出さないようにする
 
   // モバイル縦並び
-  [theme.breakpoints.down('md')]: {
-    flexDirection: 'column',
+  [theme.breakpoints.down("md")]: {
+    flexDirection: "column",
   },
 }));
 
 const EditorPane = styled(Box)(({ theme }) => ({
   flex: 1,
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
   borderRight: `1px solid ${theme.palette.grey[200]}`,
-  overflow: 'hidden',
+  overflow: "hidden",
   minHeight: 0, // flexboxでの高さ計算を正しく行う
 
-  '&:last-child': {
-    borderRight: 'none',
+  "&:last-child": {
+    borderRight: "none",
   },
 
   // モバイル
-  [theme.breakpoints.down('md')]: {
-    borderRight: 'none',
+  [theme.breakpoints.down("md")]: {
+    borderRight: "none",
     borderBottom: `1px solid ${theme.palette.grey[200]}`,
-    minHeight: '300px',
+    minHeight: "300px",
 
-    '&:last-child': {
-      borderBottom: 'none',
+    "&:last-child": {
+      borderBottom: "none",
     },
   },
 }));
@@ -855,34 +884,34 @@ const EditorPaneHeader = styled(Box)(({ theme }) => ({
   padding: theme.spacing(1, 2),
   background: theme.palette.grey[50],
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
 }));
 
-const EditorPaneTitle = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
+const EditorPaneTitle = styled("span")(({ theme }) => ({
+  fontSize: "0.75rem",
   fontWeight: 600,
   color: theme.palette.text.secondary,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  textTransform: "uppercase",
+  letterSpacing: "0.05em",
 }));
 
 const EditorPaneActions = styled(Box)(({ theme }) => ({
-  display: 'flex',
+  display: "flex",
   gap: theme.spacing(1),
 }));
 
-const ActionButton = styled('button')(({ theme }) => ({
-  padding: '4px 8px',
-  background: 'white',
+const ActionButton = styled("button")(({ theme }) => ({
+  padding: "4px 8px",
+  background: "white",
   border: `1px solid ${theme.palette.grey[300]}`,
-  borderRadius: '4px',
-  cursor: 'pointer',
-  fontSize: '0.75rem',
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  borderRadius: "4px",
+  cursor: "pointer",
+  fontSize: "0.75rem",
+  transition: "all 150ms cubic-bezier(0.4, 0, 0.2, 1)",
 
-  '&:hover': {
+  "&:hover": {
     background: `${theme.palette.primary.light}14`,
     borderColor: theme.palette.primary.main,
   },
@@ -890,104 +919,104 @@ const ActionButton = styled('button')(({ theme }) => ({
 
 const MonacoEditorContainer = styled(Box)(({ theme }) => ({
   flex: 1,
-  position: 'relative',
-  width: '100%',
-  minHeight: '300px', // 最小高さのみ設定
-  overflow: 'hidden',
+  position: "relative",
+  width: "100%",
+  minHeight: "300px", // 最小高さのみ設定
+  overflow: "hidden",
   border: `2px solid ${theme.palette.grey[300]}`, // エディタ領域の境界線
   borderRadius: theme.spacing(1), // 角を丸くする
-  backgroundColor: '#fafafa', // 薄いグレーの背景色
-  padding: '2px', // 内側の余白
-  transition: 'border-color 0.2s',
-  '&:hover': {
+  backgroundColor: "#fafafa", // 薄いグレーの背景色
+  padding: "2px", // 内側の余白
+  transition: "border-color 0.2s",
+  "&:hover": {
     borderColor: theme.palette.primary[400], // ホバー時に境界線の色を変更
   },
-  '&:focus-within': {
+  "&:focus-within": {
     borderColor: theme.palette.primary[500], // フォーカス時に境界線を強調
     boxShadow: `0 0 0 3px ${theme.palette.primary[100]}`, // フォーカスリング
   },
 }));
 
 const LoadingOverlay = styled(Box)(({ theme }) => ({
-  position: 'absolute',
+  position: "absolute",
   top: 0,
   left: 0,
   right: 0,
   bottom: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: "rgba(255, 255, 255, 0.9)",
   zIndex: 10,
   gap: theme.spacing(2),
 }));
 
 const LoadingSpinner = styled(Box)(({ theme }) => ({
-  width: '40px',
-  height: '40px',
+  width: "40px",
+  height: "40px",
   border: `4px solid ${theme.palette.grey[200]}`,
   borderTop: `4px solid ${theme.palette.primary.main}`,
-  borderRadius: '50%',
-  animation: 'spin 1s linear infinite',
-  '@keyframes spin': {
-    '0%': { transform: 'rotate(0deg)' },
-    '100%': { transform: 'rotate(360deg)' },
+  borderRadius: "50%",
+  animation: "spin 1s linear infinite",
+  "@keyframes spin": {
+    "0%": { transform: "rotate(0deg)" },
+    "100%": { transform: "rotate(360deg)" },
   },
 }));
 
 const LoadingText = styled(Box)(({ theme }) => ({
-  fontSize: '14px',
+  fontSize: "14px",
   fontWeight: 500,
   color: theme.palette.text.secondary,
-  textAlign: 'center',
+  textAlign: "center",
   lineHeight: 1.6,
 }));
 
 const ChatPanel = styled(Box)({
-  display: 'flex',
-  flexDirection: 'column',
-  background: 'white',
-  overflow: 'hidden',
+  display: "flex",
+  flexDirection: "column",
+  background: "white",
+  overflow: "hidden",
   minHeight: 0, // flexboxでの高さ計算を正しく行う
-  height: '100%', // 親の高さいっぱいに
+  height: "100%", // 親の高さいっぱいに
 });
 
 const ChatHeader = styled(Box)(({ theme }) => ({
   padding: theme.spacing(1.5, 2),
   background: theme.palette.grey[50],
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
 }));
 
-const ChatTitle = styled('span')(({ theme }) => ({
-  fontSize: '0.875rem',
+const ChatTitle = styled("span")(({ theme }) => ({
+  fontSize: "0.875rem",
   fontWeight: 600,
   color: theme.palette.text.secondary,
 }));
 
 const ChatMessagesContainer = styled(Box)(({ theme }) => ({
   flex: 1,
-  overflowY: 'auto',
+  overflowY: "auto",
   padding: theme.spacing(2),
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
   gap: theme.spacing(2),
   minHeight: 0, // flexboxでの高さ計算を正しく行う
 }));
 
 const LoadingBox = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2),
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
   color: theme.palette.text.secondary,
 }));
 
 const LoadingIndicator = styled(CircularProgress)({
-  marginRight: '8px',
+  marginRight: "8px",
 });
 
 // 警告アイコン
@@ -1010,23 +1039,23 @@ const WarningIcon = () => (
 
 // 必須項目警告メッセージ
 const RequiredFieldWarning = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
+  display: "flex",
+  alignItems: "center",
   gap: theme.spacing(1),
   padding: theme.spacing(1.5, 2),
-  backgroundColor: '#FEF3C7', // warning light background
-  borderLeft: '4px solid #F59E0B', // warning border
-  borderRadius: '4px',
+  backgroundColor: "#FEF3C7", // warning light background
+  borderLeft: "4px solid #F59E0B", // warning border
+  borderRadius: "4px",
   margin: theme.spacing(1, 2),
 
-  [theme.breakpoints.down('sm')]: {
+  [theme.breakpoints.down("sm")]: {
     margin: theme.spacing(1),
     padding: theme.spacing(1, 1.5),
   },
 }));
 
-const WarningText = styled('span')(({ theme }) => ({
+const WarningText = styled("span")(({ theme }) => ({
   ...theme.typography.body2,
-  color: '#92400E', // warning dark text
+  color: "#92400E", // warning dark text
   fontWeight: 500,
 }));

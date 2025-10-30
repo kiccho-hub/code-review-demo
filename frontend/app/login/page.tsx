@@ -1,11 +1,14 @@
 'use client';
 
+import WifiOffIcon from '@mui/icons-material/WifiOff';
 import { Box, Tooltip } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import { useEffect, useRef } from 'react';
 import Banner from '@/components/ui/Banner';
 import { useNetworkState } from '@/hooks/useNetworkState';
+import { useToast } from '@/hooks/useToast';
 import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
 /**
@@ -60,7 +63,36 @@ const ShieldCheckIcon = () => (
  */
 const LoginPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isOnline = useNetworkState();
+  const { showToast } = useToast();
+  const prevOnlineRef = useRef<boolean>(isOnline);
+
+  /**
+   * オンライン/オフライン状態変化のToast表示
+   */
+  useEffect(() => {
+    if (prevOnlineRef.current === false && isOnline === true) {
+      showToast('オンラインに戻りました', 'success');
+    }
+    prevOnlineRef.current = isOnline;
+  }, [isOnline, showToast]);
+
+  /**
+   * 認証エラー時のToast表示
+   */
+  useEffect(() => {
+    const error = searchParams.get('error');
+
+    if (error === 'OAuthCallback' || error === 'OAuthCreateAccount') {
+      showToast('ログインに失敗しました。もう一度お試しください。', 'error');
+    } else if (error === 'Verification') {
+      showToast('メール認証に失敗しました。もう一度お試しください。', 'error');
+    } else if (error) {
+      // その他のエラー
+      showToast('ログインに失敗しました。もう一度お試しください。', 'error');
+    }
+  }, [searchParams, showToast]);
 
   /**
    * Googleログインボタンのクリックハンドラー
@@ -107,6 +139,18 @@ const LoginPage = () => {
               コード品質を向上
             </PageSubtitle>
           </LogoSection>
+
+          {/* オフラインバナー - カード内の最上部 */}
+          {!isOnline && (
+            <Box sx={{ mb: 3 }}>
+              <Banner
+                severity="warning"
+                icon={<WifiOffIcon color="warning" />}
+                title="オフライン"
+                description="インターネット接続がありません。オンラインに接続してください。"
+              />
+            </Box>
+          )}
 
           {/* ログインメリットセクション */}
           <LoginBenefitsSection data-testid="login-benefits">
@@ -155,17 +199,6 @@ const LoginPage = () => {
             </FeatureList>
           </LoginBenefitsSection>
 
-          {/* オフラインバナー */}
-          {!isOnline && (
-            <Box sx={{ mb: 3 }}>
-              <Banner
-                severity="warning"
-                title="オフラインモード"
-                description="現在オフラインです。ログインにはオンライン接続が必要です。"
-              />
-            </Box>
-          )}
-
           {/* Googleログインボタン */}
           <LoginButtonSection>
             <Tooltip title={!isOnline ? 'オンライン接続が必要です' : ''} arrow>
@@ -206,12 +239,17 @@ const LoginPage = () => {
               ログインせずに{MODEL_NAMES.TINYSWALLOW}
               （オンデバイスAI）を使用できます。コードレビューはブラウザ内で実行され、履歴は保存されません。
             </GuestAccessDescription>
-            <GuestButton
-              onClick={handleGuestAccess}
-              data-testid="guest-access-button"
-            >
-              ゲストで始める
-            </GuestButton>
+            <Tooltip title={!isOnline ? 'オンライン接続が必要です' : ''} arrow>
+              <span style={{ display: 'block' }}>
+                <GuestButton
+                  onClick={handleGuestAccess}
+                  data-testid="guest-access-button"
+                  disabled={!isOnline}
+                >
+                  ゲストで始める
+                </GuestButton>
+              </span>
+            </Tooltip>
           </GuestAccessBox>
 
           {/* フッターセクション */}
@@ -335,7 +373,7 @@ const LoginCard = styled(Box)(({ theme }) => ({
   borderRadius: '24px',
   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
   padding: theme.spacing(6, 4), // 48px 32px（デスクトップ）
-  maxWidth: '560px',
+  maxWidth: '640px',
   width: '100%',
   textAlign: 'center',
   animation: 'fadeInUp 0.6s ease-out',
@@ -619,8 +657,12 @@ const GuestButton = styled('button')({
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'background-color 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-  '&:hover': {
+  '&:hover:not(:disabled)': {
     backgroundColor: '#0284C7',
+  },
+  '&:disabled': {
+    opacity: 0.5,
+    cursor: 'not-allowed',
   },
 });
 

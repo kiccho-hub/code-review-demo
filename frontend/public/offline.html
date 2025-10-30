@@ -159,18 +159,22 @@
         オンラインに戻るまでお待ちください。
       </p>
 
+      <div class="status">
+        <span class="status-indicator" id="status-indicator"></span>
+        <span id="status-text">オフライン</span>
+      </div>
+
       <div class="buttons">
-        <button class="primary-button" onclick="location.reload()">
-          再読み込み
+        <button
+          class="primary-button"
+          id="check-connection-button"
+          onclick="checkConnection()"
+        >
+          接続を確認
         </button>
         <button class="secondary-button" onclick="window.history.back()">
           戻る
         </button>
-      </div>
-
-      <div class="status">
-        <span class="status-indicator" id="status-indicator"></span>
-        <span id="status-text">オフライン</span>
       </div>
 
       <div class="features">
@@ -189,17 +193,44 @@
       function updateStatus() {
         const indicator = document.getElementById('status-indicator');
         const text = document.getElementById('status-text');
+        const button = document.getElementById('check-connection-button');
 
         if (navigator.onLine) {
           indicator.classList.add('online');
-          text.textContent = 'オンライン - ページをリロードしてください';
+          text.textContent = 'オンライン - リロード中...';
+          button.textContent = 'リロード中...';
+          button.disabled = true;
           setTimeout(() => {
             location.reload();
-          }, 1000);
+          }, 500);
         } else {
           indicator.classList.remove('online');
           text.textContent = 'オフライン';
+          button.textContent = '接続を確認';
+          button.disabled = false;
         }
+      }
+
+      // 手動接続確認
+      function checkConnection() {
+        const button = document.getElementById('check-connection-button');
+        button.textContent = '確認中...';
+        button.disabled = true;
+
+        // navigator.onLineの状態を再確認
+        setTimeout(() => {
+          if (navigator.onLine) {
+            // オンラインの場合、リロードを試行
+            location.reload();
+          } else {
+            // オフラインの場合、ボタンを元に戻す
+            button.textContent = '接続を確認';
+            button.disabled = false;
+            alert(
+              'まだオフラインです。\nインターネット接続を確認してから、もう一度お試しください。'
+            );
+          }
+        }, 500);
       }
 
       // 初期状態チェック

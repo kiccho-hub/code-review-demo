@@ -9,6 +9,9 @@
 - [インデックス戦略](#インデックス戦略)
 - [パフォーマンス最適化](#パフォーマンス最適化)
 - [将来の拡張](#将来の拡張)
+- [データ整合性](#データ整合性)
+- [命名規則](#命名規則)
+- [マイグレーション履歴](#マイグレーション履歴)
 
 ---
 
@@ -90,6 +93,8 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar title
+        varchar language
+        varchar model
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -100,13 +105,13 @@ erDiagram
         uuid chat_session_id FK
         varchar role
         text content
-        text original_code
-        text improved_code
+        text code
         varchar language
         varchar review_perspective
         varchar model_name
-        integer tokens_used
         timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     user_custom_perspectives {
@@ -120,6 +125,10 @@ erDiagram
         timestamp updated_at
     }
 ```
+
+**注記**:
+- ChatSessionが削除されると、紐づくMessageも自動的にソフトデリートされる（カスケード処理）
+- 全テーブルに`created_at`、`updated_at`、`deleted_at`（ソフトデリート用）を実装
 
 ---
 
@@ -138,16 +147,16 @@ erDiagram
 **2. chat_sessions**
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
-- タイトルは最初のオリジナルコードから自動生成
+- タイトルは最初のユーザー質問の先頭50文字
+- language/modelは最新のassistantメッセージと同期
 
 **3. messages**
 - 個々のメッセージ（ユーザー入力とAIレスポンス）を管理
 - role: 'user'（ユーザーの質問）、'assistant'（AIのレビュー結果）
-- content: レビュー結果のテキスト（ChatUIに表示）
-- original_code: その時点でのオリジナルコード（ユーザーが変更する可能性あり）
-- improved_code: AIが生成した改善コード
-- language: その時点での言語設定
-- review_perspective: 使用したレビュー観点
+- content: user=ユーザーの質問、assistant=Markdownレスポンス
+- code: user=originalCode、assistant=improvedCode
+- language: 各メッセージごとの言語設定
+- review_perspective: 使用したレビュー観点（Phase 13で実装）
 - model_name: 使用したLLMモデル（TinySwallow-1.5B / GPT-4o）
 
 **4. user_custom_perspectives（新規）**
@@ -181,7 +190,9 @@ erDiagram
 |---------|---------|---------|------|
 | `id` | UUID | PK | 主キー |
 | `user_id` | UUID | FK, NOT NULL | ユーザーID |
-| `title` | VARCHAR(500) | NULL | セッションタイトル |
+| `title` | VARCHAR(50) | NULL | セッションタイトル（ユーザー質問の先頭50文字） |
+| `language` | VARCHAR(50) | NULL | プログラミング言語（最新assistantメッセージと同期） |
+| `model` | VARCHAR(50) | NULL | 使用モデル（最新assistantメッセージと同期） |
 | `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
 | `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
 | `deleted_at` | TIMESTAMP | NULL | 削除日時 |
@@ -195,18 +206,25 @@ erDiagram
 | `id` | UUID | PK | 主キー |
 | `chat_session_id` | UUID | FK, NOT NULL | チャットセッションID |
 | `role` | VARCHAR(20) | NOT NULL | 'user' または 'assistant' |
-| `content` | TEXT | NOT NULL | メッセージ内容（レビュー結果/ユーザー入力） |
-| `original_code` | TEXT | NULL | その時点のオリジナルコード |
-| `improved_code` | TEXT | NULL | AIが生成した改善コード |
-| `language` | VARCHAR(50) | NULL | その時点の言語設定 |
-| `review_perspective` | VARCHAR(100) | NULL | レビュー観点 |
-| `model_name` | VARCHAR(50) | NULL | 使用モデル |
-| `tokens_used` | INTEGER | NULL | 使用トークン数 |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
+| `content` | TEXT | NOT NULL | user: ユーザーの質問 / assistant: Markdownレスポンス |
+| `code` | TEXT | NULL | user: originalCode / assistant: improvedCode |
+| `language` | VARCHAR(50) | NULL | 各メッセージの言語設定 |
+| `review_perspective` | VARCHAR(100) | NULL | レビュー観点（Phase 13で実装） |
+| `model_name` | VARCHAR(50) | NULL | 使用モデル（assistantのみ） |
+| `created_at` | TIMESTAMP WITH TIME ZONE | NOT NULL | 作成日時（UTC）<br>デフォルト: now() |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | NOT NULL | 更新日時（UTC）<br>デフォルト: now()<br>自動更新: あり |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | NULL | 削除日時（ソフトデリート）<br>NULL: 未削除<br>監査証跡として保持 |
 
 **制約**:
 - `role`は'user'または'assistant'のみ（CHECK制約）
-- セッション削除時はCASCADE削除
+- セッション削除時はCASCADE削除（ソフトデリート含む）
+
+**Phase 12での変更点**:
+- ✅ `code` TEXT を追加（user: originalCode / assistant: improvedCode）
+- ✅ `language` VARCHAR(50) を追加
+- ❌ `original_code` TEXT を削除
+- ❌ `improved_code` TEXT を削除
+- ❌ `tokens_used` INTEGER を削除
 
 ---
 
@@ -246,11 +264,15 @@ erDiagram
 **chat_sessionsテーブル**:
 - `idx_chat_sessions_user_id` (user_id) - FK、ユーザー別セッション取得
 - `idx_chat_sessions_user_created` (user_id, created_at DESC) - 履歴一覧の日時ソート
+- `idx_chat_sessions_model` (model) - モデルでのフィルタリング
+- `idx_chat_sessions_language` (language) - 言語でのフィルタリング
 
 **messagesテーブル**:
 - `idx_messages_session_id` (chat_session_id) - FK、セッション内メッセージ取得
 - `idx_messages_session_created` (chat_session_id, created_at ASC) - メッセージの時系列表示
 - `idx_messages_session_role` (chat_session_id, role) - ユーザー/AIメッセージの絞り込み
+- `idx_messages_deleted_at` (deleted_at) - ソフトデリート除外クエリ高速化
+- `idx_messages_created_at` (created_at) - 時系列ソート高速化
 
 **user_custom_perspectivesテーブル**:
 - `idx_custom_perspectives_user_id` (user_id) - FK、ユーザー別観点取得
@@ -271,8 +293,8 @@ erDiagram
 
 ### メッセージデータの最適化
 
-- 最新のoriginal_codeをセッションレベルでキャッシュ
-- 改善コードは各メッセージに保存し、時系列で追跡
+- 最新のcodeをセッションレベルでキャッシュ（user: originalCode / assistant: improvedCode）
+- コード履歴は各メッセージに保存し、時系列で追跡
 - 古いセッションの自動アーカイブ（将来実装）
 
 ---
@@ -335,6 +357,22 @@ erDiagram
 - 孤立レコード防止
 - アプリケーションロジックの簡潔化
 
+### ソフトデリートカスケード処理
+
+**ChatSession削除時の動作**:
+- ChatSessionが削除（`deleted_at`設定）されると、紐づく全てのMessageも自動的にソフトデリートされる
+- 実装: `/backend/app/api/v1/sessions/router.py`の`delete_session`エンドポイント
+- 処理フロー:
+  1. セッションの`deleted_at`を現在時刻に設定
+  2. `UPDATE messages SET deleted_at = now() WHERE chat_session_id = ? AND deleted_at IS NULL`を実行
+  3. データ整合性を保証
+
+**メリット**:
+- 親子関係の整合性が保たれる
+- 削除済みセッションのメッセージがクエリ結果に含まれない
+- 監査証跡として全データを保持
+- 必要に応じて削除データの復元が可能
+
 ---
 
 ## 📏 命名規則
@@ -352,5 +390,31 @@ erDiagram
 - FK: `fk_<子テーブル>_<親テーブル>`
 - UK: `uk_<テーブル>_<カラム>`
 - CK: `ck_<テーブル>_<カラム>`
+
+---
+
+## 📝 マイグレーション履歴
+
+### 2025-10-30: タイムスタンプとタイトル長制限の追加
+**マイグレーションID**: `36392cb7328a`
+
+**変更内容**:
+1. `messages`テーブルに`updated_at`, `deleted_at`カラムを追加
+2. `chat_sessions.title`を`VARCHAR(200)`から`VARCHAR(50)`に変更
+3. ソフトデリートカスケード処理を実装
+
+**影響**:
+- 既存データ: titleが50文字を超えるデータは切り詰められる（実際には0件）
+- 新規カラム: `updated_at`は`now()`で初期化、`deleted_at`はNULL
+
+**適用コマンド**:
+```bash
+alembic upgrade head
+```
+
+**ロールバックコマンド**:
+```bash
+alembic downgrade -1
+```
 
 ---

@@ -20,8 +20,9 @@ class ChatSession(Base):
     Attributes:
         id: UUID primary key
         user_id: Foreign key to users table (CASCADE on delete)
-        title: Session title/description
-        language: Programming language (e.g., 'python', 'javascript')
+        title: Session title/description (最初のユーザー質問の先頭50文字)
+        language: Programming language (最新assistantメッセージと同期)
+        model: LLM model used (最新assistantメッセージと同期)
         created_at: Timestamp when session was created (UTC)
         updated_at: Timestamp when session was last updated (UTC)
         deleted_at: Soft delete timestamp (NULL if not deleted)
@@ -36,8 +37,11 @@ class ChatSession(Base):
         nullable=False,
         index=True,
     )
-    title = Column(String(200), nullable=False)
+    title = Column(String(50), nullable=False)
     language = Column(String(50), nullable=True)
+    model = Column(
+        String(50), nullable=True
+    )  # 使用モデル（最新assistantメッセージと同期）
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -52,7 +56,11 @@ class ChatSession(Base):
     # Relationships
     user = relationship("User", back_populates="chat_sessions")
     messages = relationship(
-        "Message", back_populates="chat_session", cascade="all, delete-orphan"
+        "Message",
+        back_populates="chat_session",
+        cascade="all, delete-orphan",
+        primaryjoin="and_(ChatSession.id == Message.chat_session_id, Message.deleted_at.is_(None))",
+        foreign_keys="Message.chat_session_id",
     )
 
     def __repr__(self) -> str:

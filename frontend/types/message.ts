@@ -7,6 +7,7 @@
 
 /**
  * メッセージ型
+ * Phase 12: DBスキーマに合わせて単一のcodeフィールドに統合
  *
  * role:
  * - 'system': システムプロンプト（UIには表示しない）
@@ -17,8 +18,7 @@ export interface Message {
   id: string;
   role: 'system' | 'user' | 'assistant';
   content: string;
-  originalCode: string; // レビュー対象のコード（userの場合は入力コード、assistantの場合は同じ）
-  improvedCode: string; // 改善後のコード（userの場合は空文字、assistantの場合はAIが生成したコード）
+  code?: string; // user role: originalCode, assistant role: improvedCode
   timestamp?: string; // system roleには不要
   modelName?: string; // assistant roleのみ
   language?: string; // assistant roleのみ、languageステートをそのまま入れる

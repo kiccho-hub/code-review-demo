@@ -10,8 +10,10 @@ export interface MessageResponse {
   chat_session_id: string; // UUID
   role: 'user' | 'assistant';
   content: string;
+  code?: string | null; // user: originalCode / assistant: improvedCode
+  language?: string | null;
+  review_perspective?: string | null;
   model_name?: string | null;
-  tokens_used?: number | null;
   created_at: string;
 }
 
@@ -20,6 +22,7 @@ export interface ChatSessionResponse {
   user_id: string; // UUID
   title: string;
   language?: string | null;
+  model?: string | null; // LLMモデル（tinyswallow / gpt-4o）
   created_at: string;
   updated_at: string;
 }
@@ -31,16 +34,19 @@ export interface ChatSessionResponseWithMessages extends ChatSessionResponse {
 export interface GetSessionsParams {
   user_id?: string;
   language?: string;
+  model?: string; // LLMモデルフィルター（tinyswallow / gpt-4o）
   search?: string;
   limit?: number;
   offset?: number;
 }
 
 /**
- * ユーザーのチャットセッション一覧を取得する
+ * ユーザーのチャットセッション一覧を取得する（クライアント用）
+ * ⚠️ Client Componentから使用。Proxy経由で認証Cookie送信。
  *
  * @param params フィルタリング・ページネーションパラメータ
  * @returns チャットセッション一覧（作成日時降順）
+ * @throws 401: 認証が必要
  * @throws 403: 他のユーザーのセッションを取得しようとした
  * @throws 500: サーバーエラー
  */
@@ -48,7 +54,7 @@ export const getSessions = async (
   params: GetSessionsParams = {}
 ): Promise<ChatSessionResponse[]> => {
   const response = await apiClient.get<ChatSessionResponse[]>(
-    '/api/v1/sessions',
+    '/backend-proxy/v1/sessions',
     {
       params,
     }
@@ -57,11 +63,13 @@ export const getSessions = async (
 };
 
 /**
- * 特定のセッション情報を取得する（メッセージ含む）
+ * 特定のセッション情報を取得する（メッセージ含む、クライアント用）
+ * ⚠️ Client Componentから使用。Proxy経由で認証Cookie送信。
  *
  * @param sessionId セッションID（UUID）
  * @param includeMessages メッセージを含めるか（デフォルト: true）
  * @returns セッション情報（メッセージ含む）
+ * @throws 401: 認証が必要
  * @throws 403: 他のユーザーのセッションを取得しようとした
  * @throws 404: セッションが見つからない
  * @throws 500: サーバーエラー
@@ -71,7 +79,7 @@ export const getSessionWithMessages = async (
   includeMessages: boolean = true
 ): Promise<ChatSessionResponseWithMessages> => {
   const response = await apiClient.get<ChatSessionResponseWithMessages>(
-    `/api/v1/sessions/${sessionId}`,
+    `/backend-proxy/v1/sessions/${sessionId}`,
     {
       params: { include_messages: includeMessages },
     }
@@ -80,10 +88,12 @@ export const getSessionWithMessages = async (
 };
 
 /**
- * 特定のセッション情報を取得する（メッセージなし、互換性維持用）
+ * 特定のセッション情報を取得する（メッセージなし、互換性維持用、クライアント用）
+ * ⚠️ Client Componentから使用。Proxy経由で認証Cookie送信。
  *
  * @param sessionId セッションID（UUID）
  * @returns セッション情報
+ * @throws 401: 認証が必要
  * @throws 403: 他のユーザーのセッションを取得しようとした
  * @throws 404: セッションが見つからない
  * @throws 500: サーバーエラー
@@ -92,7 +102,7 @@ export const getSession = async (
   sessionId: string
 ): Promise<ChatSessionResponse> => {
   const response = await apiClient.get<ChatSessionResponse>(
-    `/api/v1/sessions/${sessionId}`,
+    `/backend-proxy/v1/sessions/${sessionId}`,
     {
       params: { include_messages: false },
     }
@@ -101,13 +111,27 @@ export const getSession = async (
 };
 
 /**
- * セッションを削除する（ソフトデリート）
+ * セッションを削除する（ソフトデリート、クライアント用）
+ * ⚠️ Client Componentから使用。Proxy経由で認証Cookie送信。
  *
  * @param sessionId セッションID（UUID）
+ * @throws 401: 認証が必要
  * @throws 403: 他のユーザーのセッションを削除しようとした
  * @throws 404: セッションが見つからない
  * @throws 500: サーバーエラー
  */
 export const deleteSession = async (sessionId: string): Promise<void> => {
-  await apiClient.delete(`/api/v1/sessions/${sessionId}`);
+  console.log(`[DELETE SESSION] Attempting to delete session: ${sessionId}`);
+  console.log(`[DELETE SESSION] URL: /backend-proxy/v1/sessions/${sessionId}`);
+
+  try {
+    await apiClient.delete(`/backend-proxy/v1/sessions/${sessionId}`);
+    console.log(`[DELETE SESSION] Successfully deleted session: ${sessionId}`);
+  } catch (error) {
+    console.error(
+      `[DELETE SESSION] Failed to delete session: ${sessionId}`,
+      error
+    );
+    throw error;
+  }
 };

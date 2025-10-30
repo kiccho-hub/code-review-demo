@@ -21,10 +21,14 @@ class Message(Base):
         id: UUID primary key
         chat_session_id: Foreign key to chat_sessions table (CASCADE on delete)
         role: Message role ('user' or 'assistant')
-        content: Message content (code or review text)
+        content: Message content (user: 質問 / assistant: Markdownレスポンス)
+        code: Code content (user: originalCode / assistant: improvedCode)
+        language: Programming language for this message
+        review_perspective: Review perspective used (Phase 13で実装)
         model_name: LLM model used ('TinySwallow-1.5B' or 'GPT-4o')
-        tokens_used: Number of tokens consumed (NULL for TinySwallow)
         created_at: Timestamp when message was created (UTC)
+        updated_at: Timestamp when message was last updated (UTC)
+        deleted_at: Soft delete timestamp (NULL if not deleted)
     """
 
     __tablename__ = "messages"
@@ -38,11 +42,22 @@ class Message(Base):
     )
     role = Column(String(20), nullable=False)  # 'user' or 'assistant'
     content = Column(Text, nullable=False)
+    code = Column(Text, nullable=True)  # user: originalCode / assistant: improvedCode
+    language = Column(String(50), nullable=True)  # 各メッセージの言語
+    review_perspective = Column(
+        String(100), nullable=True
+    )  # レビュー観点（Phase 13で実装）
     model_name = Column(String(50), nullable=True)  # 'TinySwallow-1.5B' or 'GPT-4o'
-    tokens_used = Column(Integer, nullable=True)
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+    deleted_at = Column(DateTime(timezone=True), nullable=True)  # Soft delete
 
     # Relationships
     chat_session = relationship("ChatSession", back_populates="messages")

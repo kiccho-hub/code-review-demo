@@ -4,16 +4,30 @@ import { Box, styled } from '@mui/material';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/constants';
 
+interface EmptyStateProps {
+  variant?: 'no-sessions' | 'no-results';
+}
+
 /**
  * 履歴空状態表示コンポーネント
+ * - no-sessions: セッションが全くない場合
+ * - no-results: フィルタリング結果がヒットしない場合
  */
-const EmptyState = () => {
+const EmptyState = ({ variant = 'no-sessions' }: EmptyStateProps) => {
+  const isNoSessions = variant === 'no-sessions';
+
   return (
     <EmptyStateContainer data-testid="empty-state">
-      <EmptyStateIcon>📝</EmptyStateIcon>
-      <EmptyStateTitle>レビュー履歴がありません</EmptyStateTitle>
+      <EmptyStateIcon>{isNoSessions ? '📝' : '🔍'}</EmptyStateIcon>
+      <EmptyStateTitle>
+        {isNoSessions
+          ? 'レビュー履歴がありません'
+          : '検索結果が見つかりませんでした'}
+      </EmptyStateTitle>
       <EmptyStateDescription>
-        新しいコードレビューを作成して、AIによるフィードバックを受けましょう。
+        {isNoSessions
+          ? '新しいコードレビューを作成して、AIによるフィードバックを受けましょう。'
+          : '検索条件を変更するか、新しいレビューを作成してください。'}
       </EmptyStateDescription>
       <NewReviewButton href={ROUTES.NEW}>
         <PlusIcon />

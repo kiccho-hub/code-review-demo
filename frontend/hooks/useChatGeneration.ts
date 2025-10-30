@@ -23,6 +23,13 @@ import { useCallback, useState } from 'react';
 // 生成モード（レビューモード or チャットモード）
 type GenerationMode = 'review' | 'chat';
 
+// レビュー結果型（Phase 12: データ永続化）
+export interface ReviewResult {
+  code: string; // improvedCode
+  content: string; // assistantメッセージのMarkdownレスポンス
+  userMessage: Message; // Phase 12: DB保存用にuserMessageを返す
+}
+
 interface UseChatGenerationOptions {
   selectedModel: ModelName;
   session: Session | null;
@@ -145,7 +152,7 @@ export const useChatGeneration = ({
         messages: Message[] | ((prev: Message[]) => Message[])
       ) => void,
       setImprovedCode: (code: string) => void
-    ): Promise<Message | null> => {
+    ): Promise<ReviewResult | null> => {
       // 入力検証
       if (!originalCode || originalCode.trim() === '') {
         onToast('コードを入力してください', 'warning');
@@ -171,8 +178,7 @@ export const useChatGeneration = ({
         id: `user-${Date.now()}`,
         role: 'user',
         content: `以下の${currentLanguage}コードをレビューしてください（観点: ${perspectiveKey}）`,
-        originalCode: originalCode,
-        improvedCode: '',
+        code: originalCode, // Phase 12: user role = originalCode
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -226,8 +232,7 @@ export const useChatGeneration = ({
           id: `assistant-${Date.now()}`,
           role: 'assistant',
           content: content,
-          originalCode: originalCode,
-          improvedCode: code || '',
+          code: code || '', // Phase 12: assistant role = improvedCode
           modelName: selectedModel,
           timestamp: new Date().toLocaleTimeString('ja-JP', {
             hour: '2-digit',
@@ -245,7 +250,13 @@ export const useChatGeneration = ({
         }
 
         onToast('レビューが完了しました', 'success');
-        return assistantMessage;
+
+        // Phase 12: ReviewResult型で返す（DB保存用）
+        return {
+          code: code || '',
+          content: content,
+          userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
+        };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
@@ -285,7 +296,7 @@ export const useChatGeneration = ({
         messages: Message[] | ((prev: Message[]) => Message[])
       ) => void,
       setImprovedCode: (code: string) => void
-    ): Promise<Message | null> => {
+    ): Promise<ReviewResult | null> => {
       // 入力検証
       if (!content || content.trim() === '') {
         onToast('メッセージを入力してください', 'warning');
@@ -307,8 +318,7 @@ export const useChatGeneration = ({
         id: `user-${Date.now()}`,
         role: 'user',
         content,
-        originalCode: originalCode,
-        improvedCode: '',
+        code: originalCode, // Phase 12: user role = originalCode
         timestamp: new Date().toLocaleTimeString('ja-JP', {
           hour: '2-digit',
           minute: '2-digit',
@@ -361,8 +371,7 @@ export const useChatGeneration = ({
           id: Date.now().toString(),
           role: 'assistant',
           content: responseContent,
-          originalCode: originalCode,
-          improvedCode: responseCode || '',
+          code: responseCode || '', // Phase 12: assistant role = improvedCode
           modelName: selectedModel,
           timestamp: new Date().toLocaleTimeString('ja-JP', {
             hour: '2-digit',
@@ -380,7 +389,13 @@ export const useChatGeneration = ({
         }
 
         onToast('レビューが完了しました', 'success');
-        return newMessage;
+
+        // Phase 12: ReviewResult型で返す（DB保存用）
+        return {
+          code: responseCode || '',
+          content: responseContent,
+          userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
+        };
       } catch (error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;

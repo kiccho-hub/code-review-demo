@@ -20,6 +20,7 @@ interface SidebarProps {
   isAuthenticated: boolean;
   session?: Session | null;
   recentSessions?: ChatSessionResponse[];
+  currentSessionId?: string; // 現在表示中のセッションID（/history/[id]ページで使用）
 }
 
 /**
@@ -35,6 +36,7 @@ const Sidebar = ({
   isAuthenticated,
   session,
   recentSessions = [],
+  currentSessionId,
 }: SidebarProps) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -109,28 +111,37 @@ const Sidebar = ({
           </NavButton>
         </SidebarNav>
 
-        {/* 履歴セクション */}
-        <SidebarHistory>
-          <SectionTitle>最近の履歴</SectionTitle>
+        {/* 履歴セクション（データがある場合のみ表示） */}
+        {recentSessions.length > 0 ? (
+          <SidebarHistory>
+            <SectionTitle>最近の履歴</SectionTitle>
 
-          {displaySessions.length > 0 ? (
-            displaySessions.map((item) => (
-              <HistoryItem
-                key={item.id}
-                onClick={() => handleNavigation(ROUTES.HISTORY_DETAIL(item.id))}
-              >
-                <HistoryItemTitle>{item.title}</HistoryItemTitle>
-                <HistoryItemMeta>
-                  <span>{formatTimeAgo(item.created_at)}</span>
-                  <span>・</span>
-                  <span>{item.language || 'Unknown'}</span>
-                </HistoryItemMeta>
-              </HistoryItem>
-            ))
-          ) : (
-            <EmptyMessage>履歴がありません</EmptyMessage>
-          )}
-        </SidebarHistory>
+            {displaySessions.map((item) => {
+              const isCurrent = item.id === currentSessionId;
+              return (
+                <HistoryItem
+                  key={item.id}
+                  onClick={() => {
+                    if (!isCurrent) {
+                      handleNavigation(ROUTES.HISTORY_DETAIL(item.id));
+                    }
+                  }}
+                  className={isCurrent ? 'active' : ''}
+                  style={{ cursor: isCurrent ? 'default' : 'pointer' }}
+                >
+                  <HistoryItemTitle>{item.title}</HistoryItemTitle>
+                  <HistoryItemMeta>
+                    <span>{formatTimeAgo(item.created_at)}</span>
+                    <span>・</span>
+                    <span>{item.language || 'Unknown'}</span>
+                  </HistoryItemMeta>
+                </HistoryItem>
+              );
+            })}
+          </SidebarHistory>
+        ) : (
+          <Box sx={{ flex: 1 }} />
+        )}
 
         {/* フッター（ログイン/ログアウトボタンのみ） */}
         <SidebarFooter>
@@ -238,6 +249,12 @@ const HistoryItem = styled(Box)({
 
   '&:hover': {
     backgroundColor: '#F0F9FF',
+  },
+
+  '&.active': {
+    backgroundColor: '#E0F2FE',
+    borderLeft: '3px solid #0369A1',
+    paddingLeft: '9px', // 12px - 3px (border adjustment)
   },
 });
 

@@ -6,7 +6,10 @@
 import axios from 'axios';
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  // NEXT_PUBLIC_API_URLが空の場合は相対パス「/api」を使用
+  // 各APIクライアント（review-sessions.ts等）で完全パス指定
+  // 例: /api/backend-proxy/v1/sessions/review
+  baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },

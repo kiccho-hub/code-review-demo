@@ -3,6 +3,7 @@
 import { Box, styled, Typography } from '@mui/material';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 import { ROUTES } from '@/lib/constants';
 
 const LogoIcon = () => (
@@ -59,6 +60,8 @@ export const Header = ({
   showDisplayModeToggle = false,
 }: HeaderProps) => {
   const initials = getInitials(user?.name);
+  // 画像読み込みエラー時にイニシャルを表示するためのステート
+  const [imageError, setImageError] = useState(false);
 
   return (
     <HeaderContainer>
@@ -102,13 +105,15 @@ export const Header = ({
       <HeaderRight>
         <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
-            {user?.image ? (
+            {user?.image && !imageError ? (
               <Image
                 src={user.image}
                 alt={user.name || 'User'}
                 width={36}
                 height={36}
                 style={{ borderRadius: '50%', objectFit: 'cover' }}
+                onError={() => setImageError(true)}
+                onLoad={() => setImageError(false)}
               />
             ) : (
               initials

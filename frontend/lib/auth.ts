@@ -1,7 +1,112 @@
 import type { NextAuthOptions } from 'next-auth';
+import type { JWT } from 'next-auth/jwt';
 import GoogleProvider from 'next-auth/providers/google';
 import { createUser, getUser } from '@/lib/api/users';
 import { ROUTES } from '@/lib/constants';
+
+/**
+ * バックエンドでユーザーを作成または取得するヘルパー関数
+ *
+ * @param userId - 既存のユーザーID（任意）
+ * @param email - ユーザーのメールアドレス
+ * @param name - ユーザーの名前
+ * @param image - ユーザーのプロフィール画像URL
+ * @returns ユーザー情報
+ */
+async function getOrCreateBackendUser(
+  userId: string | undefined,
+  email: string,
+  name: string,
+  image: string | null | undefined
+) {
+  let backendUser = null;
+
+  // 既存のuserIdがあれば、まずDBから取得を試みる
+  if (userId) {
+    try {
+      backendUser = await getUser(userId);
+    } catch (error: unknown) {
+      const err = error as { response?: { status?: number } };
+      // 404エラー: ユーザーがDBから削除された（異常事態）
+      if (err.response?.status === 404) {
+        console.warn('[AUTH WARNING] User not found in DB, creating new user');
+        backendUser = null;
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  // ユーザーが存在しない場合、新規作成
+  if (!backendUser) {
+    console.log('[AUTH] Creating new user in backend');
+    backendUser = await createUser({
+      email,
+      name,
+      image,
+    });
+    console.log('[AUTH] User created successfully:', backendUser.id);
+  }
+
+  return backendUser;
+}
+
+/**
+ * Google OAuth access tokenをリフレッシュする関数
+ * アクセストークンの有効期限切れ時に新しいトークンを取得
+ *
+ * @param token - 現在のJWTトークン（refreshTokenを含む）
+ * @returns 新しいアクセストークンを含む更新されたトークン、またはエラー情報
+ */
+async function refreshAccessToken(token: JWT): Promise<JWT> {
+  try {
+    console.log('[AUTH] Refreshing access token...');
+
+    // Google OAuth2のトークンリフレッシュエンドポイント
+    const url = new URL('https://oauth2.googleapis.com/token');
+    url.searchParams.append('client_id', process.env.GOOGLE_CLIENT_ID || '');
+    url.searchParams.append(
+      'client_secret',
+      process.env.GOOGLE_CLIENT_SECRET || ''
+    );
+    url.searchParams.append('grant_type', 'refresh_token');
+    url.searchParams.append('refresh_token', token.refreshToken as string);
+
+    const response = await fetch(url.toString(), {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      method: 'POST',
+    });
+
+    const refreshedTokens = await response.json();
+
+    if (!response.ok) {
+      console.error('[AUTH ERROR] Token refresh failed:', refreshedTokens);
+      throw refreshedTokens;
+    }
+
+    console.log('[AUTH] Access token refreshed successfully');
+
+    // 新しいアクセストークンと有効期限を返す
+    // refreshTokenは通常変更されないが、念のため新しい値があれば更新
+    return {
+      ...token,
+      accessToken: refreshedTokens.access_token,
+      accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
+      refreshToken: refreshedTokens.refresh_token ?? token.refreshToken, // Fall back to old refresh token
+    };
+  } catch (error) {
+    console.error('[AUTH ERROR] Error refreshing access token:', error);
+
+    // エラー状態をトークンに保存
+    // セッションコールバックでこのエラーを検出し、再認証を促す
+    return {
+      ...token,
+      error: 'RefreshAccessTokenError',
+    };
+  }
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -26,69 +131,88 @@ export const authOptions: NextAuthOptions = {
   // jwt: デフォルト設定を使用（encode/decodeをカスタマイズしない）
 
   callbacks: {
-    async jwt({ token, user, trigger }) {
-      // 初回ログイン時のみ: ユーザー情報とアクセストークンの発行時刻を記録
-      // userオブジェクトはGoogle OAuthから返されたユーザー情報（初回ログイン時のみ存在）
-      if (user) {
+    async jwt({ token, user, account }) {
+      // 初回ログイン時: Google OAuthから返されたトークンとユーザー情報を保存
+      if (account && user) {
+        console.log('[AUTH] Initial sign-in, storing OAuth tokens');
+
         token.email = user.email;
         token.name = user.name;
         token.image = user.image;
-        token.accessTokenIssuedAt = Math.floor(Date.now() / 1000);
+
+        // Google OAuth2から返されたアクセストークンとリフレッシュトークンを保存
+        token.accessToken = account.access_token;
+        token.refreshToken = account.refresh_token;
+        // expires_atは秒単位なのでミリ秒に変換
+        token.accessTokenExpires = account.expires_at
+          ? account.expires_at * 1000
+          : Date.now() + 3600 * 1000; // デフォルト1時間
 
         // バックエンドでユーザーを作成または取得
         try {
-          let backendUser;
-
-          // 既存のuserIdがあれば、まずDBから取得を試みる
-          // （リフレッシュ時やブラウザ再起動時はuserIdが保持されている）
-          if (token.userId) {
-            try {
-              backendUser = await getUser(token.userId as string);
-            } catch (error: any) {
-              // 404エラー: ユーザーがDBから削除された（異常事態）
-              // この場合は新規作成を試みる
-              if (error.response?.status === 404) {
-                backendUser = null;
-              } else {
-                // その他のエラーは再スロー
-                throw error;
-              }
-            }
-          }
-
-          // ユーザーが存在しない場合、新規作成
-          if (!backendUser) {
-            backendUser = await createUser({
-              email: user.email ?? '',
-              name: user.name ?? '',
-              image: user.image,
-            });
-          }
+          const backendUser = await getOrCreateBackendUser(
+            token.userId as string | undefined,
+            user.email ?? '',
+            user.name ?? '',
+            user.image
+          );
 
           // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
-          token.hasApiKey = !!backendUser.openai_api_key_encrypted; // APIキーが存在する場合はtrue
-        } catch (error) {
-          console.error('[AUTH ERROR] Error during user registration:', error);
-          // エラーをthrowしてログインを失敗させる
-          throw error;
+          token.hasApiKey = !!backendUser.openai_api_key_encrypted;
+        } catch (error: unknown) {
+          const err = error as {
+            message: string;
+            response?: { data?: unknown; status?: number };
+            code?: string;
+          };
+          console.error('[AUTH ERROR] Failed during user registration:', {
+            error: err.message,
+            response: err.response?.data,
+            status: err.response?.status,
+            code: err.code,
+          });
+
+          token.error = 'AuthenticationFailed';
+          return token;
         }
+
+        return token;
       }
 
-      // アクセストークンの自動リフレッシュ（1時間経過後）
-      const accessTokenIssuedAt = (token.accessTokenIssuedAt as number) || 0;
-      const now = Math.floor(Date.now() / 1000);
-      const accessTokenMaxAge = 60 * 60; // 1時間（秒）
-
-      if (now - accessTokenIssuedAt > accessTokenMaxAge) {
-        token.accessTokenIssuedAt = now;
+      // 既存のセッション: アクセストークンの有効期限をチェック
+      // アクセストークンがまだ有効な場合は、そのまま返す
+      if (Date.now() < (token.accessTokenExpires as number)) {
+        console.log('[AUTH] Access token still valid');
+        return token;
       }
 
-      return token;
+      // アクセストークンが期限切れの場合、リフレッシュトークンで新しいトークンを取得
+      console.log('[AUTH] Access token expired, refreshing...');
+      return refreshAccessToken(token);
     },
 
     async session({ session, token }) {
-      // セッションオブジェクトにユーザー情報を追加
+      // エラーがある場合はセッションを無効化（nullを返す）
+      if (token.error) {
+        console.error(
+          '[AUTH ERROR] Session creation failed due to token error:',
+          token.error
+        );
+
+        // リフレッシュトークンエラーの場合は特別に処理
+        if (token.error === 'RefreshAccessTokenError') {
+          console.error(
+            '[AUTH] Refresh token failed - session expired, forcing re-authentication'
+          );
+        }
+
+        // nullを返すとセッションが作成されず、ユーザーはログインページにリダイレクトされる
+        // biome-ignore lint/suspicious/noExplicitAny: NextAuth.js requires returning null to invalidate session
+        return null as any;
+      }
+
+      // セッションオブジェクトにユーザー情報とアクセストークンを追加
       if (session.user) {
         session.user.id = token.userId as string; // UUID
         session.user.email = token.email as string;
@@ -97,31 +221,61 @@ export const authOptions: NextAuthOptions = {
         session.user.hasApiKey = token.hasApiKey as boolean; // APIキー登録状態
       }
 
+      // アクセストークンをセッションに追加（バックエンドが使用する可能性がある）
+      session.accessToken = token.accessToken as string;
+      session.error = token.error as string | undefined;
+
       // NextAuth.jsが自動的にJWTトークンをHTTP-only Cookieに保存
       // バックエンドはCookieから直接トークンを読み取る（Authorization Bearerヘッダー不要）
 
       return session;
     },
 
-    async signIn() {
-      // サインイン時の追加検証（必要に応じて実装）
-      // 現時点ではGoogle OAuthの検証に委ねる
-      return true;
+    async signIn({ user, account }) {
+      try {
+        // Google OAuthの基本検証
+        if (!user.email) {
+          console.error('[AUTH ERROR] No email provided from OAuth');
+          return false;
+        }
+
+        // アカウントタイプの検証（Google OAuth専用）
+        if (account?.provider !== 'google') {
+          console.error('[AUTH ERROR] Invalid provider:', account?.provider);
+          return false;
+        }
+
+        console.log('[AUTH] Sign-in successful for:', user.email);
+        return true;
+      } catch (error) {
+        console.error('[AUTH ERROR] Sign-in callback failed:', error);
+        return false;
+      }
     },
 
     async redirect({ url, baseUrl }) {
-      // ログイン後は /new ページにリダイレクト
-      if (url.startsWith(baseUrl)) {
+      // ログイン成功時は /new ページにリダイレクト
+      if (url === baseUrl || url === `${baseUrl}/`) {
         return `${baseUrl}${ROUTES.NEW}`;
       }
-      // 外部URLの場合はベースURLを返す
-      return baseUrl;
+
+      // 相対URL
+      if (url.startsWith('/')) {
+        return `${baseUrl}${url}`;
+      }
+
+      // 同じオリジン
+      if (new URL(url).origin === baseUrl) {
+        return url;
+      }
+
+      // 外部URLの場合はベースURLの /new にリダイレクト
+      return `${baseUrl}${ROUTES.NEW}`;
     },
   },
 
   pages: {
     signIn: ROUTES.LOGIN,
-    error: '/auth/error',
   },
 
   // Cookie設定（開発環境用）

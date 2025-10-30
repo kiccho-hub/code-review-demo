@@ -1,15 +1,16 @@
 /**
- * Next.js Middleware - CSRF対策とセキュリティヘッダー設定
+ * Next.js Middleware - 認証ガード、CSRF対策、セキュリティヘッダー設定
  *
  * このミドルウェアは全てのリクエストに対して以下の処理を行います：
- * 1. CSRF（Cross-Site Request Forgery）トークンの検証
- * 2. セキュリティヘッダーの追加
- * 3. 認証保護が必要なページへのアクセス制御
+ * 1. 認証が必要なページへのアクセス制御
+ * 2. CSRF（Cross-Site Request Forgery）トークンの検証
+ * 3. セキュリティヘッダーの追加
  */
 
 import { createCsrfMiddleware } from '@edge-csrf/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { getToken } from 'next-auth/jwt';
 
 /**
  * CSRF保護ミドルウェアの初期化
@@ -27,12 +28,35 @@ const csrfMiddleware = createCsrfMiddleware({
 /**
  * ミドルウェア本体
  *
- * 全てのリクエストに対して実行され、CSRF保護とセキュリティヘッダーを追加します。
+ * 全てのリクエストに対して実行され、認証ガード、CSRF保護、セキュリティヘッダーを追加します。
  *
  * @param request - Next.jsリクエストオブジェクト
  * @returns レスポンスオブジェクト（ヘッダー付き）
  */
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // 1. 認証ガード: 認証が必要なページへのアクセスをチェック
+  const protectedPaths = ['/history', '/settings'];
+  const isProtectedPath = protectedPaths.some((path) =>
+    pathname.startsWith(path)
+  );
+
+  if (isProtectedPath) {
+    const token = await getToken({
+      req: request,
+      secret: process.env.NEXTAUTH_SECRET,
+    });
+
+    // トークンがない場合はログインページにリダイレクト
+    if (!token) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // 2. CSRF保護
   // 開発環境ではCSRF検証をスキップ（ローカル開発の効率化）
   const skipCsrf = process.env.NODE_ENV === 'development';
 
@@ -58,7 +82,7 @@ export async function middleware(request: NextRequest) {
     response = NextResponse.next();
   }
 
-  // 2. セキュリティヘッダーを追加
+  // 3. セキュリティヘッダーを追加
   // X-Frame-Options: クリックジャッキング攻撃を防止
   response.headers.set('X-Frame-Options', 'DENY');
 

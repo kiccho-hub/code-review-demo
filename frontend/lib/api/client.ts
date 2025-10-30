@@ -5,16 +5,46 @@
  */
 import axios from 'axios';
 
+/**
+ * baseURLの動的解決
+ * - クライアントサイド: 相対パス '/api' でOK（ブラウザが自動的に完全URLに解決）
+ * - サーバーサイド: 完全URL 'http://localhost:3000/api' が必要
+ */
+const getBaseURL = (): string => {
+  // 環境変数が設定されている場合は優先使用
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+
+  // サーバーサイド（NextAuth callbacks等）での実行を判定
+  const isServer = typeof window === 'undefined';
+
+  if (isServer) {
+    // サーバーサイド: 完全URLが必要
+    // 本番環境では NEXT_PUBLIC_SITE_URL 環境変数を使用
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    return `${siteUrl}/api`;
+  }
+
+  // クライアントサイド: 相対パスでOK
+  return '/api';
+};
+
 const apiClient = axios.create({
-  // NEXT_PUBLIC_API_URLが空の場合は相対パス「/api」を使用
-  // 各APIクライアント（review-sessions.ts等）で完全パス指定
-  // 例: /api/backend-proxy/v1/sessions/review
-  baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
+  baseURL: getBaseURL(),
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 30000, // 30秒
 });
+
+// デバッグログ（開発環境のみ）
+if (process.env.NODE_ENV === 'development') {
+  const isServer = typeof window === 'undefined';
+  console.log(
+    `[API Client] Initialized with baseURL: ${getBaseURL()} (${isServer ? 'Server' : 'Client'} side)`
+  );
+}
 
 // レスポンスインターセプター（エラーハンドリング）
 apiClient.interceptors.response.use(

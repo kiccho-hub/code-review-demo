@@ -1,3 +1,5 @@
+'use client';
+
 import { Box, Button, styled, Typography } from '@mui/material';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/constants';

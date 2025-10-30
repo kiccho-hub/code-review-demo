@@ -106,7 +106,7 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
         <SettingsSidebar />
 
         {/* メインコンテンツ */}
-        <SettingsContent>
+        <SettingsContent data-scrollable="true">
           <SettingsContainer>
             {/* オフラインバナー */}
             {!isOnline && (

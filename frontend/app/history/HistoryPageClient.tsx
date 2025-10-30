@@ -230,7 +230,7 @@ const HistoryPageClient = ({
 
         {/* メインコンテンツ */}
         <MainContent isSidebarOpen={isSidebarOpen}>
-          <ContentArea>
+          <ContentArea data-scrollable="true">
             <ContentContainer>
               {/* ページヘッダー */}
               <PageHeader>

@@ -724,7 +724,10 @@ const CodeReviewClient = ({
                 <ChatHeader>
                   <ChatTitle>レビュー結果</ChatTitle>
                 </ChatHeader>
-                <ChatMessagesContainer ref={chatMessagesContainerRef}>
+                <ChatMessagesContainer
+                  ref={chatMessagesContainerRef}
+                  data-scrollable="true"
+                >
                   <ChatMessages
                     messages={messages}
                     session={session}

@@ -13,6 +13,7 @@ interface InputAreaProps {
   isAuthenticated: boolean;
   hasApiKey: boolean;
   isOnline: boolean;
+  isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
   isInitializing?: boolean;
@@ -35,6 +36,7 @@ const InputArea = ({
   isAuthenticated,
   hasApiKey,
   isOnline,
+  isTinySwallowAvailable = true,
   selectedModel,
   onModelChange,
   isInitializing = false,
@@ -67,6 +69,7 @@ const InputArea = ({
           isAuthenticated={isAuthenticated}
           hasApiKey={hasApiKey}
           isOnline={isOnline}
+          isTinySwallowAvailable={isTinySwallowAvailable}
           selectedModel={selectedModel}
           onModelChange={onModelChange}
           perspective={perspective}

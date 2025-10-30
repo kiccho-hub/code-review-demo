@@ -472,6 +472,17 @@ const CodeReviewClient = ({
     prevIsOnlineRef.current = isOnline;
   }, [isOnline, showToast]);
 
+  // TinySwallow利用不可時の自動モデル選択
+  useEffect(() => {
+    // TinySwallowが利用不可の場合
+    if (!canExecuteReview) {
+      // 認証済みかつAPIキー登録済みの場合、GPT-4oを自動選択
+      if (isAuthenticated && hasApiKey) {
+        setSelectedModel(MODEL_NAMES.GPT4O);
+      }
+    }
+  }, [canExecuteReview, isAuthenticated, hasApiKey]);
+
   // クリーンアップ
   useEffect(() => {
     return () => {
@@ -526,6 +537,7 @@ const CodeReviewClient = ({
                   isAuthenticated={isAuthenticated}
                   hasApiKey={hasApiKey}
                   isOnline={isOnline}
+                  isTinySwallowAvailable={canExecuteReview}
                   selectedModel={selectedModel}
                   onModelChange={setSelectedModel}
                   perspective={perspective}
@@ -744,6 +756,7 @@ const CodeReviewClient = ({
                   isAuthenticated={isAuthenticated}
                   hasApiKey={hasApiKey}
                   isOnline={isOnline}
+                  isTinySwallowAvailable={canExecuteReview}
                   selectedModel={selectedModel}
                   onModelChange={setSelectedModel}
                   isInitializing={isInitializing}

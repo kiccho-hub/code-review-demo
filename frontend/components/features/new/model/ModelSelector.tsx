@@ -14,6 +14,7 @@ interface ModelSelectorProps {
   isAuthenticated: boolean;
   hasApiKey?: boolean;
   isOnline?: boolean;
+  isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
 }
@@ -26,19 +27,25 @@ const ModelSelector = ({
   isAuthenticated,
   hasApiKey = false,
   isOnline = true,
+  isTinySwallowAvailable = true,
   selectedModel,
   onModelChange,
 }: ModelSelectorProps) => {
   const { isMobile } = useDeviceType();
 
   const canSelectGPT4o = isAuthenticated && hasApiKey && isOnline;
+  const canSelectTinySwallow = isTinySwallowAvailable;
 
   // 利用可能なモデル + 将来のモデル
   const options: SelectOption[] = [
     {
       value: MODEL_NAMES.TINYSWALLOW,
-      label: isMobile ? '🐦 TinySwallow' : '🐦 TinySwallow-1.5B',
-      disabled: false,
+      label: canSelectTinySwallow
+        ? isMobile
+          ? '🐦 TinySwallow'
+          : '🐦 TinySwallow-1.5B'
+        : '⏬ TinySwallow（要ダウンロード）',
+      disabled: !canSelectTinySwallow,
     },
     {
       value: MODEL_NAMES.GPT4O,

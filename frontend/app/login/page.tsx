@@ -1,9 +1,11 @@
 'use client';
 
-import { Box } from '@mui/material';
+import { Box, Tooltip } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
+import Banner from '@/components/ui/Banner';
+import { useNetworkState } from '@/hooks/useNetworkState';
 import { MODEL_NAMES, ROUTES } from '@/lib/constants';
 
 /**
@@ -58,11 +60,13 @@ const ShieldCheckIcon = () => (
  */
 const LoginPage = () => {
   const router = useRouter();
+  const isOnline = useNetworkState();
 
   /**
    * Googleログインボタンのクリックハンドラー
    */
   const handleGoogleSignIn = () => {
+    if (!isOnline) return;
     signIn('google', { callbackUrl: ROUTES.NEW });
   };
 
@@ -94,7 +98,12 @@ const LoginPage = () => {
             <PageTitle>AI Code Reviewer</PageTitle>
             <PageSubtitle>
               AIによる高度なコードレビューで
-              <br />
+              <Box
+                component="br"
+                sx={{
+                  display: { xs: 'block', md: 'none' }, // モバイルのみ改行表示
+                }}
+              />
               コード品質を向上
             </PageSubtitle>
           </LogoSection>
@@ -104,7 +113,12 @@ const LoginPage = () => {
             <SectionTitle>ログインするメリット</SectionTitle>
             <SectionDescription>
               Googleアカウントでログインすると
-              <br />
+              <Box
+                component="br"
+                sx={{
+                  display: { xs: 'block', md: 'none' }, // モバイルのみ改行表示
+                }}
+              />
               以下の機能が利用できます
             </SectionDescription>
 
@@ -141,15 +155,31 @@ const LoginPage = () => {
             </FeatureList>
           </LoginBenefitsSection>
 
+          {/* オフラインバナー */}
+          {!isOnline && (
+            <Box sx={{ mb: 3 }}>
+              <Banner
+                severity="warning"
+                title="オフラインモード"
+                description="現在オフラインです。ログインにはオンライン接続が必要です。"
+              />
+            </Box>
+          )}
+
           {/* Googleログインボタン */}
           <LoginButtonSection>
-            <GoogleLoginButton
-              onClick={handleGoogleSignIn}
-              data-testid="google-login-button"
-            >
-              <GoogleIcon />
-              Googleでログイン
-            </GoogleLoginButton>
+            <Tooltip title={!isOnline ? 'オンライン接続が必要です' : ''} arrow>
+              <span style={{ display: 'block' }}>
+                <GoogleLoginButton
+                  onClick={handleGoogleSignIn}
+                  data-testid="google-login-button"
+                  disabled={!isOnline}
+                >
+                  <GoogleIcon />
+                  Googleでログイン
+                </GoogleLoginButton>
+              </span>
+            </Tooltip>
 
             {/* セキュリティバッジ */}
             <SecurityBadgeWrapper data-testid="security-badge">
@@ -305,7 +335,7 @@ const LoginCard = styled(Box)(({ theme }) => ({
   borderRadius: '24px',
   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
   padding: theme.spacing(6, 4), // 48px 32px（デスクトップ）
-  maxWidth: '480px',
+  maxWidth: '560px',
   width: '100%',
   textAlign: 'center',
   animation: 'fadeInUp 0.6s ease-out',
@@ -402,12 +432,16 @@ const GoogleLoginButton = styled('button')({
   transition: 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)',
   boxShadow:
     '0 1px 3px 0 rgba(59, 130, 246, 0.1), 0 1px 2px -1px rgba(59, 130, 246, 0.1)',
-  '&:hover': {
+  '&:hover:not(:disabled)': {
     backgroundColor: '#F8FAFC',
     borderColor: '#60A5FA',
     boxShadow:
       '0 10px 15px -3px rgba(59, 130, 246, 0.1), 0 4px 6px -4px rgba(59, 130, 246, 0.1)',
     transform: 'translateY(-2px)',
+  },
+  '&:disabled': {
+    opacity: 0.5,
+    cursor: 'not-allowed',
   },
 });
 

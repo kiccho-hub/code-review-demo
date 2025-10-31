@@ -13,6 +13,8 @@ interface ErrorProps {
 /**
  * エラーバウンダリーコンポーネント
  * クライアントサイドエラーをキャッチして適切なUIを表示
+ *
+ * 注意: 404エラーはnot-found.tsxで処理されるため、ここでは一般的なエラーのみ扱う
  */
 const Error = ({ error, reset }: ErrorProps) => {
   useEffect(() => {
@@ -22,89 +24,6 @@ const Error = ({ error, reset }: ErrorProps) => {
     }
   }, [error]);
 
-  // 404エラーの判定
-  const is404Error =
-    error.message.toLowerCase().includes("not found") ||
-    error.message.includes("404") ||
-    error.message.toLowerCase().includes("notfound");
-
-  if (is404Error) {
-    // 404エラー専用UI
-    return (
-      <ErrorContainer>
-        <ErrorContent>
-          <ErrorCode>404</ErrorCode>
-          <ErrorTitle>データが見つかりません</ErrorTitle>
-          <ErrorDescription>
-            お探しのデータは存在しないか、削除された可能性があります。
-          </ErrorDescription>
-
-          <IllustrationContainer>
-            <svg
-              viewBox="0 0 200 200"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              style={{ width: "180px", height: "180px" }}
-            >
-              <circle cx="100" cy="100" r="80" fill="#FEF3C7" />
-              <circle
-                cx="85"
-                cy="85"
-                r="30"
-                stroke="#F59E0B"
-                strokeWidth="4"
-                fill="none"
-              />
-              <line
-                x1="105"
-                y1="105"
-                x2="125"
-                y2="125"
-                stroke="#F59E0B"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              <text
-                x="85"
-                y="92"
-                fontSize="28"
-                fill="#F59E0B"
-                fontWeight="bold"
-                textAnchor="middle"
-              >
-                ?
-              </text>
-            </svg>
-          </IllustrationContainer>
-
-          {/* 開発環境でのみエラー詳細を表示 */}
-          {process.env.NODE_ENV === "development" && (
-            <ErrorDetails>
-              <Typography variant="caption" color="error">
-                {error.message}
-              </Typography>
-              {error.digest && (
-                <Typography variant="caption" color="text.secondary">
-                  Error ID: {error.digest}
-                </Typography>
-              )}
-            </ErrorDetails>
-          )}
-
-          <ButtonGroup>
-            <Link href={ROUTES.NEW} passHref legacyBehavior>
-              <HomeButton variant="contained">ホームに戻る</HomeButton>
-            </Link>
-            <Link href={ROUTES.HISTORY} passHref legacyBehavior>
-              <HistoryButton variant="outlined">履歴を見る</HistoryButton>
-            </Link>
-          </ButtonGroup>
-        </ErrorContent>
-      </ErrorContainer>
-    );
-  }
-
-  // 一般的なエラーUI
   return (
     <ErrorContainer>
       <ErrorContent>
@@ -203,19 +122,6 @@ const ErrorIcon = styled("div")({
   marginBottom: "24px",
 });
 
-const ErrorCode = styled(Typography)(({ theme }) => ({
-  fontSize: "100px",
-  fontWeight: 800,
-  color: "#F59E0B",
-  lineHeight: 1,
-  marginBottom: theme.spacing(2),
-  textShadow: "0 4px 12px rgba(245, 158, 11, 0.2)",
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "72px",
-  },
-}));
-
 const ErrorTitle = styled(Typography)(({ theme }) => ({
   fontSize: "28px",
   fontWeight: 700,
@@ -268,13 +174,6 @@ const RetryButton = styled(Button)({
 });
 
 const HomeButton = styled(Button)({
-  minWidth: "120px",
-  textTransform: "none",
-  fontSize: "16px",
-  padding: "12px 24px",
-});
-
-const HistoryButton = styled(Button)({
   minWidth: "120px",
   textTransform: "none",
   fontSize: "16px",

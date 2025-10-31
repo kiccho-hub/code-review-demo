@@ -1,6 +1,7 @@
 'use client';
 
 import { styled } from '@mui/material';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icon';
 
 interface PaginationProps {
   currentPage: number;
@@ -23,19 +24,17 @@ const Pagination = ({
         disabled={currentPage === 1}
         aria-label="前のページ"
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path
-            fillRule="evenodd"
-            d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
-            clipRule="evenodd"
-          />
-        </svg>
+        <ChevronLeftIcon />
       </PaginationButton>
 
       {/* ページ番号 */}
       {pages.map((page, index) => {
         if (page === '...') {
-          return <EllipsisSpan key={`ellipsis-${index}`}>...</EllipsisSpan>;
+          // エリプシスの前後のページ番号を使用して一意なキーを生成
+          const prevPage = pages[index - 1];
+          const nextPage = pages[index + 1];
+          const ellipsisKey = `ellipsis-${prevPage}-${nextPage}`;
+          return <EllipsisSpan key={ellipsisKey}>...</EllipsisSpan>;
         }
 
         const pageNum = Number(page);
@@ -58,13 +57,7 @@ const Pagination = ({
         disabled={currentPage === totalPages}
         aria-label="次のページ"
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path
-            fillRule="evenodd"
-            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-            clipRule="evenodd"
-          />
-        </svg>
+        <ChevronRightIcon />
       </PaginationButton>
     </Container>
   );

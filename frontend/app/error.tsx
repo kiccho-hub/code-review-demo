@@ -3,6 +3,7 @@
 import { Box, Button, styled, Typography } from '@mui/material';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { ErrorIllustrationIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
 
 interface ErrorProps {
@@ -16,6 +17,7 @@ interface ErrorProps {
  *
  * 注意: 404エラーはnot-found.tsxで処理されるため、ここでは一般的なエラーのみ扱う
  */
+// biome-ignore lint/suspicious/noShadowRestrictedNames: Next.js error.tsx convention
 const Error = ({ error, reset }: ErrorProps) => {
   useEffect(() => {
     // エラーログを出力（開発環境のみ）
@@ -36,40 +38,7 @@ const Error = ({ error, reset }: ErrorProps) => {
         </ErrorDescription>
 
         <IllustrationContainer>
-          <svg
-            viewBox="0 0 200 200"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            style={{ width: '180px', height: '180px' }}
-          >
-            <circle cx="100" cy="100" r="80" fill="#FEE2E2" />
-            <circle
-              cx="100"
-              cy="100"
-              r="50"
-              stroke="#EF4444"
-              strokeWidth="4"
-              fill="none"
-            />
-            <line
-              x1="80"
-              y1="80"
-              x2="120"
-              y2="120"
-              stroke="#EF4444"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <line
-              x1="120"
-              y1="80"
-              x2="80"
-              y2="120"
-              stroke="#EF4444"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </svg>
+          <ErrorIllustrationIcon />
         </IllustrationContainer>
 
         <ButtonGroup>

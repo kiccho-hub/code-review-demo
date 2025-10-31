@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { LoadingSpinner, PaperPlaneIcon } from '@/components/ui/icon';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 
 interface CodeInputProps {
@@ -153,31 +154,6 @@ const CodeInput = ({
 
 export default CodeInput;
 
-// 紙飛行機アイコン（送信）
-const PaperPlaneIcon = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor">
-    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
-  </svg>
-);
-
-// ローディングスピナー（生成中）
-const LoadingSpinner = () => (
-  <SpinnerContainer>
-    <svg viewBox="0 0 24 24" fill="none">
-      <circle
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray="31.415 31.415"
-        transform="rotate(-90 12 12)"
-      />
-    </svg>
-  </SpinnerContainer>
-);
-
 // Styled Components
 
 const InputContainer = styled(Box)({
@@ -275,19 +251,3 @@ const SendButton = styled('button', {
     },
   },
 }));
-
-const SpinnerContainer = styled('div')({
-  animation: 'spin 1s linear infinite',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-
-  '@keyframes spin': {
-    '0%': {
-      transform: 'rotate(0deg)',
-    },
-    '100%': {
-      transform: 'rotate(360deg)',
-    },
-  },
-});

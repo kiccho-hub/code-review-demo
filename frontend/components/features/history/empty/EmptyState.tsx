@@ -2,6 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import Link from 'next/link';
+import { PlusIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
 
 interface EmptyStateProps {
@@ -38,17 +39,6 @@ const EmptyState = ({ variant = 'no-sessions' }: EmptyStateProps) => {
 };
 
 export default EmptyState;
-
-const PlusIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-    <path
-      d="M10 5v10M5 10h10"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
 
 const EmptyStateContainer = styled(Box)(({ theme }) => ({
   textAlign: 'center',

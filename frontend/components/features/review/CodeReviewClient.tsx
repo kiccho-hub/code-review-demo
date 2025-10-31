@@ -16,7 +16,7 @@ import { Box, CircularProgress, styled, Tooltip } from '@mui/material';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiKeyBanner,
   OfflineBanner,
@@ -132,7 +132,7 @@ const CodeReviewClient = ({
   });
 
   // Monaco Editor参照と文字数制限フラグ
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<unknown>(null);
   const isTruncatingRef = useRef(false);
 
   // チャットメッセージコンテナの参照（自動スクロール用）
@@ -183,7 +183,7 @@ const CodeReviewClient = ({
    * チャットメッセージを最下部にスクロールする関数
    * スムーズスクロールで自然な動きを実現
    */
-  const scrollToBottom = () => {
+  const scrollToBottom = useCallback(() => {
     if (chatMessagesContainerRef.current) {
       const container = chatMessagesContainerRef.current;
       container.scrollTo({
@@ -191,7 +191,7 @@ const CodeReviewClient = ({
         behavior: 'smooth',
       });
     }
-  };
+  }, []);
 
   /**
    * 初期化処理（monaco-config設定 + 言語検出モデルの事前ロード）
@@ -284,34 +284,49 @@ const CodeReviewClient = ({
    * Monaco Editorマウント時のハンドラー
    * 文字数制限のバリデーションを追加
    */
-  const handleEditorDidMount = (editor: any) => {
+  const handleEditorDidMount = (editor: unknown) => {
     editorRef.current = editor;
+
+    // Monaco Editorの型を持っていることを前提とした型アサーション
+    const monacoEditor = editor as {
+      onDidChangeModelContent: (callback: () => void) => void;
+      getValue: () => string;
+      setValue: (value: string) => void;
+      getModel: () => {
+        getLineCount: () => number;
+        getLineMaxColumn: (lineNumber: number) => number;
+      } | null;
+      setPosition: (position: { lineNumber: number; column: number }) => void;
+    };
 
     // 文字数制限: 全ユーザー共通で20,000文字（仕様書: CLAUDE.md参照）
     const maxLength = 20000;
 
     // 文字数制限のバリデーション
-    editor.onDidChangeModelContent(() => {
+    monacoEditor.onDidChangeModelContent(() => {
       // 切り捨て処理中は無限ループ防止のためスキップ
       if (isTruncatingRef.current) {
         return;
       }
 
-      const content = editor.getValue();
+      const content = monacoEditor.getValue();
       if (content.length > maxLength) {
         // 切り捨てフラグをON
         isTruncatingRef.current = true;
 
         // 最大文字数で切り捨て（ペースト内容を可能な限り反映）
         const truncated = content.substring(0, maxLength);
-        editor.setValue(truncated);
+        monacoEditor.setValue(truncated);
 
         // カーソルを末尾に移動（ユーザビリティ向上）
-        const model = editor.getModel();
+        const model = monacoEditor.getModel();
         if (model) {
           const lastLine = model.getLineCount();
           const lastColumn = model.getLineMaxColumn(lastLine);
-          editor.setPosition({ lineNumber: lastLine, column: lastColumn });
+          monacoEditor.setPosition({
+            lineNumber: lastLine,
+            column: lastColumn,
+          });
         }
 
         // ユーザーに通知
@@ -515,7 +530,6 @@ const CodeReviewClient = ({
           isOpen={isSidebarOpen}
           onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
           isAuthenticated={isAuthenticated}
-          session={session}
           recentSessions={recentSessions}
           currentSessionId={currentSessionId}
         />
@@ -1093,6 +1107,7 @@ const WarningIcon = () => (
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
+    <title>警告</title>
     <path
       fillRule="evenodd"
       clipRule="evenodd"

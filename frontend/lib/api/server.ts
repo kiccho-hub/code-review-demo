@@ -104,7 +104,9 @@ export const getApiKeyStatusServer =
  * @param userId ユーザーID（UUID）
  * @returns ユーザー情報、エラー時はnull
  */
-export const getUserServer = async (userId: string): Promise<any | null> => {
+export const getUserServer = async (
+  userId: string
+): Promise<{ openai_api_key_encrypted?: string | null } | null> => {
   try {
     // JWT生成してAuthorizationヘッダーを作成
     const headers = await createAuthHeaders();

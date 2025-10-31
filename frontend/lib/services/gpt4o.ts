@@ -26,6 +26,17 @@ export interface GPT4oGenerateParams {
 }
 
 /**
+ * GPT-4o APIリクエストボディ型
+ */
+interface GPT4oRequestBody {
+  code: string;
+  language: string;
+  mode: GenerationMode;
+  perspective?: ReviewPerspective;
+  input?: string;
+}
+
+/**
  * GPT-4oでコードレビューを生成（SSEストリーミング）
  *
  * @param params - 生成パラメータ
@@ -51,7 +62,7 @@ export const generateWithGPT4o = async (
     const apiUrl = '/api/backend-proxy/v1/reviews/stream';
 
     // モードに応じてリクエストボディを構築
-    const requestBody: any = {
+    const requestBody: GPT4oRequestBody = {
       code,
       language,
       mode,

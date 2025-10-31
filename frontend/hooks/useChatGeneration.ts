@@ -110,9 +110,9 @@ export const useChatGeneration = ({
         }
 
         throw new Error('Unknown model');
-      } catch (error: any) {
+      } catch (error: unknown) {
         setIsGenerating(false);
-        onError?.(error);
+        onError?.(error as Error);
         throw error;
       }
     },
@@ -650,7 +650,13 @@ async function generateWithGPT4o(
   const apiUrl = '/api/backend-proxy/v1/reviews/stream';
 
   // モードに応じてリクエストボディを構築
-  const requestBody: any = {
+  const requestBody: {
+    code: string;
+    language: string;
+    mode: 'review' | 'chat';
+    perspective?: ReviewPerspective | CustomPerspective;
+    input?: string;
+  } = {
     code: originalCode,
     language,
     mode,

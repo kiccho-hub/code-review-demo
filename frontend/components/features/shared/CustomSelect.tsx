@@ -75,23 +75,30 @@ const CustomSelect = ({
     return () => window.removeEventListener('resize', handleResize);
   }, [isOpen]);
 
+  // ドロップダウンの最適な表示位置を計算
+  const calculateDropdownPosition = (): 'top' | 'bottom' => {
+    if (!containerRef.current) return 'bottom';
+
+    const rect = containerRef.current.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+    const spaceBelow = viewportHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const dropdownHeight = Math.min(300, options.length * 48);
+
+    if (spaceBelow >= dropdownHeight + 8) {
+      return 'bottom';
+    }
+    if (spaceAbove >= dropdownHeight + 8) {
+      return 'top';
+    }
+    return spaceBelow > spaceAbove ? 'bottom' : 'top';
+  };
+
   // ドロップダウン位置判定とトグル
   const handleToggleDropdown = () => {
     if (disabled) return; // disabledの場合は何もしない
-    if (!isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      const spaceBelow = viewportHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      const dropdownHeight = Math.min(300, options.length * 48);
-
-      if (spaceBelow >= dropdownHeight + 8) {
-        setDropdownPosition('bottom');
-      } else if (spaceAbove >= dropdownHeight + 8) {
-        setDropdownPosition('top');
-      } else {
-        setDropdownPosition(spaceBelow > spaceAbove ? 'bottom' : 'top');
-      }
+    if (!isOpen) {
+      setDropdownPosition(calculateDropdownPosition());
     }
     setIsOpen(!isOpen);
   };

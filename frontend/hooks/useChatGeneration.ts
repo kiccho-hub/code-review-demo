@@ -6,19 +6,19 @@
  * CodeReviewClientから生成ロジックとビジネスロジックを完全に分離
  */
 
-import type { Message } from '@/components/features/new';
-import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
-import { config, isDevelopment } from '@/lib/config';
-import {
-  getReviewPrompt,
-  type CustomPerspective,
-  type ReviewPerspective,
-} from '@/lib/prompts/reviewPrompts';
-import { getTinySwallowService } from '@/lib/services/tinyswallow';
-import { StreamParser } from '@/lib/services/streamParser';
-import { detectLanguage } from '@/lib/utils/detectLanguage';
 import type { Session } from 'next-auth';
 import { useCallback, useState } from 'react';
+import type { Message } from '@/components/features/new';
+import { isDevelopment } from '@/lib/config';
+import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import {
+  type CustomPerspective,
+  getReviewPrompt,
+  type ReviewPerspective,
+} from '@/lib/prompts/reviewPrompts';
+import { StreamParser } from '@/lib/services/streamParser';
+import { getTinySwallowService } from '@/lib/services/tinyswallow';
+import { detectLanguage } from '@/lib/utils/detectLanguage';
 
 // 生成モード（レビューモード or チャットモード）
 type GenerationMode = 'review' | 'chat';
@@ -110,9 +110,9 @@ export const useChatGeneration = ({
         }
 
         throw new Error('Unknown model');
-      } catch (error: any) {
+      } catch (error: unknown) {
         setIsGenerating(false);
-        onError?.(error);
+        onError?.(error as Error);
         throw error;
       }
     },
@@ -257,7 +257,7 @@ export const useChatGeneration = ({
           content: content,
           userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
-      } catch (error) {
+      } catch (_error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
       }
@@ -396,7 +396,7 @@ export const useChatGeneration = ({
           content: responseContent,
           userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
-      } catch (error) {
+      } catch (_error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
       }
@@ -487,26 +487,20 @@ async function generateWithTinySwallow(
       `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`
     );
   }
-
-  // ストリーミング生成
-  try {
-    const fullResponse = await service.generateReviewStreaming(
-      messagesForAI,
-      (chunk) => {
-        if (onStreamChunk) {
-          onStreamChunk(chunk);
-        }
-      },
-      {
-        temperature: 0.7,
-        top_p: 0.95,
+  const fullResponse = await service.generateReviewStreaming(
+    messagesForAI,
+    (chunk) => {
+      if (onStreamChunk) {
+        onStreamChunk(chunk);
       }
-    );
+    },
+    {
+      temperature: 0.7,
+      top_p: 0.95,
+    }
+  );
 
-    return fullResponse;
-  } catch (error: any) {
-    throw error;
-  }
+  return fullResponse;
 }
 
 /**
@@ -656,7 +650,13 @@ async function generateWithGPT4o(
   const apiUrl = '/api/backend-proxy/v1/reviews/stream';
 
   // モードに応じてリクエストボディを構築
-  const requestBody: any = {
+  const requestBody: {
+    code: string;
+    language: string;
+    mode: 'review' | 'chat';
+    perspective?: ReviewPerspective | CustomPerspective;
+    input?: string;
+  } = {
     code: originalCode,
     language,
     mode,

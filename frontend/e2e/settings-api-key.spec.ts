@@ -15,7 +15,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('API Key Management @smoke', () => {
   // テスト前に認証済みのセッションを作成
-  test.beforeEach(async ({ page, context }) => {
+  test.beforeEach(async ({ page, context: _context }) => {
     // ゲストアクセスでセッション作成（実際のGoogle OAuthは使用しない）
     await page.goto('/login');
     await page.waitForLoadState('networkidle');

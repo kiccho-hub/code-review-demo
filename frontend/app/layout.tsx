@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -29,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
+        <ServiceWorkerRegistration />
         <Providers>{children}</Providers>
       </body>
     </html>

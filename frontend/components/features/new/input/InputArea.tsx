@@ -1,10 +1,10 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import { ReviewControls } from '@/components/features/shared';
 import type { ModelName } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
-import { ReviewControls } from '@/components/features/shared';
 import { CodeInput } from './';
 
 interface InputAreaProps {
@@ -13,6 +13,7 @@ interface InputAreaProps {
   isAuthenticated: boolean;
   hasApiKey: boolean;
   isOnline: boolean;
+  isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
   isInitializing?: boolean;
@@ -35,6 +36,7 @@ const InputArea = ({
   isAuthenticated,
   hasApiKey,
   isOnline,
+  isTinySwallowAvailable = true,
   selectedModel,
   onModelChange,
   isInitializing = false,
@@ -58,6 +60,8 @@ const InputArea = ({
           isInitializing={isInitializing}
           onInputChange={onInputChange}
           originalCode={originalCode}
+          isOnline={isOnline}
+          selectedModel={selectedModel}
         />
 
         {/* ReviewControls共通コンポーネントを使用 */}
@@ -65,6 +69,7 @@ const InputArea = ({
           isAuthenticated={isAuthenticated}
           hasApiKey={hasApiKey}
           isOnline={isOnline}
+          isTinySwallowAvailable={isTinySwallowAvailable}
           selectedModel={selectedModel}
           onModelChange={onModelChange}
           perspective={perspective}

@@ -6,175 +6,24 @@
  */
 
 import { Box, styled, Typography } from '@mui/material';
-
-/**
- * ✨ SparklesアイコンSVG
- */
-const SparklesIcon = () => (
-  <svg
-    width="48"
-    height="48"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M12 3L13.5 7.5L18 9L13.5 10.5L12 15L10.5 10.5L6 9L10.5 7.5L12 3Z"
-      fill="url(#sparkle-gradient-1)"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M19 3L19.5 4.5L21 5L19.5 5.5L19 7L18.5 5.5L17 5L18.5 4.5L19 3Z"
-      fill="url(#sparkle-gradient-2)"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M19 16L19.5 17.5L21 18L19.5 18.5L19 20L18.5 18.5L17 18L18.5 17.5L19 16Z"
-      fill="url(#sparkle-gradient-3)"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <defs>
-      <linearGradient
-        id="sparkle-gradient-1"
-        x1="6"
-        y1="3"
-        x2="18"
-        y2="15"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop stopColor="#3B82F6" />
-        <stop offset="1" stopColor="#8B5CF6" />
-      </linearGradient>
-      <linearGradient
-        id="sparkle-gradient-2"
-        x1="17"
-        y1="3"
-        x2="21"
-        y2="7"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop stopColor="#8B5CF6" />
-        <stop offset="1" stopColor="#EC4899" />
-      </linearGradient>
-      <linearGradient
-        id="sparkle-gradient-3"
-        x1="17"
-        y1="16"
-        x2="21"
-        y2="20"
-        gradientUnits="userSpaceOnUse"
-      >
-        <stop stopColor="#EC4899" />
-        <stop offset="1" stopColor="#F59E0B" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
-
-/**
- * 🔍 コードアイコンSVG
- */
-const CodeIcon = () => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M8 8L4 12L8 16"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M16 8L20 12L16 16"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M14 4L10 20"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-/**
- * 💬 チャットアイコンSVG
- */
-const ChatIcon = () => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M8 9H16M8 13H14M6 21H5C3.89543 21 3 20.1046 3 19V5C3 3.89543 3.89543 3 5 3H19C20.1046 3 21 3.89543 21 5V19C21 20.1046 20.1046 21 19 21H13L8 21Z"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-/**
- * 🤖 AIアイコンSVG
- */
-const AIIcon = () => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <circle
-      cx="12"
-      cy="12"
-      r="9"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <circle cx="9" cy="10" r="1.5" fill="currentColor" />
-    <circle cx="15" cy="10" r="1.5" fill="currentColor" />
-    <path
-      d="M9 15C9 15 10 17 12 17C14 17 15 15 15 15"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+import { AIIcon, ChatIcon, CodeIcon, SparklesIcon } from '@/components/ui/icon';
 
 const ChatEmptyState = () => {
+  // SVG gradient用の固定ID（SSR/CSR間のhydration mismatch回避）
+  const gradient1Id = 'chat-empty-sparkles-gradient-1';
+  const gradient2Id = 'chat-empty-sparkles-gradient-2';
+  const gradient3Id = 'chat-empty-sparkles-gradient-3';
+
   return (
     <EmptyStateContainer>
       {/* アイコンとタイトル */}
       <HeaderSection>
         <IconWrapper>
-          <SparklesIcon />
+          <SparklesIcon
+            gradient1Id={gradient1Id}
+            gradient2Id={gradient2Id}
+            gradient3Id={gradient3Id}
+          />
         </IconWrapper>
         <WelcomeTitle>AIコードレビューアーへようこそ</WelcomeTitle>
       </HeaderSection>

@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
 // モックアップ準拠の新実装を使用
 import CodeReviewClient from '@/components/features/review/CodeReviewClient';
-import { getUserServer, getSessionsServer } from '@/lib/api/server';
+import { getSessionsServer, getUserServer } from '@/lib/api/server';
 import { authOptions } from '@/lib/auth';
 
 // Server Component

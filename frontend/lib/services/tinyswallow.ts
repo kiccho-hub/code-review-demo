@@ -70,7 +70,7 @@ export class TinySwallowService {
         this.appConfig
       );
       return hasModel;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }
@@ -240,8 +240,8 @@ export class TinySwallowService {
       }
 
       return fullResponse;
-    } catch (error: any) {
-      if (error.name === 'AbortError') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') {
         return ''; // エラー時は空文字を返す
       }
       throw error;

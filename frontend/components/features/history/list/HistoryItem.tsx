@@ -2,18 +2,25 @@
 
 import { styled } from '@mui/material';
 import Link from 'next/link';
+import { TrashIcon } from '@/components/ui/icon';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { ROUTES } from '@/lib/constants';
 
 interface HistoryItemProps {
   session: ChatSessionResponse;
   onDelete: (sessionId: string) => void;
+  isOnline?: boolean; // Phase 13: オフライン時の削除ボタン無効化
 }
 
 /**
  * 履歴アイテムコンポーネント
+ * Phase 13: オフライン時は削除ボタンを無効化
  */
-const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
+const HistoryItem = ({
+  session,
+  onDelete,
+  isOnline = true,
+}: HistoryItemProps) => {
   const handleDelete = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -40,7 +47,13 @@ const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
         </HistoryItemContent>
       </HistoryItemLink>
       <HistoryItemActions>
-        <IconButtonElement type="button" onClick={handleDelete} danger>
+        <IconButtonElement
+          type="button"
+          onClick={handleDelete}
+          danger
+          disabled={!isOnline}
+          title={!isOnline ? 'オフライン時は削除できません' : undefined}
+        >
           <TrashIcon />
         </IconButtonElement>
       </HistoryItemActions>
@@ -49,17 +62,6 @@ const HistoryItem = ({ session, onDelete }: HistoryItemProps) => {
 };
 
 export default HistoryItem;
-
-// TrashアイコンSVG
-const TrashIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
 
 // Styled Components
 
@@ -137,5 +139,17 @@ const IconButtonElement = styled('button', {
     backgroundColor: theme.palette.grey[50],
     borderColor: danger ? theme.palette.error.main : theme.palette.primary.main,
     color: danger ? theme.palette.error.main : theme.palette.primary.main,
+  },
+
+  '&:disabled': {
+    opacity: 0.4,
+    cursor: 'not-allowed',
+    backgroundColor: theme.palette.grey[100],
+
+    '&:hover': {
+      backgroundColor: theme.palette.grey[100],
+      borderColor: theme.palette.grey[300],
+      color: theme.palette.text.secondary,
+    },
   },
 }));

@@ -10,14 +10,16 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import WarningIcon from '@mui/icons-material/Warning';
 import { AlertTitle, Box, styled, Typography } from '@mui/material';
 import { signOut } from 'next-auth/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Alert } from '@/components/ui/Alert';
+import Banner from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
+import { useNetworkState } from '@/hooks/useNetworkState';
+import { useToast } from '@/hooks/useToast';
 import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
 import { ROUTES } from '@/lib/constants';
 import { ApiKeySection } from '../api-key';
-import { PreferencesSection } from '../preferences';
 import { ProfileSection } from '../profile';
 import { SettingsSidebar } from './';
 
@@ -34,14 +36,31 @@ interface SettingsLayoutProps {
 }
 
 const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
+  // ネットワーク状態監視
+  const isOnline = useNetworkState();
+  const { showToast } = useToast();
+  const prevOnlineRef = useRef<boolean>(isOnline);
+
   // SSRから受け取った初期データで状態を初期化
   const [currentApiKeyStatus, setCurrentApiKeyStatus] = useState<{
     is_registered: boolean;
     masked_key?: string;
   }>(initialApiKeyStatus);
 
+  // オンライン復帰時のToast表示
+  useEffect(() => {
+    if (prevOnlineRef.current === false && isOnline === true) {
+      showToast('オンラインに戻りました', 'success');
+    }
+    prevOnlineRef.current = isOnline;
+  }, [isOnline, showToast]);
+
   // APIキー登録ハンドラー
   const handleRegister = async (apiKey: string) => {
+    if (!isOnline) {
+      showToast('オフライン時はAPIキーを登録できません', 'warning');
+      return;
+    }
     const result = await registerApiKey(apiKey);
     setCurrentApiKeyStatus({
       is_registered: result.is_registered,
@@ -51,6 +70,10 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
 
   // APIキー更新ハンドラー
   const handleUpdate = async (apiKey: string) => {
+    if (!isOnline) {
+      showToast('オフライン時はAPIキーを更新できません', 'warning');
+      return;
+    }
     const result = await updateApiKey(apiKey);
     setCurrentApiKeyStatus({
       is_registered: result.is_registered,
@@ -60,6 +83,10 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
 
   // APIキー削除ハンドラー
   const handleDelete = async () => {
+    if (!isOnline) {
+      showToast('オフライン時はAPIキーを削除できません', 'warning');
+      return;
+    }
     await deleteApiKey();
     setCurrentApiKeyStatus({
       is_registered: false,
@@ -78,8 +105,17 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
         <SettingsSidebar />
 
         {/* メインコンテンツ */}
-        <SettingsContent>
+        <SettingsContent data-scrollable="true">
           <SettingsContainer>
+            {/* オフラインバナー */}
+            {!isOnline && (
+              <Banner
+                severity="warning"
+                title="オフラインモード"
+                description="現在オフラインです。APIキーの登録・更新・削除はできません。"
+              />
+            )}
+
             {/* ページヘッダー */}
             <PageHeader>
               <PageTitle>設定</PageTitle>
@@ -95,13 +131,11 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
             <ApiKeySection
               isRegistered={currentApiKeyStatus.is_registered}
               maskedKey={currentApiKeyStatus.masked_key}
+              isOnline={isOnline}
               onRegister={handleRegister}
               onUpdate={handleUpdate}
               onDelete={handleDelete}
             />
-
-            {/* 環境設定セクション */}
-            <PreferencesSection />
 
             {/* ログアウトセクション（モバイルのみ表示） */}
             <MobileLogoutSection>
@@ -182,10 +216,10 @@ const SettingsContent = styled(Box)(({ theme }) => ({
   },
 }));
 
-const SettingsContainer = styled(Box)(({ theme }) => ({
+const SettingsContainer = styled(Box)({
   maxWidth: 800,
   margin: '0 auto',
-}));
+});
 
 const PageHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),

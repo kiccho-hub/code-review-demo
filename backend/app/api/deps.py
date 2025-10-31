@@ -23,7 +23,6 @@ __all__ = [
     "get_current_user",
     "get_current_user_optional",
     "get_current_user_from_cookie",
-    "get_current_user_from_cookie_optional",
 ]
 
 security = HTTPBearer()
@@ -64,20 +63,20 @@ async def get_current_user(
         payload = jwt.decode(token, settings.NEXTAUTH_SECRET, algorithms=["HS256"])
         logger.info(f"[AUTH DEBUG] JWT payload decoded: {payload}")
 
-        email: Optional[str] = payload.get("email")
-        if email is None:
-            logger.warning("[AUTH DEBUG] Email not found in JWT payload")
+        user_id: Optional[str] = payload.get("userId")
+        if user_id is None:
+            logger.warning("[AUTH DEBUG] userId not found in JWT payload")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token payload",
             )
 
-        # ユーザー取得
-        result = await db.execute(select(User).where(User.email == email))
+        # ユーザー取得（idで検索 - 主キー検索で高速＆不変）
+        result = await db.execute(select(User).where(User.id == user_id))
         user = result.scalar_one_or_none()
 
         if user is None:
-            logger.warning(f"[AUTH DEBUG] User not found for email: {email}")
+            logger.warning(f"[AUTH DEBUG] User not found for userId: {user_id}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
@@ -201,22 +200,22 @@ async def get_current_user_from_cookie(
             session_token, settings.NEXTAUTH_SECRET, algorithms=["HS256"]
         )
 
-        email: Optional[str] = payload.get("email")
-        logger.info(f"[AUTH DEBUG] Decoded email: {email}")
+        user_id: Optional[str] = payload.get("userId")
+        logger.info(f"[AUTH DEBUG] Decoded userId: {user_id}")
 
-        if email is None:
-            logger.warning("[AUTH DEBUG] Email not found in JWT payload")
+        if user_id is None:
+            logger.warning("[AUTH DEBUG] userId not found in JWT payload")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token payload",
             )
 
-        # ユーザー取得
-        result = await db.execute(select(User).where(User.email == email))
+        # ユーザー取得（idで検索 - 主キー検索で高速＆不変）
+        result = await db.execute(select(User).where(User.id == user_id))
         user = result.scalar_one_or_none()
 
         if user is None:
-            logger.warning(f"[AUTH DEBUG] User not found for email: {email}")
+            logger.warning(f"[AUTH DEBUG] User not found for userId: {user_id}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",

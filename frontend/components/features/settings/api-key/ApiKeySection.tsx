@@ -20,7 +20,7 @@ import {
   styled,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import ApiKeyDisplay from './ApiKeyDisplay';
 import ApiKeyForm from './ApiKeyForm';
@@ -28,6 +28,7 @@ import ApiKeyForm from './ApiKeyForm';
 interface ApiKeySectionProps {
   isRegistered: boolean;
   maskedKey?: string;
+  isOnline?: boolean;
   onRegister?: (apiKey: string) => Promise<void>;
   onUpdate?: (apiKey: string) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -36,10 +37,14 @@ interface ApiKeySectionProps {
 const ApiKeySection = ({
   isRegistered,
   maskedKey,
+  isOnline = true,
   onRegister,
   onUpdate,
   onDelete,
 }: ApiKeySectionProps) => {
+  const sectionId = useId();
+  const dialogTitleId = useId();
+  const dialogDescId = useId();
   const [isEditing, setIsEditing] = useState(false);
   const [showForm, setShowForm] = useState(!isRegistered);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -64,7 +69,7 @@ const ApiKeySection = ({
       await onDelete();
       setShowForm(true);
       setIsEditing(false);
-    } catch (error) {
+    } catch (_error) {
       alert('APIキーの削除に失敗しました。もう一度お試しください。');
     }
   };
@@ -75,17 +80,13 @@ const ApiKeySection = ({
   };
 
   const handleSubmit = async (apiKey: string) => {
-    try {
-      if (isEditing && onUpdate) {
-        await onUpdate(apiKey);
-      } else if (onRegister) {
-        await onRegister(apiKey);
-      }
-      setShowForm(false);
-      setIsEditing(false);
-    } catch (error) {
-      throw error;
+    if (isEditing && onUpdate) {
+      await onUpdate(apiKey);
+    } else if (onRegister) {
+      await onRegister(apiKey);
     }
+    setShowForm(false);
+    setIsEditing(false);
   };
 
   const handleCancel = () => {
@@ -94,7 +95,7 @@ const ApiKeySection = ({
   };
 
   return (
-    <SectionContainer id="api-keys">
+    <SectionContainer id={sectionId}>
       <SectionHeader>
         <Box>
           <SectionTitle>OpenAI APIキー</SectionTitle>
@@ -148,6 +149,7 @@ const ApiKeySection = ({
           </RegisteredKeyLabel>
           <ApiKeyDisplay
             maskedKey={maskedKey}
+            isOnline={isOnline}
             onEdit={handleEdit}
             onDelete={handleDeleteClick}
             lastUpdated="2024年12月10日 15:30"
@@ -168,7 +170,11 @@ const ApiKeySection = ({
               />
             )}
           </FormLabel>
-          <ApiKeyForm onSubmit={handleSubmit} onCancel={handleCancel} />
+          <ApiKeyForm
+            isOnline={isOnline}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+          />
         </FormWrapper>
       )}
 
@@ -176,12 +182,12 @@ const ApiKeySection = ({
       <Dialog
         open={isDeleteDialogOpen}
         onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+        aria-labelledby={dialogTitleId}
+        aria-describedby={dialogDescId}
       >
-        <DialogTitle id="delete-dialog-title">APIキーの削除</DialogTitle>
+        <DialogTitle id={dialogTitleId}>APIキーの削除</DialogTitle>
         <DialogContent>
-          <DialogContentText id="delete-dialog-description">
+          <DialogContentText id={dialogDescId}>
             登録されているAPIキーを削除してもよろしいですか？
             <br />
             削除するとGPT-4oを使用できなくなります。
@@ -324,9 +330,9 @@ const FormLabel = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
 }));
 
-const StyledAlertTitle = styled(AlertTitle)(({ theme }) => ({
+const StyledAlertTitle = styled(AlertTitle)({
   fontWeight: 600,
-})) as typeof AlertTitle;
+}) as typeof AlertTitle;
 
 const StyledLink = styled(Link)(({ theme }) => ({
   color: theme.palette.primary[600],

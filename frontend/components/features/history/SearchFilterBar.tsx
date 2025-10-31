@@ -21,11 +21,13 @@ interface SearchFilterBarProps {
   onModelChange: (value: string) => void;
   languageFilter: string;
   onLanguageChange: (value: string) => void;
+  disabled?: boolean; // Phase 13: オフライン時に無効化
 }
 
 /**
  * 検索・フィルターバーコンポーネント
  * タイトル検索、モデルフィルター、言語フィルターを提供
+ * Phase 13: オフライン時は全て無効化
  */
 const SearchFilterBar = ({
   searchQuery,
@@ -34,6 +36,7 @@ const SearchFilterBar = ({
   onModelChange,
   languageFilter,
   onLanguageChange,
+  disabled = false,
 }: SearchFilterBarProps) => {
   // モデルフィルターのオプション
   // ⚠️ 重要: valueはデータベースに保存されている値と完全一致する必要がある
@@ -63,6 +66,7 @@ const SearchFilterBar = ({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           inputProps={{ maxLength: TITLE_MAX_LENGTH }}
+          disabled={disabled}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -99,6 +103,7 @@ const SearchFilterBar = ({
           options={modelOptions}
           value={modelFilter}
           onChange={onModelChange}
+          disabled={disabled}
         />
       </FilterSelect>
 
@@ -108,6 +113,7 @@ const SearchFilterBar = ({
           options={languageOptions}
           value={languageFilter}
           onChange={onLanguageChange}
+          disabled={disabled}
         />
       </FilterSelect>
     </SearchFilterContainer>

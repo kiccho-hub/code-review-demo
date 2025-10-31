@@ -9,7 +9,6 @@ import {
   useTheme,
 } from '@mui/material';
 import { usePathname, useRouter } from 'next/navigation';
-import type { Session } from 'next-auth';
 import { signOut } from 'next-auth/react';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { ROUTES } from '@/lib/constants';
@@ -18,7 +17,6 @@ interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   isAuthenticated: boolean;
-  session?: Session | null;
   recentSessions?: ChatSessionResponse[];
   currentSessionId?: string; // 現在表示中のセッションID（/history/[id]ページで使用）
 }
@@ -34,7 +32,6 @@ const Sidebar = ({
   isOpen,
   onToggle,
   isAuthenticated,
-  session,
   recentSessions = [],
   currentSessionId,
 }: SidebarProps) => {
@@ -276,7 +273,7 @@ const HistoryItemMeta = styled(Box)({
   gap: '8px',
 });
 
-const EmptyMessage = styled(Typography)({
+const _EmptyMessage = styled(Typography)({
   fontSize: '14px',
   color: '#94A3B8',
   textAlign: 'center',

@@ -8,6 +8,11 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.prompt_injection_detector import PromptInjectionDetector
+
+# プロンプトインジェクション検出器のインスタンス
+_detector = PromptInjectionDetector()
+
 
 class CodeReviewRequest(BaseModel):
     """
@@ -55,9 +60,15 @@ class CodeReviewRequest(BaseModel):
         コード入力のサニタイズ（セキュリティ対策）。
 
         処理内容:
-            - 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
-            - NULL文字（\x00）を検出・除去（SQLインジェクション対策）
-            - 空白のみの入力をブロック
+            1. 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
+            2. NULL文字（\x00）を検出・除去（SQLインジェクション対策）
+            3. プロンプトインジェクション検出（緩いチェック）
+            4. 空白のみの入力をブロック
+
+        プロンプトインジェクションチェック内容（Code用・緩いチェック）:
+            - システムプロンプト無視命令（"ignore previous instructions"など）
+            - 役割上書き攻撃（"you are now a"など）
+            ※ デリミタ（三重引用符、###）やXMLタグは正当な技術用語として許可
 
         Args:
             v: 入力コード
@@ -66,7 +77,7 @@ class CodeReviewRequest(BaseModel):
             サニタイズ後のコード
 
         Raises:
-            ValueError: 空白のみの入力の場合
+            ValueError: 空白のみの入力、またはプロンプトインジェクション検出時
         """
         # NULL文字の除去（SQLインジェクション対策）
         v = v.replace("\x00", "")
@@ -78,6 +89,11 @@ class CodeReviewRequest(BaseModel):
         if not v.strip():
             raise ValueError("コードを入力してください")
 
+        # プロンプトインジェクション検出（緩いチェック）
+        validation_result = _detector.validate_code(v)
+        if not validation_result["is_safe"]:
+            raise ValueError(validation_result["message"])
+
         return v
 
     @field_validator("input")
@@ -87,9 +103,16 @@ class CodeReviewRequest(BaseModel):
         ユーザー入力のサニタイズ（セキュリティ対策）。
 
         処理内容:
-            - 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
-            - NULL文字（\x00）を検出・除去
-            - 空白のみの入力をエラー
+            1. 制御文字（\x00〜\x1F、\x7F〜\x9F）を除去
+            2. NULL文字（\x00）を検出・除去
+            3. プロンプトインジェクション検出（厳格なチェック）
+            4. 空白のみの入力をブロック
+
+        プロンプトインジェクションチェック内容（Input用・厳格なチェック）:
+            - システムプロンプト無視命令（"ignore previous instructions"など）
+            - 役割上書き攻撃（"you are now a"など）
+            - デリミタエスケープ（三重引用符、###）
+            - XMLタグインジェクション（<system>、<user>）
 
         Args:
             v: ユーザー入力
@@ -98,7 +121,7 @@ class CodeReviewRequest(BaseModel):
             サニタイズ後の入力、またはNone
 
         Raises:
-            ValueError: 空白のみの入力の場合
+            ValueError: 空白のみの入力、またはプロンプトインジェクション検出時
         """
         if v is None:
             return None
@@ -112,6 +135,11 @@ class CodeReviewRequest(BaseModel):
         # 空白のみの入力をブロック
         if not v.strip():
             raise ValueError("入力が空です。質問を入力してください")
+
+        # プロンプトインジェクション検出（厳格なチェック）
+        validation_result = _detector.validate_input(v)
+        if not validation_result["is_safe"]:
+            raise ValueError(validation_result["message"])
 
         return v
 

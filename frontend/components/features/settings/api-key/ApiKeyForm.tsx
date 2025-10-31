@@ -2,11 +2,12 @@
 
 import CheckIcon from '@mui/icons-material/Check';
 import { Box, CircularProgress, styled, TextField } from '@mui/material';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 
 interface ApiKeyFormProps {
+  isOnline?: boolean;
   onSubmit: (apiKey: string) => Promise<void>;
   onCancel?: () => void;
 }
@@ -14,7 +15,12 @@ interface ApiKeyFormProps {
 /**
  * APIキー登録・更新フォームコンポーネント
  */
-const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
+const ApiKeyForm = ({
+  isOnline = true,
+  onSubmit,
+  onCancel,
+}: ApiKeyFormProps) => {
+  const inputId = useId();
   const [apiKey, setApiKey] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,13 +70,13 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
     <FormContainer onSubmit={handleSubmit}>
       {/* APIキー入力フィールド */}
       <StyledTextField
-        id="api-key-input"
+        id={inputId}
         fullWidth
         type="password"
         value={apiKey}
         onChange={(e) => setApiKey(e.target.value)}
         placeholder="sk-proj-..."
-        disabled={isLoading}
+        disabled={isLoading || !isOnline}
         required
         autoComplete="off"
       />
@@ -88,7 +94,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
           type="submit"
           variant="contained"
           color="primary"
-          disabled={isLoading || !apiKey}
+          disabled={isLoading || !apiKey || !isOnline}
           startIcon={
             isLoading ? (
               <CircularProgress size={20} color="inherit" />
@@ -105,7 +111,7 @@ const ApiKeyForm = ({ onSubmit, onCancel }: ApiKeyFormProps) => {
             type="button"
             variant="outlined"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isLoading || !isOnline}
           >
             キャンセル
           </Button>
@@ -119,16 +125,16 @@ export default ApiKeyForm;
 
 // Styled Components
 
-const FormContainer = styled('form')(({ theme }) => ({
+const FormContainer = styled('form')({
   width: '100%',
-}));
+});
 
-const StyledTextField = styled(TextField)(({ theme }) => ({
+const StyledTextField = styled(TextField)({
   '& .MuiInputBase-root': {
     borderRadius: '8px',
     height: 48,
   },
-}));
+});
 
 const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),

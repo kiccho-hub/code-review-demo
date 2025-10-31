@@ -43,7 +43,7 @@ test.describe('Settings Page Authentication @smoke', () => {
 
   test('should skip Google auth and redirect to /new when session is valid', async ({
     page,
-    context,
+    context: _context,
   }) => {
     // 1. 有効なセッションCookieを設定
     // Note: 実際のJWTトークンを生成する必要があります

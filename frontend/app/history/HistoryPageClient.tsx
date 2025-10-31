@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import { debounce } from 'lodash';
 import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   EmptyState,
   HistoryList,
@@ -23,6 +23,7 @@ import {
 } from '@/components/features/history';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
+import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
 import { deleteSession, getSessions } from '@/lib/api/sessions';
@@ -46,6 +47,14 @@ const HistoryPageClient = ({
   // Toast表示用のフック
   const { showToast } = useToast();
 
+  // Phase 13: ネットワーク状態監視
+  const isOnline = useNetworkState();
+  const prevIsOnlineRef = useRef<boolean>(isOnline);
+
+  // Dialog用のユニークID生成
+  const dialogTitleId = useId();
+  const dialogDescId = useId();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [sessions, setSessions] =
     useState<ChatSessionResponse[]>(initialSessions);
@@ -54,7 +63,7 @@ const HistoryPageClient = ({
   const [searchQuery, setSearchQuery] = useState(''); // 表示用state（UI即座反映）
   const [modelFilter, setModelFilter] = useState('all');
   const [languageFilter, setLanguageFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [_isLoading, setIsLoading] = useState(false);
 
   // ページネーション用のstate
   const [currentPage, setCurrentPage] = useState(1);
@@ -81,19 +90,46 @@ const HistoryPageClient = ({
   };
 
   // ダイアログ確定（削除実行）
+  // Phase 14: 楽観的UI更新 + ロールバック実装
   const handleDeleteConfirm = async () => {
     if (!sessionToDelete) return;
 
+    // ダイアログを閉じる
+    setDeleteDialogOpen(false);
+
+    // 1. 楽観的UI更新: 即座にUIから削除（ユーザー体験向上）
+    const sessionToDeleteBackup = sessions.find(
+      (s) => s.id === sessionToDelete
+    );
+    setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
+
     try {
+      // 2. バックグラウンドでAPI呼び出し
       await deleteSession(sessionToDelete);
-      // 成功したら一覧から削除
-      setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
-      setDeleteDialogOpen(false);
-      setSessionToDelete(null);
+
+      // 3. 成功Toast表示
       showToast('レビュー履歴を削除しました', 'success');
+      setSessionToDelete(null);
     } catch (error) {
       console.error('[HISTORY PAGE] Failed to delete session:', error);
-      showToast('削除に失敗しました。もう一度お試しください。', 'error');
+
+      // 4. 失敗時のロールバック: 削除した項目を復元
+      if (sessionToDeleteBackup) {
+        setSessions((prev) => {
+          // 元の位置に挿入するため、created_atでソートして復元
+          const restored = [...prev, sessionToDeleteBackup].sort(
+            (a, b) =>
+              new Date(b.created_at).getTime() -
+              new Date(a.created_at).getTime()
+          );
+          return restored;
+        });
+      }
+
+      // 5. エラーToast表示
+      const errorMessage =
+        error instanceof Error ? error.message : '削除に失敗しました';
+      showToast(errorMessage, 'error');
     }
   };
 
@@ -131,7 +167,7 @@ const HistoryPageClient = ({
   // フィルター変更時はページを1にリセット
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, modelFilter, languageFilter]);
+  }, []);
 
   // ページネーション処理（クライアントサイド）
   const totalPages = Math.ceil(sessions.length / ITEMS_PER_PAGE);
@@ -146,6 +182,24 @@ const HistoryPageClient = ({
     // ページトップにスクロール
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Phase 13: オンライン/オフライン状態変化Toast
+  useEffect(() => {
+    // isOnlineがfalse→trueに変化した時（オンライン復帰）
+    if (prevIsOnlineRef.current === false && isOnline === true) {
+      showToast('オンラインに戻りました', 'success');
+    }
+    // isOnlineがtrue→falseに変化した時（オフライン遷移）
+    else if (prevIsOnlineRef.current === true && isOnline === false) {
+      showToast(
+        'オフラインになりました。削除や検索機能は使用できません。',
+        'warning'
+      );
+    }
+
+    // 前回の値を更新
+    prevIsOnlineRef.current = isOnline;
+  }, [isOnline, showToast]);
 
   // フィルター変更ハンドラー
   const handleSearchChange = (value: string) => {
@@ -177,12 +231,11 @@ const HistoryPageClient = ({
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={true}
-          session={session}
         />
 
         {/* メインコンテンツ */}
         <MainContent isSidebarOpen={isSidebarOpen}>
-          <ContentArea>
+          <ContentArea data-scrollable="true">
             <ContentContainer>
               {/* ページヘッダー */}
               <PageHeader>
@@ -192,7 +245,7 @@ const HistoryPageClient = ({
                 </PageDescription>
               </PageHeader>
 
-              {/* 検索・フィルターバー */}
+              {/* 検索・フィルターバー（Phase 13: オフライン時は無効化） */}
               <SearchFilterBar
                 searchQuery={searchQuery}
                 onSearchChange={handleSearchChange}
@@ -200,6 +253,7 @@ const HistoryPageClient = ({
                 onModelChange={handleModelChange}
                 languageFilter={languageFilter}
                 onLanguageChange={handleLanguageChange}
+                disabled={!isOnline}
               />
 
               {/* セッション一覧または空状態 */}
@@ -218,6 +272,7 @@ const HistoryPageClient = ({
                   <HistoryList
                     sessions={paginatedSessions}
                     onDelete={handleDeleteClick}
+                    isOnline={isOnline}
                   />
 
                   {/* ページネーション（2ページ以上ある場合のみ表示） */}
@@ -239,12 +294,12 @@ const HistoryPageClient = ({
       <Dialog
         open={deleteDialogOpen}
         onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+        aria-labelledby={dialogTitleId}
+        aria-describedby={dialogDescId}
       >
-        <DialogTitle id="delete-dialog-title">レビュー履歴を削除</DialogTitle>
+        <DialogTitle id={dialogTitleId}>レビュー履歴を削除</DialogTitle>
         <DialogContent>
-          <DialogContentText id="delete-dialog-description">
+          <DialogContentText id={dialogDescId}>
             このレビュー履歴を削除してもよろしいですか？
             この操作は取り消すことができません。
           </DialogContentText>

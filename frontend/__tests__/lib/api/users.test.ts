@@ -3,7 +3,7 @@
  * lib/api/users.ts のテストケース
  */
 
-import type { AxiosError } from 'axios';
+import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import apiClient from '@/lib/api/client';
 import type { UserCreateRequest, UserResponse } from '@/lib/api/users';
 import { createUser, getUser } from '@/lib/api/users';
@@ -50,7 +50,7 @@ describe('getUser', () => {
         data: { detail: 'User not found' },
         statusText: 'Not Found',
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
       isAxiosError: true,
     };
@@ -71,7 +71,7 @@ describe('getUser', () => {
         data: { detail: 'Internal Server Error' },
         statusText: 'Internal Server Error',
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
       isAxiosError: true,
     };
@@ -142,7 +142,7 @@ describe('createUser', () => {
         data: existingUser,
         statusText: 'Conflict',
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
       isAxiosError: true,
     };
@@ -167,7 +167,7 @@ describe('createUser', () => {
         data: { detail: 'Internal Server Error' },
         statusText: 'Internal Server Error',
         headers: {},
-        config: {} as any,
+        config: {} as InternalAxiosRequestConfig,
       },
       isAxiosError: true,
     };

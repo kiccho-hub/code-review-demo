@@ -3,20 +3,9 @@
 import { Box, styled, Typography } from '@mui/material';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
+import { LogoIcon, SidebarToggleIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
-
-const LogoIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-    <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" />
-  </svg>
-);
-
-const RectangleWithChevronIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M9 3v18" />
-  </svg>
-);
 
 interface HeaderProps {
   user?: {
@@ -59,6 +48,8 @@ export const Header = ({
   showDisplayModeToggle = false,
 }: HeaderProps) => {
   const initials = getInitials(user?.name);
+  // 画像読み込みエラー時にイニシャルを表示するためのステート
+  const [imageError, setImageError] = useState(false);
 
   return (
     <HeaderContainer>
@@ -69,7 +60,7 @@ export const Header = ({
             data-testid="sidebar-toggle"
             title={isSidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
           >
-            <RectangleWithChevronIcon />
+            <SidebarToggleIcon />
           </SidebarToggleButton>
         )}
 
@@ -102,13 +93,15 @@ export const Header = ({
       <HeaderRight>
         <UserMenu href={ROUTES.SETTINGS}>
           <UserAvatar>
-            {user?.image ? (
+            {user?.image && !imageError ? (
               <Image
                 src={user.image}
                 alt={user.name || 'User'}
                 width={36}
                 height={36}
                 style={{ borderRadius: '50%', objectFit: 'cover' }}
+                onError={() => setImageError(true)}
+                onLoad={() => setImageError(false)}
               />
             ) : (
               initials
@@ -121,7 +114,7 @@ export const Header = ({
   );
 };
 
-const HeaderContainer = styled(Box)(({ theme }) => ({
+const HeaderContainer = styled(Box)({
   // 固定ヘッダー（スクロールしても上部に表示）
   position: 'fixed',
   top: 0,
@@ -139,7 +132,7 @@ const HeaderContainer = styled(Box)(({ theme }) => ({
     '0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -2px rgba(59, 130, 246, 0.1)',
   // z-index階層: Header (1300) > Sidebar (1200)
   zIndex: 1300,
-}));
+});
 
 const HeaderLeft = styled(Box)({
   display: 'flex',
@@ -182,7 +175,7 @@ const DisplayModeButton = styled('button')(({ theme }) => ({
   },
 }));
 
-const SidebarToggleButton = styled('button')(({ theme }) => ({
+const SidebarToggleButton = styled('button')({
   width: '40px',
   height: '40px',
   background: 'transparent',
@@ -203,7 +196,7 @@ const SidebarToggleButton = styled('button')(({ theme }) => ({
     width: '24px',
     height: '24px',
   },
-}));
+});
 
 const LogoLink = styled(Link)(({ theme }) => ({
   ...theme.typography.h4, // theme.typographyを使用（20px、fontWeight: 600）

@@ -3,7 +3,7 @@
  * SSEストリーミングでリアルタイムレビュー結果を取得
  */
 
-import { config, isDevelopment } from '@/lib/config';
+import { isDevelopment } from '@/lib/config';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 
 /**
@@ -23,6 +23,17 @@ export interface GPT4oGenerateParams {
   onChunk: (chunk: string) => void;
   onComplete: () => void;
   onError: (error: string) => void;
+}
+
+/**
+ * GPT-4o APIリクエストボディ型
+ */
+interface GPT4oRequestBody {
+  code: string;
+  language: string;
+  mode: GenerationMode;
+  perspective?: ReviewPerspective;
+  input?: string;
 }
 
 /**
@@ -51,7 +62,7 @@ export const generateWithGPT4o = async (
     const apiUrl = '/api/backend-proxy/v1/reviews/stream';
 
     // モードに応じてリクエストボディを構築
-    const requestBody: any = {
+    const requestBody: GPT4oRequestBody = {
       code,
       language,
       mode,

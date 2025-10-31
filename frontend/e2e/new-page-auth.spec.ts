@@ -199,7 +199,7 @@ test.describe('New Page - Authenticated State (With API Key) @smoke', () => {
   /**
    * セットアップ: Google OAuth認証済み + APIキー登録済みセッション
    */
-  test.beforeEach(async ({ page, context }) => {
+  test.beforeEach(async ({ page, context: _context }) => {
     // TODO: Google OAuth + API key registered session
     // 現在はゲストアクセスで代替（Phase 3, 4完了後に更新）
     await page.goto('/login');
@@ -406,8 +406,8 @@ test.describe('History Saving - Authenticated Users @smoke', () => {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open('code-review-app', 1);
 
-        request.onsuccess = (event: any) => {
-          const db = event.target.result;
+        request.onsuccess = (event: Event) => {
+          const db = (event.target as IDBOpenDBRequest).result;
           const transaction = db.transaction(['reviews'], 'readonly');
           const objectStore = transaction.objectStore('reviews');
           const getAllRequest = objectStore.getAll();
@@ -429,7 +429,7 @@ test.describe('History Saving - Authenticated Users @smoke', () => {
 
     // Verify data was saved to IndexedDB
     expect(Array.isArray(indexedDBData)).toBe(true);
-    expect((indexedDBData as any[]).length).toBeGreaterThan(0);
+    expect((indexedDBData as unknown[]).length).toBeGreaterThan(0);
   });
 
   test('TC-NEW-AUTH-15: Sidebar should display recent 10 history items @smoke', async ({

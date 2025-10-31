@@ -270,7 +270,7 @@ test.describe('Google OAuth Flow @smoke', () => {
   });
 
   test.skip('TC-005-10: Google OAuth success should redirect to /new with authenticated session @smoke', async ({
-    page,
+    page: _page,
   }) => {
     // TODO: Google OAuth実装後に有効化
     // このテストは実際のGoogle OAuthフローをモックする必要がある
@@ -278,14 +278,14 @@ test.describe('Google OAuth Flow @smoke', () => {
   });
 
   test.skip('TC-005-11: Google OAuth failure should show error message @smoke', async ({
-    page,
+    page: _page,
   }) => {
     // TODO: Google OAuth実装後に有効化
     // 認証エラー時のエラーメッセージ表示をテスト
   });
 
   test.skip('TC-005-12: Google OAuth cancellation should return to login page @smoke', async ({
-    page,
+    page: _page,
   }) => {
     // TODO: Google OAuth実装後に有効化
     // ユーザーが認証をキャンセルした場合の動作をテスト

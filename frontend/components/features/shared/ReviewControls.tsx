@@ -1,9 +1,9 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
+import { ModelSelector } from '@/components/features/new/model';
 import type { ModelName } from '@/lib/constants';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
-import { ModelSelector } from '@/components/features/new/model';
 import CustomSelect from './CustomSelect';
 
 interface ReviewControlsProps {
@@ -11,6 +11,7 @@ interface ReviewControlsProps {
   isAuthenticated: boolean;
   hasApiKey: boolean;
   isOnline: boolean;
+  isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
   // モデル選択
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
@@ -35,6 +36,7 @@ const ReviewControls = ({
   isAuthenticated,
   hasApiKey,
   isOnline,
+  isTinySwallowAvailable = true,
   selectedModel,
   onModelChange,
   perspective,
@@ -77,6 +79,7 @@ const ReviewControls = ({
               isAuthenticated={isAuthenticated}
               hasApiKey={hasApiKey}
               isOnline={isOnline}
+              isTinySwallowAvailable={isTinySwallowAvailable}
               selectedModel={selectedModel}
               onModelChange={onModelChange}
             />
@@ -113,6 +116,7 @@ const ReviewControls = ({
             isAuthenticated={isAuthenticated}
             hasApiKey={hasApiKey}
             isOnline={isOnline}
+            isTinySwallowAvailable={isTinySwallowAvailable}
             selectedModel={selectedModel}
             onModelChange={onModelChange}
           />

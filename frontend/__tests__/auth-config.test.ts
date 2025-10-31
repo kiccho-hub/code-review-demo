@@ -157,8 +157,19 @@ describe('Security Configuration', () => {
 
 describe('Callback Functions Structure', () => {
   it('should have jwt callback that populates token from user', async () => {
+    // NextAuthコールバック型定義
+    interface JWTCallbackParams {
+      token: Record<string, unknown>;
+      user?: {
+        id: string;
+        email: string;
+        name: string;
+        image: string;
+      };
+    }
+
     // Mock jwt callback behavior
-    const jwtCallback = async ({ token, user }: any) => {
+    const jwtCallback = async ({ token, user }: JWTCallbackParams) => {
       if (user) {
         token.id = user.id;
         token.email = user.email;
@@ -184,8 +195,24 @@ describe('Callback Functions Structure', () => {
   });
 
   it('should have session callback that populates session from token', async () => {
+    // NextAuthセッションコールバック型定義
+    interface SessionCallbackParams {
+      session: {
+        user: Record<string, unknown>;
+      };
+      token: {
+        id: string;
+        email: string;
+        name: string;
+        picture: string;
+      };
+    }
+
     // Mock session callback behavior
-    const sessionCallback = async ({ session, token }: any) => {
+    const sessionCallback = async ({
+      session,
+      token,
+    }: SessionCallbackParams) => {
       if (session.user) {
         session.user.id = token.id;
         session.user.email = token.email;

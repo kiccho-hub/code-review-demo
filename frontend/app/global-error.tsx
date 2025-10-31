@@ -17,6 +17,11 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
     console.error('🔥 [Global Error Boundary] Error caught:', error);
   }, [error]);
 
+  // ホームに戻る関数
+  const handleNavigateHome = () => {
+    window.location.href = '/new';
+  };
+
   return (
     <html lang="ja">
       <body>
@@ -45,6 +50,7 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
               style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}
             >
               <button
+                type="button"
                 onClick={reset}
                 style={{
                   padding: '12px 24px',
@@ -60,7 +66,8 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
                 再試行
               </button>
               <button
-                onClick={() => (window.location.href = '/new')}
+                type="button"
+                onClick={handleNavigateHome}
                 style={{
                   padding: '12px 24px',
                   backgroundColor: 'white',

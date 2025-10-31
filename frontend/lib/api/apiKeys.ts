@@ -12,8 +12,8 @@
  */
 
 import { getSession } from 'next-auth/react';
-import type { ApiKeyStatusResponse } from '@/types/apiKey';
 import { getErrorMessage } from '@/lib/errors/errorMessages';
+import type { ApiKeyStatusResponse } from '@/types/apiKey';
 
 // プロキシ経由でバックエンドAPIを呼び出す（相対パス）
 const PROXY_BASE_URL = '/api/backend-proxy';

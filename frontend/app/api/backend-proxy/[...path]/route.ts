@@ -119,7 +119,7 @@ async function handleRequest(
     }
 
     // 通常のJSONレスポンス処理
-    let responseData;
+    let responseData: unknown;
     try {
       responseData = await backendResponse.json();
     } catch (error) {

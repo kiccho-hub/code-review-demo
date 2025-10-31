@@ -23,7 +23,6 @@ __all__ = [
     "get_current_user",
     "get_current_user_optional",
     "get_current_user_from_cookie",
-    "get_current_user_from_cookie_optional",
 ]
 
 security = HTTPBearer()

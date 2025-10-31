@@ -7,7 +7,7 @@
 
 import CheckIcon from '@mui/icons-material/Check';
 import { Box, styled, Typography } from '@mui/material';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { CustomSelect, type SelectOption } from '@/components/features/shared';
 import { Button } from '@/components/ui/Button';
 
@@ -30,6 +30,7 @@ const modelOptions: SelectOption[] = [
 ];
 
 const PreferencesSection = () => {
+  const sectionId = useId();
   const [defaultLanguage, setDefaultLanguage] = useState('auto');
   const [defaultModel, setDefaultModel] = useState('tinyswallow');
 
@@ -45,7 +46,7 @@ const PreferencesSection = () => {
   };
 
   return (
-    <SectionContainer id="preferences">
+    <SectionContainer id={sectionId}>
       <SectionHeader>
         <Box>
           <SectionTitle>環境設定</SectionTitle>

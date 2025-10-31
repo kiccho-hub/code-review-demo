@@ -220,10 +220,10 @@ const SettingsContent = styled(Box)(({ theme }) => ({
   },
 }));
 
-const SettingsContainer = styled(Box)(({ theme }) => ({
+const SettingsContainer = styled(Box)({
   maxWidth: 800,
   margin: '0 auto',
-}));
+});
 
 const PageHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),

@@ -2,7 +2,7 @@
 
 import CheckIcon from '@mui/icons-material/Check';
 import { Box, CircularProgress, styled, TextField } from '@mui/material';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 
@@ -20,6 +20,7 @@ const ApiKeyForm = ({
   onSubmit,
   onCancel,
 }: ApiKeyFormProps) => {
+  const inputId = useId();
   const [apiKey, setApiKey] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +70,7 @@ const ApiKeyForm = ({
     <FormContainer onSubmit={handleSubmit}>
       {/* APIキー入力フィールド */}
       <StyledTextField
-        id="api-key-input"
+        id={inputId}
         fullWidth
         type="password"
         value={apiKey}
@@ -124,16 +125,16 @@ export default ApiKeyForm;
 
 // Styled Components
 
-const FormContainer = styled('form')(({ theme }) => ({
+const FormContainer = styled('form')({
   width: '100%',
-}));
+});
 
-const StyledTextField = styled(TextField)(({ theme }) => ({
+const StyledTextField = styled(TextField)({
   '& .MuiInputBase-root': {
     borderRadius: '8px',
     height: 48,
   },
-}));
+});
 
 const ErrorAlertWrapper = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),

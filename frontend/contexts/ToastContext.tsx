@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, type ReactNode, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useState } from 'react';
 import Toast, { type ToastSeverity } from '@/components/ui/Toast';
 
 interface ToastOptions {
@@ -33,19 +33,20 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
   const [severity, setSeverity] = useState<ToastSeverity>('info');
   const [autoHideDuration, setAutoHideDuration] = useState<number | null>(6000);
 
-  // Toast通知を表示する関数
-  const showToast = (
-    message: string,
-    severity: ToastSeverity,
-    options?: ToastOptions
-  ) => {
-    setMessage(message);
-    setSeverity(severity);
-    setAutoHideDuration(
-      options?.autoHideDuration !== undefined ? options.autoHideDuration : 6000
-    );
-    setOpen(true);
-  };
+  // Toast通知を表示する関数（useCallbackでメモ化し、再レンダリング時の関数参照を安定化）
+  const showToast = useCallback(
+    (message: string, severity: ToastSeverity, options?: ToastOptions) => {
+      setMessage(message);
+      setSeverity(severity);
+      setAutoHideDuration(
+        options?.autoHideDuration !== undefined
+          ? options.autoHideDuration
+          : 6000
+      );
+      setOpen(true);
+    },
+    [] // setState関数は自動的にメモ化されているため、依存配列は空
+  );
 
   // Toast通知を閉じる関数
   const handleClose = () => {

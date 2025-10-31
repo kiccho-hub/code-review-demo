@@ -6,14 +6,13 @@
  */
 
 import { Box, styled, Typography } from '@mui/material';
-import { useId } from 'react';
 import { AIIcon, ChatIcon, CodeIcon, SparklesIcon } from '@/components/ui/icon';
 
 const ChatEmptyState = () => {
-  // SVG gradient用の一意なIDを生成
-  const gradient1Id = useId();
-  const gradient2Id = useId();
-  const gradient3Id = useId();
+  // SVG gradient用の固定ID（SSR/CSR間のhydration mismatch回避）
+  const gradient1Id = 'chat-empty-sparkles-gradient-1';
+  const gradient2Id = 'chat-empty-sparkles-gradient-2';
+  const gradient3Id = 'chat-empty-sparkles-gradient-3';
 
   return (
     <EmptyStateContainer>

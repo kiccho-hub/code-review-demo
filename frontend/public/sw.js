@@ -56,7 +56,10 @@ self.addEventListener('fetch', (event) => {
           return response;
         } catch (error) {
           // オフライン時はキャッシュからオフラインページを返す
-          console.log('[Service Worker] Fetch failed; returning offline page instead.', error);
+          console.log(
+            '[Service Worker] Fetch failed; returning offline page instead.',
+            error
+          );
           const cache = await caches.open(CACHE_NAME);
           const cachedResponse = await cache.match(OFFLINE_URL);
           return cachedResponse;

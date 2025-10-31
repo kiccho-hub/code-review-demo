@@ -4,11 +4,11 @@
  * バックエンドの/api/v1/sessionsエンドポイントとの通信を担当します。
  */
 import type { AxiosError } from 'axios';
-import apiClient from './client';
 import {
   getErrorMessage,
   getNetworkErrorMessage,
 } from '@/lib/errors/errorMessages';
+import apiClient from './client';
 
 export interface MessageResponse {
   id: string; // UUID

@@ -3,7 +3,7 @@
  * SSEストリーミングでリアルタイムレビュー結果を取得
  */
 
-import { config, isDevelopment } from '@/lib/config';
+import { isDevelopment } from '@/lib/config';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 
 /**

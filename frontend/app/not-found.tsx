@@ -140,7 +140,10 @@ const IllustrationContainer = styled(Box)(({ theme }) => ({
 const SuggestionBox = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   padding: theme.spacing(3),
-  borderRadius: typeof theme.shape.borderRadius === 'number' ? theme.shape.borderRadius * 2 : theme.shape.borderRadius,
+  borderRadius:
+    typeof theme.shape.borderRadius === 'number'
+      ? theme.shape.borderRadius * 2
+      : theme.shape.borderRadius,
   border: '1px solid #E2E8F0',
   marginBottom: theme.spacing(4),
   textAlign: 'left',

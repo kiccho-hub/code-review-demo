@@ -276,7 +276,7 @@ const HistoryItemMeta = styled(Box)({
   gap: '8px',
 });
 
-const EmptyMessage = styled(Typography)({
+const _EmptyMessage = styled(Typography)({
   fontSize: '14px',
   color: '#94A3B8',
   textAlign: 'center',

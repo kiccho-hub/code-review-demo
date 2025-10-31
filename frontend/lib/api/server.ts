@@ -179,7 +179,7 @@ export const getSessionWithMessagesServer = async (
     }
 
     return await response.json();
-  } catch (error) {
+  } catch (_error) {
     console.warn(
       `[HISTORY] Network error fetching session ${sessionId}, using mock data for development`
     );

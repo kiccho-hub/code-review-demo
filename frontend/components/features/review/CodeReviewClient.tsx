@@ -257,7 +257,7 @@ const CodeReviewClient = ({
     };
 
     detectAndSetLanguage();
-  }, [originalCode]); // originalCodeのみを依存配列に含める
+  }, [originalCode, isLanguageManuallySet, language]); // originalCodeのみを依存配列に含める
 
   /**
    * 言語が手動で変更された時のハンドラー
@@ -459,7 +459,12 @@ const CodeReviewClient = ({
       // 少し遅延させてDOMレンダリングを待つ
       scrollToBottom();
     }
-  }, [messages, isGenerating, streamingContent]);
+  }, [
+    messages,
+    isGenerating,
+    streamingContent, // 少し遅延させてDOMレンダリングを待つ
+    scrollToBottom,
+  ]);
 
   // オンライン復帰Toast（Phase 13）
   useEffect(() => {

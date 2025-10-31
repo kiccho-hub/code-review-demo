@@ -70,7 +70,7 @@ export class TinySwallowService {
         this.appConfig
       );
       return hasModel;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }

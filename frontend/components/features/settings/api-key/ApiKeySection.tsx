@@ -66,7 +66,7 @@ const ApiKeySection = ({
       await onDelete();
       setShowForm(true);
       setIsEditing(false);
-    } catch (error) {
+    } catch (_error) {
       alert('APIキーの削除に失敗しました。もう一度お試しください。');
     }
   };
@@ -77,17 +77,13 @@ const ApiKeySection = ({
   };
 
   const handleSubmit = async (apiKey: string) => {
-    try {
-      if (isEditing && onUpdate) {
-        await onUpdate(apiKey);
-      } else if (onRegister) {
-        await onRegister(apiKey);
-      }
-      setShowForm(false);
-      setIsEditing(false);
-    } catch (error) {
-      throw error;
+    if (isEditing && onUpdate) {
+      await onUpdate(apiKey);
+    } else if (onRegister) {
+      await onRegister(apiKey);
     }
+    setShowForm(false);
+    setIsEditing(false);
   };
 
   const handleCancel = () => {

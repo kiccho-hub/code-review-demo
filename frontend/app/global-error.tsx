@@ -41,35 +41,9 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
               申し訳ございません。アプリケーションに重大なエラーが発生しました。
             </p>
 
-            {/* 開発環境でのみエラー詳細を表示 */}
-            {process.env.NODE_ENV === 'development' && (
-              <div
-                style={{
-                  backgroundColor: '#F1F5F9',
-                  padding: '16px',
-                  borderRadius: '8px',
-                  marginBottom: '24px',
-                  textAlign: 'left',
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: '12px',
-                    color: '#EF4444',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {error.message}
-                </p>
-                {error.digest && (
-                  <p style={{ fontSize: '12px', color: '#64748B' }}>
-                    Error ID: {error.digest}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
+            <div
+              style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}
+            >
               <button
                 onClick={reset}
                 style={{

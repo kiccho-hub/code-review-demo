@@ -74,7 +74,7 @@ export const useTinySwallowManager = ({
     };
 
     checkModelStatus();
-  }, []); // 初回マウント時のみ実行
+  }, [onToast]); // 初回マウント時のみ実行
 
   /**
    * TinySwallowモデルのダウンロードと初期化を実行
@@ -86,7 +86,7 @@ export const useTinySwallowManager = ({
       setIsDownloading(true);
 
       // モデルをダウンロード（進捗コールバック付き）
-      await service.downloadModel((progress) => {
+      await service.downloadModel((_progress) => {
         // 進捗表示は既にTinySwallowDownloadBannerで管理されているため、ここでは何もしない
       });
       setIsModelDownloaded(true);

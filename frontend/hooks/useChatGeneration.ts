@@ -9,7 +9,7 @@
 import type { Session } from 'next-auth';
 import { useCallback, useState } from 'react';
 import type { Message } from '@/components/features/new';
-import { config, isDevelopment } from '@/lib/config';
+import { isDevelopment } from '@/lib/config';
 import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
 import {
   type CustomPerspective,
@@ -257,7 +257,7 @@ export const useChatGeneration = ({
           content: content,
           userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
-      } catch (error) {
+      } catch (_error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
       }
@@ -396,7 +396,7 @@ export const useChatGeneration = ({
           content: responseContent,
           userMessage: userMessage, // Phase 12: DB保存用にuserMessageを返す
         };
-      } catch (error) {
+      } catch (_error) {
         onToast('レビュー中にエラーが発生しました', 'error');
         return null;
       }
@@ -487,26 +487,20 @@ async function generateWithTinySwallow(
       `プロンプト総量が上限（${promptCheck.limit.toLocaleString()}文字）を超えています。現在: ${promptCheck.totalLength.toLocaleString()}文字`
     );
   }
-
-  // ストリーミング生成
-  try {
-    const fullResponse = await service.generateReviewStreaming(
-      messagesForAI,
-      (chunk) => {
-        if (onStreamChunk) {
-          onStreamChunk(chunk);
-        }
-      },
-      {
-        temperature: 0.7,
-        top_p: 0.95,
+  const fullResponse = await service.generateReviewStreaming(
+    messagesForAI,
+    (chunk) => {
+      if (onStreamChunk) {
+        onStreamChunk(chunk);
       }
-    );
+    },
+    {
+      temperature: 0.7,
+      top_p: 0.95,
+    }
+  );
 
-    return fullResponse;
-  } catch (error: any) {
-    throw error;
-  }
+  return fullResponse;
 }
 
 /**

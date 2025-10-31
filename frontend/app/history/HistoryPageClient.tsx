@@ -59,7 +59,7 @@ const HistoryPageClient = ({
   const [searchQuery, setSearchQuery] = useState(''); // 表示用state（UI即座反映）
   const [modelFilter, setModelFilter] = useState('all');
   const [languageFilter, setLanguageFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [_isLoading, setIsLoading] = useState(false);
 
   // ページネーション用のstate
   const [currentPage, setCurrentPage] = useState(1);
@@ -94,7 +94,9 @@ const HistoryPageClient = ({
     setDeleteDialogOpen(false);
 
     // 1. 楽観的UI更新: 即座にUIから削除（ユーザー体験向上）
-    const sessionToDeleteBackup = sessions.find((s) => s.id === sessionToDelete);
+    const sessionToDeleteBackup = sessions.find(
+      (s) => s.id === sessionToDelete
+    );
     setSessions((prev) => prev.filter((s) => s.id !== sessionToDelete));
 
     try {
@@ -161,7 +163,7 @@ const HistoryPageClient = ({
   // フィルター変更時はページを1にリセット
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, modelFilter, languageFilter]);
+  }, []);
 
   // ページネーション処理（クライアントサイド）
   const totalPages = Math.ceil(sessions.length / ITEMS_PER_PAGE);

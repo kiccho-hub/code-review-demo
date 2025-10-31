@@ -98,7 +98,7 @@ test.describe('New Page - Offline State (Guest User) @smoke', () => {
   });
 
   test('TC-NEW-OFFLINE-04: Should NOT save to SessionStorage when offline (guest) @smoke', async ({
-    page,
+    page: _page,
   }) => {
     /**
      * Pattern 2の制約: オフライン時、ゲストユーザーはSessionStorageにも保存しない
@@ -213,7 +213,7 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
   });
 
   test('TC-NEW-OFFLINE-08: Should NOT save to database when offline @smoke', async ({
-    page,
+    page: _page,
   }) => {
     /**
      * Pattern 5の制約: オフライン時、バックエンドDBには保存されない
@@ -256,8 +256,8 @@ test.describe('New Page - Offline State (Authenticated User) @smoke', () => {
           return new Promise((resolve, reject) => {
             const request = indexedDB.open('code-review-app', 1);
 
-            request.onsuccess = (event: any) => {
-              const db = event.target.result;
+            request.onsuccess = (event: Event) => {
+              const db = (event.target as IDBOpenDBRequest).result;
 
               // Check if reviews object store exists
               if (!db.objectStoreNames.contains('reviews')) {
@@ -646,8 +646,8 @@ test.describe('Offline Performance @smoke', () => {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open('code-review-app', 1);
 
-        request.onsuccess = (event: any) => {
-          const db = event.target.result;
+        request.onsuccess = (event: Event) => {
+          const db = (event.target as IDBOpenDBRequest).result;
 
           if (!db.objectStoreNames.contains('reviews')) {
             resolve(Date.now() - start);
@@ -730,8 +730,8 @@ test.describe('Offline Recovery @smoke', () => {
   });
 
   test('TC-NEW-OFFLINE-22: Should handle sync conflicts gracefully @smoke', async ({
-    page,
-    context,
+    page: _page,
+    context: _context,
   }) => {
     /**
      * オフライン中に作成されたデータと
@@ -819,8 +819,8 @@ test.describe('Offline Recovery @smoke', () => {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open('code-review-app', 1);
 
-        request.onsuccess = (event: any) => {
-          const db = event.target.result;
+        request.onsuccess = (event: Event) => {
+          const db = (event.target as IDBOpenDBRequest).result;
 
           if (!db.objectStoreNames.contains('reviews')) {
             resolve([]);

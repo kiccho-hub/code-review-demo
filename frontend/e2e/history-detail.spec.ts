@@ -91,7 +91,7 @@ test.describe('History Detail Page - Authentication Guard @smoke', () => {
   });
 
   test('TC-HISTORY-DETAIL-04: Should prevent access to other users reviews @smoke', async ({
-    page,
+    page: _page,
   }) => {
     /**
      * 他のユーザーのレビューへのアクセスを防止

@@ -20,7 +20,6 @@ import { useToast } from '@/hooks/useToast';
 import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
 import { ROUTES } from '@/lib/constants';
 import { ApiKeySection } from '../api-key';
-import { PreferencesSection } from '../preferences';
 import { ProfileSection } from '../profile';
 import { SettingsSidebar } from './';
 
@@ -137,9 +136,6 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
               onUpdate={handleUpdate}
               onDelete={handleDelete}
             />
-
-            {/* 環境設定セクション */}
-            <PreferencesSection />
 
             {/* ログアウトセクション（モバイルのみ表示） */}
             <MobileLogoutSection>

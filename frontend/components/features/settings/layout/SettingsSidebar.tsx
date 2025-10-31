@@ -8,8 +8,6 @@
 import KeyIcon from '@mui/icons-material/Key';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PersonIcon from '@mui/icons-material/Person';
-import SecurityIcon from '@mui/icons-material/Security';
-import SettingsIcon from '@mui/icons-material/Settings';
 import {
   Box,
   Button,
@@ -44,18 +42,6 @@ const navItems: NavItem[] = [
     label: 'APIキー',
     icon: <KeyIcon />,
     href: '#api-keys',
-  },
-  {
-    id: 'preferences',
-    label: '環境設定',
-    icon: <SettingsIcon />,
-    href: '#preferences',
-  },
-  {
-    id: 'security',
-    label: 'セキュリティ',
-    icon: <SecurityIcon />,
-    href: '#security',
   },
 ];
 

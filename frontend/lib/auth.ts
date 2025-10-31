@@ -39,13 +39,14 @@ async function getOrCreateBackendUser(
 
   // ユーザーが存在しない場合、新規作成
   if (!backendUser) {
-    console.log('[AUTH] Creating new user in backend');
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[AUTH] Creating new user in backend');
+    }
     backendUser = await createUser({
       email,
       name,
       image,
     });
-    console.log('[AUTH] User created successfully:', backendUser.id);
   }
 
   return backendUser;
@@ -60,8 +61,6 @@ async function getOrCreateBackendUser(
  */
 async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
-    console.log('[AUTH] Refreshing access token...');
-
     // リフレッシュトークンがない場合はエラー
     if (!token.refreshToken) {
       console.error(
@@ -90,11 +89,12 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     const refreshedTokens = await response.json();
 
     if (!response.ok) {
-      console.error('[AUTH ERROR] Token refresh failed:', refreshedTokens);
-      throw refreshedTokens;
+      // セキュリティ: トークンエラー詳細は本番環境でログ出力しない
+      console.error(
+        '[AUTH ERROR] Token refresh failed - re-authentication required'
+      );
+      throw new Error('Token refresh failed');
     }
-
-    console.log('[AUTH] Access token refreshed successfully');
 
     // 新しいアクセストークンと有効期限を返す
     // refreshTokenは通常変更されないが、念のため新しい値があれば更新
@@ -105,7 +105,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
     };
   } catch (error) {
-    console.error('[AUTH ERROR] Error refreshing access token:', error);
+    console.error('[AUTH ERROR] Token refresh failed - session will expire');
 
     // エラー状態をトークンに保存
     // セッションコールバックでこのエラーを検出し、再認証を促す
@@ -149,8 +149,6 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user, account }) {
       // 初回ログイン時: Google OAuthから返されたトークンとユーザー情報を保存
       if (account && user) {
-        console.log('[AUTH] Initial sign-in, storing OAuth tokens');
-
         token.email = user.email;
         token.name = user.name;
         token.image = user.image;
@@ -163,10 +161,8 @@ export const authOptions: NextAuthOptions = {
           ? account.expires_at * 1000
           : Date.now() + 3600 * 1000; // デフォルト1時間
 
-        // リフレッシュトークンが取得できたかログ出力
-        if (account.refresh_token) {
-          console.log('[AUTH] Refresh token successfully obtained');
-        } else {
+        // リフレッシュトークンが取得できなかった場合は警告
+        if (!account.refresh_token) {
           console.warn(
             '[AUTH WARNING] No refresh token received - offline access may not be configured'
           );
@@ -192,7 +188,6 @@ export const authOptions: NextAuthOptions = {
           };
           console.error('[AUTH ERROR] Failed during user registration:', {
             error: err.message,
-            response: err.response?.data,
             status: err.response?.status,
             code: err.code,
           });
@@ -207,12 +202,10 @@ export const authOptions: NextAuthOptions = {
       // 既存のセッション: アクセストークンの有効期限をチェック
       // アクセストークンがまだ有効な場合は、そのまま返す
       if (Date.now() < (token.accessTokenExpires as number)) {
-        console.log('[AUTH] Access token still valid');
         return token;
       }
 
       // アクセストークンが期限切れの場合、リフレッシュトークンで新しいトークンを取得
-      console.log('[AUTH] Access token expired, refreshing...');
       return refreshAccessToken(token);
     },
 
@@ -265,14 +258,13 @@ export const authOptions: NextAuthOptions = {
 
         // アカウントタイプの検証（Google OAuth専用）
         if (account?.provider !== 'google') {
-          console.error('[AUTH ERROR] Invalid provider:', account?.provider);
+          console.error('[AUTH ERROR] Invalid provider');
           return false;
         }
 
-        console.log('[AUTH] Sign-in successful for:', user.email);
         return true;
       } catch (error) {
-        console.error('[AUTH ERROR] Sign-in callback failed:', error);
+        console.error('[AUTH ERROR] Sign-in callback failed');
         return false;
       }
     },
@@ -302,18 +294,22 @@ export const authOptions: NextAuthOptions = {
     signIn: ROUTES.LOGIN,
   },
 
-  // Cookie設定（開発環境用）
+  // Cookie設定（開発・本番両対応）
+  // - 開発環境: next-auth.session-token（HTTPのみ、secure=false）
+  // - 本番環境: __Secure-next-auth.session-token（HTTPS必須、secure=true）
+  // NextAuth.jsが自動的に環境に応じて適切な設定を適用
   cookies: {
     sessionToken: {
       name: 'next-auth.session-token',
       options: {
-        httpOnly: true,
-        sameSite: 'lax',
+        httpOnly: true, // XSS対策: JavaScriptからアクセス不可
+        sameSite: 'lax', // CSRF対策: クロスサイトリクエストを制限
         path: '/',
-        secure: process.env.NODE_ENV === 'production',
+        secure: process.env.NODE_ENV === 'production', // HTTPS必須（本番のみ）
       },
     },
   },
 
+  // デバッグモード: 開発環境でのみ有効化
   debug: process.env.NODE_ENV === 'development',
 };

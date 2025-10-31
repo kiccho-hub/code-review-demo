@@ -62,6 +62,14 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
     console.log('[AUTH] Refreshing access token...');
 
+    // リフレッシュトークンがない場合はエラー
+    if (!token.refreshToken) {
+      console.error(
+        '[AUTH ERROR] No refresh token available - offline access not granted'
+      );
+      throw new Error('No refresh token available');
+    }
+
     // Google OAuth2のトークンリフレッシュエンドポイント
     const url = new URL('https://oauth2.googleapis.com/token');
     url.searchParams.append('client_id', process.env.GOOGLE_CLIENT_ID || '');
@@ -94,7 +102,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       ...token,
       accessToken: refreshedTokens.access_token,
       accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
-      refreshToken: refreshedTokens.refresh_token ?? token.refreshToken, // Fall back to old refresh token
+      refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
     };
   } catch (error) {
     console.error('[AUTH ERROR] Error refreshing access token:', error);
@@ -113,6 +121,13 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+      // 重要: offline accessを有効化してリフレッシュトークンを取得
+      authorization: {
+        params: {
+          access_type: 'offline', // リフレッシュトークンを取得
+          prompt: 'consent', // 毎回同意画面を表示（リフレッシュトークン再発行のため）
+        },
+      },
     }),
   ],
 
@@ -147,6 +162,15 @@ export const authOptions: NextAuthOptions = {
         token.accessTokenExpires = account.expires_at
           ? account.expires_at * 1000
           : Date.now() + 3600 * 1000; // デフォルト1時間
+
+        // リフレッシュトークンが取得できたかログ出力
+        if (account.refresh_token) {
+          console.log('[AUTH] Refresh token successfully obtained');
+        } else {
+          console.warn(
+            '[AUTH WARNING] No refresh token received - offline access may not be configured'
+          );
+        }
 
         // バックエンドでユーザーを作成または取得
         try {

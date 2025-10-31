@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import { debounce } from 'lodash';
 import type { Session } from 'next-auth';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   EmptyState,
   HistoryList,
@@ -50,6 +50,10 @@ const HistoryPageClient = ({
   // Phase 13: ネットワーク状態監視
   const isOnline = useNetworkState();
   const prevIsOnlineRef = useRef<boolean>(isOnline);
+
+  // Dialog用のユニークID生成
+  const dialogTitleId = useId();
+  const dialogDescId = useId();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [sessions, setSessions] =
@@ -227,7 +231,6 @@ const HistoryPageClient = ({
           isOpen={isSidebarOpen}
           onToggle={handleToggleSidebar}
           isAuthenticated={true}
-          session={session}
         />
 
         {/* メインコンテンツ */}
@@ -291,12 +294,12 @@ const HistoryPageClient = ({
       <Dialog
         open={deleteDialogOpen}
         onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+        aria-labelledby={dialogTitleId}
+        aria-describedby={dialogDescId}
       >
-        <DialogTitle id="delete-dialog-title">レビュー履歴を削除</DialogTitle>
+        <DialogTitle id={dialogTitleId}>レビュー履歴を削除</DialogTitle>
         <DialogContent>
-          <DialogContentText id="delete-dialog-description">
+          <DialogContentText id={dialogDescId}>
             このレビュー履歴を削除してもよろしいですか？
             この操作は取り消すことができません。
           </DialogContentText>

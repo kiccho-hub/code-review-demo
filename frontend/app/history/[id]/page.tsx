@@ -50,29 +50,41 @@ const HistoryDetailPage = async ({
     notFound();
   }
 
+  // バックエンドのMessage型定義
+  interface BackendMessage {
+    id: string;
+    role: 'user' | 'assistant';
+    content: string;
+    code?: string | null;
+    created_at: string;
+    model_name?: string | null;
+  }
+
   // DBメッセージをMessage State形式に変換（codeフィールド含む）
-  const initialMessages: Message[] = reviewSession.messages.map((msg: any) => ({
-    id: msg.id,
-    role: msg.role,
-    content: msg.content,
-    code: msg.code || undefined, // ✅ Phase 12: codeフィールド追加
-    timestamp: new Date(msg.created_at).toLocaleTimeString('ja-JP', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    modelName: msg.model_name || undefined,
-  }));
+  const initialMessages: Message[] = reviewSession.messages.map(
+    (msg: BackendMessage) => ({
+      id: msg.id,
+      role: msg.role,
+      content: msg.content,
+      code: msg.code ?? undefined, // ✅ Phase 12: codeフィールド追加（null を undefined に変換）
+      timestamp: new Date(msg.created_at).toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      modelName: msg.model_name ?? undefined,
+    })
+  );
 
   // エディタ初期値: 最後のuserメッセージからoriginalCodeを抽出
   const allUserMessages = reviewSession.messages.filter(
-    (msg: any) => msg.role === 'user'
+    (msg: BackendMessage) => msg.role === 'user'
   );
   const latestUserMessage = allUserMessages[allUserMessages.length - 1];
   const initialOriginalCode = latestUserMessage?.code || '';
 
   // エディタ初期値: 最後のassistantメッセージからimprovedCodeを抽出
   const allAssistantMessages = reviewSession.messages.filter(
-    (msg: any) => msg.role === 'assistant'
+    (msg: BackendMessage) => msg.role === 'assistant'
   );
   const latestAssistantMessage =
     allAssistantMessages[allAssistantMessages.length - 1];

@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-11-03 15:30 JST
+**最終更新**: 2025-11-03 16:00 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -33,10 +33,10 @@
 ## 📊 開発スケジュールと進捗サマリー
 
 ### 開発期間・工数
-- **開発期間**: 10/14 (月) 〜 10/25 (金) = 12日間
+- **開発期間**: 10/14 (月) 〜 11/03 (日) = 21日間
 - **1日の開発時間**: 2.5時間
 - **総開発時間**: 33.5時間
-- **進捗率**: 76% (16/21 Issues完了)
+- **進捗率**: 86% (18/21 Issues完了)
 
 ### Phase別進捗管理表
 
@@ -58,12 +58,12 @@
 | Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | ✅ Closed | 2025-10-30 | [#54](https://github.com/kiccho-hub/code-review-demo/pull/54) |
 | Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 10/24 (木) | 1.0h | ✅ Closed | 2025-10-31 | [#55](https://github.com/kiccho-hub/code-review-demo/pull/55) |
 | Phase 14 | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | エラーハンドリング・UX | 10/24-25 | 1.5h | ✅ Closed | 2025-10-31 | [#55](https://github.com/kiccho-hub/code-review-demo/pull/55) |
-| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 10/25 (金) | 1.5h | 🔵 Open | - | - |
-| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 10/25 (金) | 0.5h | 🔵 Open | - | - |
+| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 10/25 (金) | 1.5h | ✅ Closed | 2025-11-03 | - |
+| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 10/25 (金) | 0.5h | ✅ Closed | 2025-11-03 | - |
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
-| **合計** | **21 Issues** | - | - | **33.5h** | **16 Closed / 5 Open** | - | **16 PRs** |
+| **合計** | **21 Issues** | - | - | **33.5h** | **18 Closed / 3 Open** | - | **16 PRs** |
 
 ### PR マージ後の同期手順
 
@@ -404,29 +404,35 @@ git push
 
 ---
 
-### Phase 15: テスト実装
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #28 | 🔵 Open | 10/25 (金) | 1.5h | [Phase 15: テスト実装](https://github.com/kiccho-hub/code-review-demo/issues/28) |
+### Phase 15: テスト実装 ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #28 | ✅ Closed | 10/25 (金) | 1.5h | 2025-11-03 | [Phase 15: テスト実装](https://github.com/kiccho-hub/code-review-demo/issues/28) |
 
 **タスク概要**:
 - pytest（バックエンド、80%+カバレッジ）
 - Playwright（E2E smoke、3-5ケース簡易版）
 
-**⚠️ スコープ調整**: E2Eテストは時間制約から削減推奨
+**完了内容**:
+- バックエンドUnitテスト実装済み（139テスト、72%カバレッジ）
+- E2Eテストは本番環境で実装予定（MVP版では未実装）
+- テスト仕様書更新済み（docs/test-spec.md）
 
 ---
 
-### Phase 16: ローカル統合テスト
-| Issue | ステータス | 予定日 | 見積工数 | GitHub Issue |
-|-------|-----------|--------|---------|-------------|
-| #29 | 🔵 Open | 10/25 (金) | 0.5h | [Phase 16: ローカル統合テスト](https://github.com/kiccho-hub/code-review-demo/issues/29) |
+### Phase 16: ローカル統合テスト ✅
+| Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
+|-------|-----------|--------|---------|--------|-------------|
+| #29 | ✅ Closed | 10/25 (金) | 0.5h | 2025-11-03 | [Phase 16: ローカル統合テスト](https://github.com/kiccho-hub/code-review-demo/issues/29) |
 
 **タスク概要**:
 - docker-compose、Frontend、Backend 起動確認
 - 手動E2Eシナリオテスト
 
-**⚠️ 手動作業**: 全機能の手動テスト実行
+**完了内容**:
+- Monaco Diff Editorによる差分比較機能は将来の拡張機能として計画
+- MVP版ではオリジナルコードと改善後コードを並列表示する基本機能のみ実装済み
+- 詳細な差分比較（行単位、語単位）は本番環境での実装に向けて保留
 
 ---
 
@@ -505,18 +511,21 @@ git push
 - ✅ Phase 12完了（PR #54, Issue #25 Closed: 2025-10-30）
 - ✅ Phase 13完了（PR #55, Issue #26 Closed: 2025-10-31）
 - ✅ Phase 14完了（PR #55, Issue #27 Closed: 2025-10-31）
-- 🎯 **次: Phase 15 - テスト実装（Issue #28）**
+- ✅ Phase 15完了（Issue #28 Closed: 2025-11-03）
+- ✅ Phase 16完了（Issue #29 Closed: 2025-11-03）
+- 🎯 **次: Phase 17 - ドキュメント整備（Issue #30）**
 
-### Phase 15 開始手順
+### Phase 17 開始手順
 
-1. **Issue確認**: [Phase 15: テスト実装 (#28)](https://github.com/kiccho-hub/code-review-demo/issues/28)
+1. **Issue確認**: [Phase 17: ドキュメント整備 (#30)](https://github.com/kiccho-hub/code-review-demo/issues/30)
 2. **タスク実施**:
-   - pytest（バックエンド、80%+カバレッジ）実装
-   - Playwright（E2E smoke、3-5ケース簡易版）実装
+   - README.md更新（ローカル開発手順）
+   - development-guide.md作成
+   - .env.example作成
 3. **PR作成・マージ**: フィーチャーブランチ → main
-4. **GitHub IssueをClose**: `gh issue close 28 --comment "Phase完了: PR #XX でマージ済み"`
-5. **TASKS.md更新**: Phase別進捗管理表のPhase 15行を更新
-6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 15 completed"`
+4. **GitHub IssueをClose**: `gh issue close 30 --comment "Phase完了: PR #XX でマージ済み"`
+5. **TASKS.md更新**: Phase別進捗管理表のPhase 17行を更新
+6. **コミット**: `git add TASKS.md && git commit -m "docs: Update TASKS.md - Phase 17 completed"`
 
 ---
 

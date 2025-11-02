@@ -4,7 +4,7 @@
 """
 
 import re
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -40,13 +40,13 @@ class CodeReviewRequest(BaseModel):
         ...,
         description="生成モード（review: レビュー実行、chat: 質問応答）",
     )
-    perspective: Optional[
-        Literal["overall", "security", "performance", "maintainability", "readability"]
-    ] = Field(
+    perspective: Literal[
+        "overall", "security", "performance", "maintainability", "readability"
+    ] | None = Field(
         None,
         description="レビュー観点（reviewモード時のみ必須）",
     )
-    input: Optional[str] = Field(
+    input: str | None = Field(
         None,
         min_length=1,
         max_length=1000,
@@ -98,7 +98,7 @@ class CodeReviewRequest(BaseModel):
 
     @field_validator("input")
     @classmethod
-    def sanitize_input(cls, v: Optional[str]) -> Optional[str]:
+    def sanitize_input(cls, v: str | None) -> str | None:
         """
         ユーザー入力のサニタイズ（セキュリティ対策）。
 
@@ -174,4 +174,4 @@ class CodeReviewResponse(BaseModel):
     """
 
     review: str = Field(..., description="レビュー結果")
-    improved_code: Optional[str] = Field(None, description="改善後のコード")
+    improved_code: str | None = Field(None, description="改善後のコード")

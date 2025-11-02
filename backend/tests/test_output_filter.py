@@ -5,12 +5,11 @@ LLM 出力フィルターのテスト
 システムプロンプト漏洩検出、機密情報マスク、出力検証機能をテストします。
 """
 
-import pytest
 from app.core.output_filter import (
     LLMOutputFilter,
-    SystemPromptLeakageDetector,
-    SensitiveDataMasker,
     OutputValidator,
+    SensitiveDataMasker,
+    SystemPromptLeakageDetector,
 )
 
 

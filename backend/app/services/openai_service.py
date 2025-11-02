@@ -5,14 +5,14 @@ GPT-4oを使用したコードレビュー・チャット機能を提供
 
 import json
 import logging
-from typing import AsyncGenerator, Dict, Optional
+from collections.abc import AsyncGenerator
 
 from openai import AsyncOpenAI, AuthenticationError, OpenAIError
 
 logger = logging.getLogger(__name__)
 
 # レビュー観点別プロンプト定義（reviewモード用のみ）
-REVIEW_PROMPTS: Dict[str, str] = {
+REVIEW_PROMPTS: dict[str, str] = {
     "overall": "以下のコードを総合的にレビューしてください。セキュリティ、パフォーマンス、保守性、可読性のすべての観点から問題点と改善提案を行ってください。",
     "security": "以下のコードをセキュリティの観点からレビューしてください。特に、SQLインジェクション、XSS、認証・認可、暗号化、機密情報の扱いに注目してください。",
     "performance": "以下のコードをパフォーマンスの観点からレビューしてください。計算量、メモリ使用量、不要な処理、キャッシュの活用可能性を分析してください。",
@@ -25,8 +25,8 @@ def build_prompt(
     mode: str,
     code: str,
     language: str,
-    perspective: Optional[str] = None,
-    user_input: Optional[str] = None,
+    perspective: str | None = None,
+    user_input: str | None = None,
 ) -> str:
     """
     モードと観点に基づいてプロンプトを生成。

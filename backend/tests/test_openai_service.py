@@ -1,113 +1,103 @@
 """
-OpenAI サービスのテスト
-
-このテストモジュールでは、OpenAI APIキーの検証機能をテストします。
+OpenAIサービスのテストスイート。
+build_prompt関数のバリデーションロジックを検証する。
 """
 
 import pytest
-from unittest.mock import AsyncMock, patch
-from openai import AuthenticationError, OpenAIError
 
-from app.services.openai_service import OpenAIService
+from app.services.openai_service import build_prompt
 
 
-class TestOpenAIService:
-    """OpenAIServiceのテストクラス"""
+def test_build_prompt_review_mode_success():
+    """
+    レビューモードでプロンプト生成テスト（成功ケース）。
 
-    @pytest.mark.asyncio
-    async def test_validate_api_key_valid(self):
-        """
-        有効なAPIキーの検証テスト。
-        OpenAI APIへのテストリクエストが成功した場合、
-        (True, None)を返すことを検証します。
-        """
-        with patch("app.services.openai_service.AsyncOpenAI") as mock_openai:
-            # モックの設定: models.list()が成功
-            mock_client = AsyncMock()
-            mock_client.models.list = AsyncMock(return_value=[])
-            mock_openai.return_value = mock_client
+    reviewモードで perspective が指定されている場合、
+    適切なプロンプトが生成されることを検証する。
+    """
+    prompt = build_prompt(
+        mode="review",
+        code="def add(a, b): return a + b",
+        language="python",
+        perspective="overall",
+    )
 
-            # 検証実行
-            is_valid, error_message = await OpenAIService.validate_api_key(
-                "sk-" + "a" * 48
-            )
+    # プロンプトにレビュー観点が含まれることを確認
+    assert "総合的にレビューしてください" in prompt
+    assert "### CONTENT_START ###" in prompt
+    assert "### CODE_END ###" in prompt
+    assert "python" in prompt
 
-            # 検証
-            assert is_valid is True
-            assert error_message is None
-            mock_openai.assert_called_once()
-            mock_client.models.list.assert_called_once()
 
-    @pytest.mark.asyncio
-    async def test_validate_api_key_invalid_credentials(self):
-        """
-        無効なAPIキーの検証テスト（認証エラー）。
-        OpenAI APIが AuthenticationError を返した場合、
-        (False, エラーメッセージ)を返すことを検証します。
-        """
-        with patch("app.services.openai_service.AsyncOpenAI") as mock_openai:
-            # モックの設定: AuthenticationErrorを発生
-            mock_client = AsyncMock()
+def test_build_prompt_review_mode_missing_perspective():
+    """
+    レビューモードでプロンプト生成テスト（perspective欠如）。
 
-            # AuthenticationErrorの代わりに一般的なExceptionを使用
-            mock_client.models.list = AsyncMock(
-                side_effect=Exception("Incorrect API key provided")
-            )
-            mock_openai.return_value = mock_client
+    reviewモードで perspective が指定されていない場合、
+    ValueErrorが発生することを検証する。
+    """
+    with pytest.raises(ValueError, match="reviewモードではperspectiveが必須です"):
+        build_prompt(
+            mode="review", code="const a = 1;", language="javascript", perspective=None
+        )
 
-            # 検証実行
-            is_valid, error_message = await OpenAIService.validate_api_key(
-                "sk-invalid-key"
-            )
 
-            # 検証
-            assert is_valid is False
-            assert "エラー" in error_message
+def test_build_prompt_chat_mode_success():
+    """
+    チャットモードでプロンプト生成テスト（成功ケース）。
 
-    @pytest.mark.asyncio
-    async def test_validate_api_key_openai_error(self):
-        """
-        OpenAI APIエラーの検証テスト。
-        OpenAI APIが OpenAIError を返した場合、
-        (False, エラーメッセージ)を返すことを検証します。
-        """
-        with patch("app.services.openai_service.AsyncOpenAI") as mock_openai:
-            # モックの設定: OpenAIErrorを発生
-            mock_client = AsyncMock()
-            mock_client.models.list = AsyncMock(
-                side_effect=OpenAIError("API connection failed")
-            )
-            mock_openai.return_value = mock_client
+    chatモードで user_input が指定されている場合、
+    適切なプロンプトが生成されることを検証する。
+    """
+    prompt = build_prompt(
+        mode="chat",
+        code="const greeting = 'Hello';",
+        language="javascript",
+        user_input="このコードを説明してください",
+    )
 
-            # 検証実行
-            is_valid, error_message = await OpenAIService.validate_api_key(
-                "sk-" + "a" * 48
-            )
+    # プロンプトにユーザー入力が含まれることを確認
+    assert "このコードを説明してください" in prompt
+    assert "### CONTENT_START ###" in prompt
+    assert "javascript" in prompt
 
-            # 検証
-            assert is_valid is False
-            assert "通信に失敗しました" in error_message
 
-    @pytest.mark.asyncio
-    async def test_validate_api_key_unexpected_error(self):
-        """
-        予期しないエラーの検証テスト。
-        予期しない例外が発生した場合、
-        (False, エラーメッセージ)を返すことを検証します。
-        """
-        with patch("app.services.openai_service.AsyncOpenAI") as mock_openai:
-            # モックの設定: 予期しない例外を発生
-            mock_client = AsyncMock()
-            mock_client.models.list = AsyncMock(
-                side_effect=Exception("Unexpected error")
-            )
-            mock_openai.return_value = mock_client
+def test_build_prompt_chat_mode_missing_user_input():
+    """
+    チャットモードでプロンプト生成テスト（user_input欠如）。
 
-            # 検証実行
-            is_valid, error_message = await OpenAIService.validate_api_key(
-                "sk-" + "a" * 48
-            )
+    chatモードで user_input が指定されていない場合、
+    ValueErrorが発生することを検証する。
+    """
+    with pytest.raises(ValueError, match="chatモードではuser_inputが必須です"):
+        build_prompt(
+            mode="chat", code="print('test')", language="python", user_input=None
+        )
 
-            # 検証
-            assert is_valid is False
-            assert "予期しないエラー" in error_message
+
+def test_build_prompt_all_perspectives():
+    """
+    レビューモードの全観点テスト。
+
+    すべてのレビュー観点（overall, security, performance, maintainability, readability）
+    でプロンプトが生成できることを検証する。
+    """
+    perspectives = [
+        "overall",
+        "security",
+        "performance",
+        "maintainability",
+        "readability",
+    ]
+    code = "const add = (a, b) => a + b;"
+    language = "javascript"
+
+    for perspective in perspectives:
+        prompt = build_prompt(
+            mode="review", code=code, language=language, perspective=perspective
+        )
+
+        # 各観点で適切なプロンプトが生成されることを確認
+        assert "### CONTENT_START ###" in prompt
+        assert "### CODE_END ###" in prompt
+        assert code in prompt

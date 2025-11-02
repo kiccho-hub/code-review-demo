@@ -6,7 +6,6 @@ Google Cloud KMSによるAPIキー暗号化・復号化サービス。
 import base64
 import logging
 import os
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -58,9 +57,9 @@ class KMSService:
 
         # 本番環境: Google Cloud KMSで暗号化
         try:
-            from google.cloud import kms
+            from google.cloud import kms  # type: ignore
 
-            client = kms.KeyManagementServiceClient()
+            client = kms.KeyManagementServiceClient()  # type: ignore
             key_name = client.crypto_key_path(
                 self.project_id, self.location, self.keyring, self.key
             )
@@ -82,7 +81,7 @@ class KMSService:
             logger.error(f"KMS encryption error: {str(e)}")
             raise
 
-    async def decrypt_api_key(self, encrypted_api_key: str) -> Optional[str]:
+    async def decrypt_api_key(self, encrypted_api_key: str) -> str | None:
         """
         暗号化されたOpenAI APIキーを復号化する。
 
@@ -105,9 +104,9 @@ class KMSService:
 
         # 本番環境: Google Cloud KMSで復号化
         try:
-            from google.cloud import kms
+            from google.cloud import kms  # type: ignore
 
-            client = kms.KeyManagementServiceClient()
+            client = kms.KeyManagementServiceClient()  # type: ignore
             key_name = client.crypto_key_path(
                 self.project_id, self.location, self.keyring, self.key
             )

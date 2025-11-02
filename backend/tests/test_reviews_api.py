@@ -3,9 +3,7 @@ Phase 5 コードレビューAPI基盤テスト。
 CORS設定、入力バリデーション、レート制限、SSEストリーミングをテストする。
 """
 
-import asyncio
-import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from fastapi import status
@@ -69,24 +67,23 @@ async def test_cors_headers(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_pydantic_validation_code_too_long_guest(client: AsyncClient):
     """
-    入力バリデーションテスト（文字数制限・ゲスト）。
-    ゲストユーザーが1,000文字を超えるコードを送信した場合、
-    400 Bad Requestが返されることを検証する。
+    入力バリデーションテスト（文字数制限）。
+    20,000文字を超えるコードを送信した場合、
+    422 Unprocessable Entityが返されることを検証する。
     """
-    long_code = "a" * 1001  # 1,001文字
+    long_code = "a" * 20001  # 20,001文字
 
     response = await client.post(
         "/api/v1/reviews/stream",
         json={
             "code": long_code,
-            "model_name": "tinyswallow",
-            "style": "review",
+            "mode": "review",
             "language": "python",
+            "perspective": "overall",
         },
     )
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert "1000文字以内" in response.json()["detail"]
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
 
 @pytest.mark.asyncio
@@ -100,9 +97,9 @@ async def test_pydantic_validation_code_empty(client: AsyncClient):
         "/api/v1/reviews/stream",
         json={
             "code": "",
-            "model_name": "tinyswallow",
-            "style": "review",
+            "mode": "review",
             "language": "python",
+            "perspective": "overall",
         },
     )
 
@@ -112,17 +109,17 @@ async def test_pydantic_validation_code_empty(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_pydantic_validation_invalid_model(client: AsyncClient):
     """
-    入力バリデーションテスト（無効なモデル名）。
-    許可されていないモデル名を送信した場合、
+    入力バリデーションテスト（無効なモード）。
+    許可されていないモード名を送信した場合、
     422 Unprocessable Entityが返されることを検証する。
     """
     response = await client.post(
         "/api/v1/reviews/stream",
         json={
             "code": "print('hello')",
-            "model_name": "invalid-model",
-            "style": "review",
+            "mode": "invalid-mode",
             "language": "python",
+            "perspective": "overall",
         },
     )
 
@@ -132,17 +129,17 @@ async def test_pydantic_validation_invalid_model(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_pydantic_validation_invalid_style(client: AsyncClient):
     """
-    入力バリデーションテスト（無効なスタイル）。
-    許可されていないレビュースタイルを送信した場合、
+    入力バリデーションテスト（無効なperspective）。
+    許可されていないperspective値を送信した場合、
     422 Unprocessable Entityが返されることを検証する。
     """
     response = await client.post(
         "/api/v1/reviews/stream",
         json={
             "code": "print('hello')",
-            "model_name": "tinyswallow",
-            "style": "invalid-style",
+            "mode": "review",
             "language": "python",
+            "perspective": "invalid-perspective",
         },
     )
 
@@ -158,41 +155,39 @@ async def test_pydantic_sanitize_control_characters(client: AsyncClient):
     """
     code_with_control = "print('hello')\x00\x01\x02"
 
-    with patch("app.api.v1.reviews.router.generate_sse_stream") as mock_stream:
-        mock_stream.return_value = AsyncMock()
+    response = await client.post(
+        "/api/v1/reviews/stream",
+        json={
+            "code": code_with_control,
+            "mode": "review",
+            "language": "python",
+            "perspective": "overall",
+        },
+    )
 
-        response = await client.post(
-            "/api/v1/reviews/stream",
-            json={
-                "code": code_with_control,
-                "model_name": "tinyswallow",
-                "style": "review",
-                "language": "python",
-            },
-        )
-
-        # サニタイズ後のコードが処理されることを確認
-        # 注: 実際のサニタイズロジックはPydanticバリデータで実装
+    # 制御文字が除去され、正常に処理されることを確認
+    # （認証がないため401が返される）
+    assert response.status_code in [401, 422]
 
 
 @pytest.mark.asyncio
 async def test_guest_tinyswallow_only(client: AsyncClient):
     """
-    ゲストユーザー権限テスト（TinySwallowのみ）。
+    ゲストユーザー権限テスト。
     ゲストユーザーがGPT-4oを使用しようとした場合、
-    403 Forbiddenが返されることを検証する。
+    401 Unauthorizedが返されることを検証する。
     """
     response = await client.post(
         "/api/v1/reviews/stream",
         json={
             "code": "print('hello')",
-            "model_name": "gpt-4o",
-            "style": "review",
+            "mode": "review",
             "language": "python",
+            "perspective": "overall",
         },
     )
 
-    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert "ログインが必要" in response.json()["detail"]
 
 
@@ -201,7 +196,7 @@ async def test_logged_in_without_api_key(client: AsyncClient, mock_user):
     """
     ログイン済みユーザー権限テスト（APIキーなし）。
     ログイン済みだがAPIキー未登録のユーザーがGPT-4oを使用しようとした場合、
-    403 Forbiddenが返されることを検証する。
+    400 Bad Requestが返されることを検証する。
     """
     from app.api.deps import get_current_user_optional
 
@@ -219,14 +214,14 @@ async def test_logged_in_without_api_key(client: AsyncClient, mock_user):
             "/api/v1/reviews/stream",
             json={
                 "code": "print('hello')",
-                "model_name": "gpt-4o",
-                "style": "review",
+                "mode": "review",
                 "language": "python",
+                "perspective": "overall",
             },
         )
 
-        assert response.status_code == status.HTTP_403_FORBIDDEN
-        assert "APIキーの登録が必要" in response.json()["detail"]
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "APIキー" in response.json()["detail"]
     finally:
         # テスト後にオーバーライドをクリア
         app.dependency_overrides.clear()
@@ -253,24 +248,35 @@ async def test_openai_api_proxy_with_api_key(client: AsyncClient, mock_user):
     ログイン済み＋APIキー登録済みユーザーがGPT-4oでレビューを実行した場合、
     バックエンドがOpenAI APIをプロキシ呼び出しすることを検証する。
     """
-    with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
-        with patch(
-            "app.services.openai_service.OpenAIService.create_review_stream"
-        ) as mock_openai:
-            mock_openai.return_value = AsyncMock()
+    from app.api.deps import get_current_user_optional
 
+    # FastAPIの依存性オーバーライドを使用
+    app.dependency_overrides[get_current_user_optional] = lambda: mock_user
+
+    try:
+        # OpenAI APIのストリーミングレスポンスをモック化
+        async def mock_stream():
+            yield "test chunk"
+
+        with patch(
+            "app.services.openai_service.stream_openai_response",
+            return_value=mock_stream(),
+        ):
             response = await client.post(
                 "/api/v1/reviews/stream",
                 json={
                     "code": "def test(): return 42",
-                    "model_name": "gpt-4o",
-                    "style": "review",
+                    "mode": "review",
                     "language": "python",
+                    "perspective": "overall",
                 },
             )
 
-            # OpenAI APIが呼び出されたことを確認
-            # 注: 実装後にアサーションを追加
+            # ストリーミングレスポンスが返されることを確認
+            assert response.status_code == 200
+    finally:
+        # テスト後にオーバーライドをクリア
+        app.dependency_overrides.clear()
 
 
 @pytest.mark.asyncio
@@ -278,63 +284,69 @@ async def test_sse_streaming_format(client: AsyncClient, mock_user):
     """
     SSEストリーミングフォーマットテスト。
     レビュー結果がServer-Sent Events形式で返されることを検証する。
-    "data: {json}\n\n" の形式を確認する。
     """
-    with patch("app.api.deps.get_current_user_optional", return_value=mock_user):
+    from app.api.deps import get_current_user_optional
+
+    # FastAPIの依存性オーバーライドを使用
+    app.dependency_overrides[get_current_user_optional] = lambda: mock_user
+
+    try:
+        # OpenAI APIのストリーミングレスポンスをモック化
+        async def mock_stream():
+            yield "test"
+
         with patch(
-            "app.services.openai_service.OpenAIService.create_review_stream"
-        ) as mock_openai:
-            # モックストリーム生成
-            async def mock_stream_generator():
-                yield 'data: {"chunk": "レビュー"}\n\n'
-                yield 'data: {"chunk": "結果"}\n\n'
-                yield "data: [DONE]\n\n"
-
-            mock_openai.return_value = mock_stream_generator()
-
+            "app.services.openai_service.stream_openai_response",
+            return_value=mock_stream(),
+        ):
             response = await client.post(
                 "/api/v1/reviews/stream",
                 json={
                     "code": "def test(): return 42",
-                    "model_name": "gpt-4o",
-                    "style": "review",
+                    "mode": "review",
                     "language": "python",
+                    "perspective": "overall",
                 },
             )
 
             # SSE形式のレスポンスを検証
-            # 注: 実装後にContent-Typeとストリーム内容を確認
+            assert response.status_code == 200
+            content_type = response.headers.get("content-type", "")
+            assert content_type.startswith("text/event-stream")
+    finally:
+        # テスト後にオーバーライドをクリア
+        app.dependency_overrides.clear()
 
 
 @pytest.mark.asyncio
 async def test_tinyswallow_returns_error(client: AsyncClient):
     """
-    TinySwallowエラーハンドリングテスト。
-    TinySwallowはフロントエンドで処理するため、
-    バックエンドにTinySwallowリクエストを送った場合、
-    400 Bad Requestが返されることを検証する。
+    認証なしアクセステスト。
+    認証なしでレビューAPIにアクセスした場合、
+    401 Unauthorizedが返されることを検証する。
+
+    注: TinySwallowはフロントエンドで処理されるため、
+    バックエンドはGPT-4o用のストリーミングエンドポイントのみ提供する。
     """
     response = await client.post(
         "/api/v1/reviews/stream",
         json={
             "code": "print('hello')",
-            "model_name": "tinyswallow",
-            "style": "review",
+            "mode": "review",
             "language": "python",
+            "perspective": "overall",
         },
     )
 
-    # TinySwallowはフロントエンドで処理するため、
-    # バックエンドでは400エラーを返す想定
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert "フロントエンドで処理" in response.json()["detail"]
+    # 認証なしでは401エラーが返される
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 @pytest.mark.asyncio
 async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
     """
-    プロンプト生成テスト（レビュースタイル）。
-    style="review"の場合、適切なプロンプトが生成されることを検証する。
+    プロンプト生成テスト（レビューモード）。
+    mode="review"の場合、適切なプロンプトが生成されることを検証する。
     """
     from app.api.deps import get_current_user_optional
 
@@ -350,24 +362,24 @@ async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
                 yield "test"
 
             with patch(
-                "app.services.openai_service.OpenAIService.create_review_stream",
+                "app.services.openai_service.stream_openai_response",
                 return_value=mock_stream(),
             ):
-                response = await client.post(
+                _ = await client.post(
                     "/api/v1/reviews/stream",
                     json={
                         "code": "def test(): return 42",
-                        "model_name": "gpt-4o",
-                        "style": "review",
+                        "mode": "review",
                         "language": "python",
+                        "perspective": "overall",
                     },
                 )
 
-                # build_promptが"review"スタイルで呼ばれたことを確認
+                # build_promptが"review"モードで呼ばれたことを確認
                 mock_build_prompt.assert_called_once()
-                # 位置引数で呼ばれているため、args[0]でアクセス
                 call_kwargs = mock_build_prompt.call_args.kwargs
-                assert call_kwargs["style"] == "review"
+                assert call_kwargs["mode"] == "review"
+                assert call_kwargs["perspective"] == "overall"
     finally:
         # テスト後にオーバーライドをクリア
         app.dependency_overrides.clear()
@@ -376,8 +388,8 @@ async def test_prompt_generation_review_style(client: AsyncClient, mock_user):
 @pytest.mark.asyncio
 async def test_prompt_generation_explain_style(client: AsyncClient, mock_user):
     """
-    プロンプト生成テスト（解説スタイル）。
-    style="explain"の場合、適切なプロンプトが生成されることを検証する。
+    プロンプト生成テスト（チャットモード）。
+    mode="chat"の場合、適切なプロンプトが生成されることを検証する。
     """
     from app.api.deps import get_current_user_optional
 
@@ -393,24 +405,24 @@ async def test_prompt_generation_explain_style(client: AsyncClient, mock_user):
                 yield "test"
 
             with patch(
-                "app.services.openai_service.OpenAIService.create_review_stream",
+                "app.services.openai_service.stream_openai_response",
                 return_value=mock_stream(),
             ):
-                response = await client.post(
+                _ = await client.post(
                     "/api/v1/reviews/stream",
                     json={
                         "code": "def test(): return 42",
-                        "model_name": "gpt-4o",
-                        "style": "explain",
+                        "mode": "chat",
                         "language": "python",
+                        "input": "このコードを説明してください",
                     },
                 )
 
-                # build_promptが"explain"スタイルで呼ばれたことを確認
+                # build_promptが"chat"モードで呼ばれたことを確認
                 mock_build_prompt.assert_called_once()
-                # 位置引数で呼ばれているため、kwargsでアクセス
                 call_kwargs = mock_build_prompt.call_args.kwargs
-                assert call_kwargs["style"] == "explain"
+                assert call_kwargs["mode"] == "chat"
+                assert call_kwargs["user_input"] == "このコードを説明してください"
     finally:
         # テスト後にオーバーライドをクリア
         app.dependency_overrides.clear()

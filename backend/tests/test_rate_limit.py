@@ -6,53 +6,55 @@ slowapi による IP ベースのレート制限（10リクエスト/分）が�
 """
 
 import pytest
-from fastapi.testclient import TestClient
-from app.main import app
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import User
 
 
-class TestRateLimit:
-    """レート制限のテストクラス"""
+@pytest.mark.asyncio
+async def test_rate_limit_exceeded(
+    client: AsyncClient,
+    test_user: User,
+    auth_bearer_headers: dict,
+    db_session: AsyncSession,
+):
+    """
+    レート制限超過時のテスト。
 
-    def test_rate_limit_exceeded(self):
-        """
-        レート制限超過時のテスト。
-        10リクエスト/分の制限を超えた場合、
-        429ステータスコードとエラーメッセージが返されることを検証します。
-        """
-        client = TestClient(app)
+    /api/v1/reviews/stream エンドポイントに対して10リクエスト/分の制限が適用されることを検証します。
+    11番目のリクエストで429エラーが返され、エラーレスポンス形式が正しいことを確認します。
+    """
+    # テストユーザーにAPIキーを設定（必須）
+    test_user.openai_api_key_encrypted = "sk-test-key-12345678901234567890"
+    db_session.add(test_user)
+    await db_session.commit()
 
-        # 10リクエストまでは成功
-        for i in range(10):
-            response = client.get("/")
-            assert response.status_code in [200, 404]  # ルートが存在しない場合は404
+    # レビューリクエストのペイロード
+    payload = {
+        "mode": "review",
+        "code": "def hello(): return 'world'",
+        "language": "python",
+        "perspective": "overall",
+    }
 
-        # 11番目のリクエストでレート制限エラー
-        response = client.get("/")
-        assert response.status_code == 429
+    # 10リクエストまでは成功（または400エラーでも制限超過ではない）
+    for i in range(10):
+        response = await client.post(
+            "/api/v1/reviews/stream", json=payload, headers=auth_bearer_headers
+        )
+        # レート制限エラー以外のステータスコード（200, 400など）を許可
+        assert response.status_code != 429, f"Request {i+1} should not be rate limited"
 
-        # エラーレスポンスの検証
-        data = response.json()
-        assert "error" in data
-        assert data["error"]["type"] == "RATE_LIMIT_ERROR"
-        assert "リクエスト制限に達しました" in data["error"]["message"]
-        assert "retry_after" in data["error"]
+    # 11番目のリクエストでレート制限エラー
+    response = await client.post(
+        "/api/v1/reviews/stream", json=payload, headers=auth_bearer_headers
+    )
+    assert response.status_code == 429
 
-    @pytest.mark.asyncio
-    async def test_rate_limit_per_ip(self):
-        """
-        IPアドレスごとのレート制限テスト。
-        異なるIPアドレスからのリクエストは個別にカウントされることを検証します。
-        """
-        # Note: TestClientではIPアドレスの変更が難しいため、
-        # 実際のE2Eテストで検証することを推奨
-        pass
-
-    def test_rate_limit_reset_after_time(self):
-        """
-        レート制限のリセットテスト。
-        1分経過後、レート制限がリセットされることを検証します。
-
-        Note: 実際の時間経過を待つとテストが遅くなるため、
-        このテストはマニュアルテストまたは統合テストで実施します。
-        """
-        pass
+    # エラーレスポンスの検証
+    data = response.json()
+    assert "error" in data
+    assert data["error"]["type"] == "RATE_LIMIT_ERROR"
+    assert "リクエスト制限に達しました" in data["error"]["message"]
+    assert "retry_after" in data["error"]

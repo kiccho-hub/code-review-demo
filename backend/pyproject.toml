@@ -10,7 +10,10 @@ select = [
   "S",   # flake8-bandit (security)
   "UP",  # pyupgrade
 ]
-ignore = ["E501"]  # line too long
+ignore = [
+    "E501",  # line too long
+    "B008",  # Do not perform function call in argument defaults (FastAPI Depends pattern)
+]
 
 [tool.ruff.format]
 quote-style = "double"

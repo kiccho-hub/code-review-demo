@@ -3,7 +3,6 @@ User schemas for request/response validation.
 """
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -17,7 +16,7 @@ class UserCreate(BaseModel):
 
     email: EmailStr = Field(..., description="ユーザーのメールアドレス（Google OAuth）")
     name: str = Field(..., min_length=1, max_length=100, description="ユーザー名")
-    image: Optional[str] = Field(None, description="プロフィール画像URL")
+    image: str | None = Field(None, description="プロフィール画像URL")
 
     class Config:
         json_schema_extra = {
@@ -36,11 +35,11 @@ class UserUpdate(BaseModel):
     全てのフィールドはオプション（部分更新対応）。
     """
 
-    name: Optional[str] = Field(
+    name: str | None = Field(
         None, min_length=1, max_length=100, description="ユーザー名"
     )
-    image: Optional[str] = Field(None, description="プロフィール画像URL")
-    openai_api_key_encrypted: Optional[str] = Field(
+    image: str | None = Field(None, description="プロフィール画像URL")
+    openai_api_key_encrypted: str | None = Field(
         None, description="OpenAI APIキー（ローカル: 平文、本番: KMS暗号化）"
     )
 
@@ -63,8 +62,8 @@ class UserResponse(BaseModel):
     id: UUID = Field(..., description="ユーザーID（UUID）")
     email: str = Field(..., description="メールアドレス")
     name: str = Field(..., description="ユーザー名")
-    image: Optional[str] = Field(None, description="プロフィール画像URL")
-    openai_api_key_encrypted: Optional[str] = Field(
+    image: str | None = Field(None, description="プロフィール画像URL")
+    openai_api_key_encrypted: str | None = Field(
         None,
         description="OpenAI APIキー（マスク表示、ローカル: 平文、本番: KMS暗号化）",
     )

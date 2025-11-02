@@ -3,11 +3,10 @@ ChatSession API router for managing code review sessions.
 認証済みユーザーのセッション管理、履歴取得、フィルタリングを提供する。
 """
 
-from datetime import datetime
-from typing import List, Optional
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, desc, func, or_, select, update
+from sqlalchemy import and_, desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -30,25 +29,25 @@ from app.schemas.review_session import (
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
-@router.get("/", response_model=List[ChatSessionResponse])
+@router.get("/", response_model=list[ChatSessionResponse])
 async def get_sessions(
-    user_id: Optional[str] = Query(
+    user_id: str | None = Query(
         None, description="ユーザーID（UUID文字列）でフィルタリング"
     ),
-    language: Optional[str] = Query(
+    language: str | None = Query(
         None, description="プログラミング言語でフィルタリング"
     ),
-    model: Optional[str] = Query(
+    model: str | None = Query(
         None, description="モデルでフィルタリング（tinyswallow / gpt-4o）"
     ),
-    search: Optional[str] = Query(
+    search: str | None = Query(
         None, max_length=50, description="タイトル検索キーワード（最大50文字）"
     ),
     limit: int = Query(20, ge=1, le=100, description="取得件数（デフォルト: 20）"),
     offset: int = Query(0, ge=0, description="オフセット（デフォルト: 0）"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> List[ChatSessionResponse]:
+) -> list[ChatSessionResponse]:
     """
     ユーザーのチャットセッション一覧を取得する。
 
@@ -108,7 +107,7 @@ async def get_sessions(
         result = await db.execute(query)
         sessions = result.scalars().all()
 
-        return sessions
+        return list(sessions)
 
     except HTTPException:
         raise
@@ -168,7 +167,8 @@ async def get_session(
             )
 
         # 権限チェック: 自分自身のセッションのみアクセス可能
-        if session.user_id != current_user.id:
+        # user_idはUUID型であることを型チェッカーに明示
+        if str(session.user_id) != str(current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only access your own sessions",
@@ -309,11 +309,15 @@ async def create_review_session(
         await db.refresh(user_message)
         await db.refresh(assistant_message)
 
-        return ReviewSessionResponse(
-            session_id=new_session.id,
-            user_message_id=user_message.id,
-            assistant_message_id=assistant_message.id,
-            created_at=new_session.created_at,
+        # SQLAlchemy Column型から実際の値を取得
+        # Pydantic model_validateを使用して型変換
+        return ReviewSessionResponse.model_validate(
+            {
+                "session_id": new_session.id,
+                "user_message_id": user_message.id,
+                "assistant_message_id": assistant_message.id,
+                "created_at": new_session.created_at,
+            }
         )
 
     except Exception as e:
@@ -366,19 +370,21 @@ async def update_session(
             )
 
         # 権限チェック: 自分自身のセッションのみ更新可能
-        if session.user_id != current_user.id:
+        # user_idはUUID型であることを型チェッカーに明示
+        if str(session.user_id) != str(current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only update your own sessions",
             )
 
         # 部分更新: Noneでないフィールドのみ更新
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         if session_data.title is not None:
-            session.title = session_data.title
+            session.title = session_data.title  # type: ignore
         if session_data.language is not None:
-            session.language = session_data.language
+            session.language = session_data.language  # type: ignore
         if session_data.model is not None:
-            session.model = session_data.model
+            session.model = session_data.model  # type: ignore
 
         await db.commit()
         await db.refresh(session)
@@ -441,7 +447,8 @@ async def append_messages(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
             )
 
-        if session.user_id != current_user.id:
+        # user_idはUUID型であることを型チェッカーに明示
+        if str(session.user_id) != str(current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only add messages to your own sessions",
@@ -469,20 +476,25 @@ async def append_messages(
         db.add(assistant_message)
 
         # 4. Sessionのmodel/language更新（最新assistantメッセージと同期）
-        session.model = request.assistant_message.model_name
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
+        session.model = request.assistant_message.model_name  # type: ignore
         if request.assistant_message.language:
-            session.language = request.assistant_message.language
+            session.language = request.assistant_message.language  # type: ignore
 
         # コミット
         await db.commit()
         await db.refresh(user_message)
         await db.refresh(assistant_message)
 
-        return ReviewSessionResponse(
-            session_id=session.id,
-            user_message_id=user_message.id,
-            assistant_message_id=assistant_message.id,
-            created_at=assistant_message.created_at,
+        # SQLAlchemy Column型から実際の値を取得
+        # Pydantic model_validateを使用して型変換
+        return ReviewSessionResponse.model_validate(
+            {
+                "session_id": session.id,
+                "user_message_id": user_message.id,
+                "assistant_message_id": assistant_message.id,
+                "created_at": assistant_message.created_at,
+            }
         )
 
     except HTTPException:
@@ -538,7 +550,8 @@ async def delete_session(
             )
 
         # 権限チェック: 自分自身のセッションのみ削除可能
-        if session.user_id != current_user.id:
+        # user_idはUUID型であることを型チェッカーに明示
+        if str(session.user_id) != str(current_user.id):
             print(
                 f"[DELETE SESSION] Permission denied: session.user_id={session.user_id}, current_user.id={current_user.id}"
             )
@@ -548,10 +561,11 @@ async def delete_session(
             )
 
         # ソフトデリート時刻
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
 
         # セッションをソフトデリート
-        session.deleted_at = now
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
+        session.deleted_at = now  # type: ignore
         print(f"[DELETE SESSION] Soft-deleting session: {session_id}")
 
         # 紐づくメッセージもカスケードでソフトデリート

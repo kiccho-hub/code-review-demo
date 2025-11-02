@@ -3,7 +3,6 @@ ChatSession schemas for request/response validation.
 """
 
 from datetime import datetime
-from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -21,12 +20,12 @@ class ChatSessionCreate(BaseModel):
     title: str = Field(
         ..., min_length=1, max_length=200, description="セッションタイトル"
     )
-    language: Optional[str] = Field(
+    language: str | None = Field(
         None,
         max_length=50,
         description="プログラミング言語（例: 'python', 'javascript'）",
     )
-    model: Optional[str] = Field(
+    model: str | None = Field(
         None,
         max_length=50,
         description="使用モデル（例: 'tinyswallow', 'gpt-4o'）",
@@ -48,15 +47,11 @@ class ChatSessionUpdate(BaseModel):
     全てのフィールドはオプション（部分更新対応）。
     """
 
-    title: Optional[str] = Field(
+    title: str | None = Field(
         None, min_length=1, max_length=200, description="セッションタイトル"
     )
-    language: Optional[str] = Field(
-        None, max_length=50, description="プログラミング言語"
-    )
-    model: Optional[str] = Field(
-        None, max_length=50, description="使用モデル"
-    )
+    language: str | None = Field(None, max_length=50, description="プログラミング言語")
+    model: str | None = Field(None, max_length=50, description="使用モデル")
 
     class Config:
         json_schema_extra = {
@@ -76,8 +71,8 @@ class ChatSessionResponse(BaseModel):
     id: UUID = Field(..., description="セッションID（UUID）")
     user_id: UUID = Field(..., description="ユーザーID（UUID）")
     title: str = Field(..., description="セッションタイトル")
-    language: Optional[str] = Field(None, description="プログラミング言語")
-    model: Optional[str] = Field(None, description="使用モデル")
+    language: str | None = Field(None, description="プログラミング言語")
+    model: str | None = Field(None, description="使用モデル")
     created_at: datetime = Field(..., description="作成日時（UTC）")
     updated_at: datetime = Field(..., description="更新日時（UTC）")
 
@@ -101,13 +96,13 @@ class ChatSessionResponseWithMessages(ChatSessionResponse):
     セッション詳細取得時に使用（/history/[id]ページ用）。
     """
 
-    messages: List[MessageResponse] = Field(
+    messages: list[MessageResponse] = Field(
         default_factory=list, description="セッションに属するメッセージ一覧"
     )
 
-    class Config:
-        from_attributes = True
-        json_schema_extra = {
+    # from_attributesは親クラスから継承
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "id": "650e8400-e29b-41d4-a716-446655440001",
                 "user_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -137,3 +132,4 @@ class ChatSessionResponseWithMessages(ChatSessionResponse):
                 ],
             }
         }
+    }

@@ -28,13 +28,16 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONRe
     Returns:
         JSONResponse: 429ステータスコードとエラー詳細
     """
+    # retry_after属性が存在するかチェック（型安全に）
+    retry_after = getattr(exc, "retry_after", 60)
+
     return JSONResponse(
         status_code=429,
         content={
             "error": {
                 "type": "RATE_LIMIT_ERROR",
                 "message": "リクエスト制限に達しました。1分後に再度お試しください。",
-                "retry_after": exc.retry_after if hasattr(exc, "retry_after") else 60,
+                "retry_after": retry_after,
             }
         },
     )

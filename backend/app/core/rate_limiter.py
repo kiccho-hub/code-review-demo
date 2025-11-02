@@ -3,11 +3,10 @@
 IPアドレスベースで10リクエスト/分の制限を適用する。
 """
 
+from fastapi import HTTPException, Request, status
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-from fastapi import HTTPException, Request, status
-
 
 # Limiterインスタンスを作成（メモリストレージ使用）
 limiter = Limiter(

@@ -4,7 +4,6 @@
 このモジュールは、FastAPIエンドポイントで使用する認証関連の依存性を提供します。
 """
 
-from typing import Optional
 
 import fastapi
 from fastapi import Depends, HTTPException, status
@@ -63,7 +62,7 @@ async def get_current_user(
         payload = jwt.decode(token, settings.NEXTAUTH_SECRET, algorithms=["HS256"])
         logger.info(f"[AUTH DEBUG] JWT payload decoded: {payload}")
 
-        user_id: Optional[str] = payload.get("userId")
+        user_id: str | None = payload.get("userId")
         if user_id is None:
             logger.warning("[AUTH DEBUG] userId not found in JWT payload")
             raise HTTPException(
@@ -92,15 +91,15 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
-        )
+        ) from e
 
 
 async def get_current_user_optional(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(
+    credentials: HTTPAuthorizationCredentials | None = Depends(
         HTTPBearer(auto_error=False)
     ),
     db: AsyncSession = Depends(get_db),
-) -> Optional[User]:
+) -> User | None:
     """
     ゲストアクセス対応版：トークンがない場合はNoneを返す
 
@@ -200,7 +199,7 @@ async def get_current_user_from_cookie(
             session_token, settings.NEXTAUTH_SECRET, algorithms=["HS256"]
         )
 
-        user_id: Optional[str] = payload.get("userId")
+        user_id: str | None = payload.get("userId")
         logger.info(f"[AUTH DEBUG] Decoded userId: {user_id}")
 
         if user_id is None:
@@ -231,4 +230,4 @@ async def get_current_user_from_cookie(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
-        )
+        ) from e

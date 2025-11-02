@@ -3,7 +3,6 @@ Review Session schemas for atomic operations
 セッション + メッセージのアトミック操作用スキーマ
 """
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -19,7 +18,7 @@ class MessageData(BaseModel):
 
     content: str = Field(..., min_length=1, description="ユーザーの質問")
     code: str = Field(..., min_length=1, description="オリジナルコード")
-    language: Optional[str] = Field(None, description="プログラミング言語")
+    language: str | None = Field(None, description="プログラミング言語")
 
 
 class AssistantMessageData(BaseModel):
@@ -32,11 +31,11 @@ class AssistantMessageData(BaseModel):
     """
 
     content: str = Field(..., min_length=1, description="AIのMarkdownレスポンス")
-    code: Optional[str] = Field(
+    code: str | None = Field(
         None, description="改善されたコード（生成されない場合はNone）"
     )
     model_name: str = Field(..., description="使用したLLMモデル")
-    language: Optional[str] = Field(None, description="プログラミング言語")
+    language: str | None = Field(None, description="プログラミング言語")
 
 
 class CreateReviewSessionRequest(BaseModel):

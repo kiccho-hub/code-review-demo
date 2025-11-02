@@ -4,7 +4,6 @@ SSEストリーミング、権限チェックを実装する。
 """
 
 import logging
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
@@ -28,7 +27,7 @@ async def create_code_review_stream(
     request: Request,
     review_request: CodeReviewRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User | None = Depends(get_current_user_optional),
 ):
     """
     コードレビュー実行（ストリーミング）エンドポイント。
@@ -68,7 +67,7 @@ async def create_code_review_stream(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="APIキーの取得に失敗しました",
-        )
+        ) from e
 
     # 4. OpenAI APIクライアント初期化
     client = AsyncOpenAI(api_key=api_key)

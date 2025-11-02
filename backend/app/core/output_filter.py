@@ -14,7 +14,6 @@ TODO (Phase 2):
 
 import logging
 import re
-from typing import List, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +44,7 @@ class SystemPromptLeakageDetector:
             for fragment in self.SYSTEM_FRAGMENTS
         ]
 
-    def detect(self, llm_output: str) -> Tuple[bool, List[str]]:
+    def detect(self, llm_output: str) -> tuple[bool, list[str]]:
         """システムプロンプト漏洩を検出"""
         detected = []
 
@@ -103,7 +102,7 @@ class OutputValidator:
             re.compile(r"\bexec\s*\(?\s*['\"]", re.IGNORECASE),  # SQL EXEC
         ]
 
-    def validate(self, llm_output: str) -> Tuple[bool, str]:
+    def validate(self, llm_output: str) -> tuple[bool, str]:
         """
         出力を検証
 
@@ -148,7 +147,7 @@ class LLMOutputFilter:
         self.data_masker = SensitiveDataMasker()
         self.output_validator = OutputValidator()
 
-    def filter(self, llm_output: str) -> Tuple[bool, str, str]:
+    def filter(self, llm_output: str) -> tuple[bool, str, str]:
         """
         LLM出力を多層フィルタリング
 

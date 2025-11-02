@@ -136,9 +136,9 @@ async def test_create_chat_session(db_session: AsyncSession):
     assert session.id is not None
 
     # フィールド値を検証
-    assert session.user_id == user.id
-    assert session.title == "Python Code Review"
-    assert session.language == "python"
+    assert str(session.user_id) == str(user.id)
+    assert str(session.title) == "Python Code Review"
+    assert str(session.language) == "python"
 
     # タイムスタンプ自動設定を検証
     assert session.created_at is not None
@@ -166,8 +166,9 @@ async def test_create_message(db_session: AsyncSession):
         chat_session_id=session.id,
         role="user",
         content="function test() { return 42; }",
+        code="function test() { return 42; }",
+        language="javascript",
         model_name="GPT-4o",
-        tokens_used=15,
     )
 
     db_session.add(message)
@@ -178,10 +179,12 @@ async def test_create_message(db_session: AsyncSession):
     assert message.id is not None
 
     # フィールド値を検証
-    assert message.chat_session_id == session.id
-    assert message.role == "user"
-    assert message.model_name == "GPT-4o"
-    assert message.tokens_used == 15
+    assert str(message.chat_session_id) == str(session.id)
+    assert str(message.role) == "user"
+    assert str(message.content) == "function test() { return 42; }"
+    assert str(message.code) == "function test() { return 42; }"
+    assert str(message.language) == "javascript"
+    assert str(message.model_name) == "GPT-4o"
 
 
 @pytest.mark.asyncio
@@ -208,7 +211,6 @@ async def test_cascade_delete_session_deletes_messages(db_session: AsyncSession)
     db_session.add(message)
     await db_session.commit()
 
-    session_id = session.id
     message_id = message.id
 
     # セッションを削除
@@ -246,7 +248,6 @@ async def test_cascade_delete_user_deletes_sessions_and_messages(
     db_session.add(message)
     await db_session.commit()
 
-    user_id = user.id
     session_id = session.id
     message_id = message.id
 

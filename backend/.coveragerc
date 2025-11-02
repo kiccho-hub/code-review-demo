@@ -1,0 +1,13 @@
+[run]
+source = app
+
+[report]
+# MVP版では未使用のファイルをカバレッジから除外
+omit =
+    */app/services/kms_service.py
+    */tests/*
+    */venv/*
+
+# カバレッジレポートの表示設定
+precision = 0
+show_missing = True

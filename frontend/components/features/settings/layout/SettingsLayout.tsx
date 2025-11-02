@@ -8,7 +8,19 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import LogoutIcon from '@mui/icons-material/Logout';
 import WarningIcon from '@mui/icons-material/Warning';
-import { AlertTitle, Box, styled, Typography } from '@mui/material';
+import {
+  AlertTitle,
+  Box,
+  Button as MuiButton,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  styled,
+  Typography,
+} from '@mui/material';
+import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { useEffect, useRef, useState } from 'react';
 import { Header } from '@/components/layout/Header';
@@ -18,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { useNetworkState } from '@/hooks/useNetworkState';
 import { useToast } from '@/hooks/useToast';
 import { deleteApiKey, registerApiKey, updateApiKey } from '@/lib/api/apiKeys';
+import { deleteUser } from '@/lib/api/users';
 import { ROUTES } from '@/lib/constants';
 import { ApiKeySection } from '../api-key';
 import { ProfileSection } from '../profile';
@@ -41,12 +54,17 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
   const isOnline = useNetworkState();
   const { showToast } = useToast();
   const prevOnlineRef = useRef<boolean>(isOnline);
+  const router = useRouter();
 
   // SSRから受け取った初期データで状態を初期化
   const [currentApiKeyStatus, setCurrentApiKeyStatus] = useState<{
     is_registered: boolean;
     masked_key?: string;
   }>(initialApiKeyStatus);
+
+  // アカウント削除用のstate
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // オンライン復帰時のToast表示
   useEffect(() => {
@@ -93,6 +111,42 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
       is_registered: false,
       masked_key: undefined,
     });
+  };
+
+  // アカウント削除ハンドラー
+  const handleDeleteAccountClick = () => {
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteAccountCancel = () => {
+    setIsDeleteDialogOpen(false);
+  };
+
+  const handleDeleteAccountConfirm = async () => {
+    if (!user.id) {
+      alert('ユーザーIDが見つかりません。');
+      return;
+    }
+
+    setIsDeleting(true);
+
+    try {
+      await deleteUser(user.id);
+      setIsDeleteDialogOpen(false);
+
+      // ログアウトしてゲスト状態に
+      await signOut({ redirect: false });
+
+      // /newページにハードリダイレクト（ゲスト状態）
+      window.location.href = '/new';
+    } catch (error) {
+      setIsDeleting(false);
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'アカウントの削除に失敗しました。もう一度お試しください。'
+      );
+    }
   };
 
   return (
@@ -175,7 +229,7 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
                 variant="contained"
                 color="error"
                 startIcon={<DeleteIcon />}
-                disabled // MVP版では非活性
+                onClick={handleDeleteAccountClick}
               >
                 アカウントを削除
               </Button>
@@ -183,6 +237,40 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
           </SettingsContainer>
         </SettingsContent>
       </MainLayout>
+
+      {/* アカウント削除確認ダイアログ */}
+      <Dialog open={isDeleteDialogOpen} onClose={handleDeleteAccountCancel}>
+        <DialogTitle>アカウント削除の確認</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            本当にアカウントを削除してもよろしいですか？
+            <br />
+            <br />
+            削除されるデータ：
+            <br />• プロフィール情報
+            <br />• 全てのチャット履歴
+            <br />• 全てのメッセージ
+            <br />• 登録したAPIキー
+            <br />
+            <br />
+            <strong>この操作は取り消せません。</strong>
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <MuiButton onClick={handleDeleteAccountCancel} disabled={isDeleting}>
+            キャンセル
+          </MuiButton>
+          <MuiButton
+            onClick={handleDeleteAccountConfirm}
+            color="error"
+            variant="contained"
+            disabled={isDeleting}
+            autoFocus
+          >
+            {isDeleting ? '削除中...' : '削除する'}
+          </MuiButton>
+        </DialogActions>
+      </Dialog>
     </RootContainer>
   );
 };

@@ -34,6 +34,7 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
           value={user.name || ''}
           disabled
           variant="outlined"
+          suppressHydrationWarning
         />
         <HelpText>※ Googleアカウントから自動取得（編集不可）</HelpText>
       </FieldWrapper>
@@ -46,6 +47,7 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
           value={user.email || ''}
           disabled
           variant="outlined"
+          suppressHydrationWarning
         />
         <HelpText>※ Googleアカウントから自動取得（編集不可）</HelpText>
       </FieldWrapper>

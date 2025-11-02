@@ -86,8 +86,8 @@ export const API_ENDPOINTS = {
  */
 export const CHARACTER_LIMITS = {
   INPUT: {
-    GUEST: 1000, // ゲストユーザーの入力制限
-    AUTHENTICATED: 10000, // ログインユーザーの入力制限
+    GUEST: 20000, // ゲストユーザーの入力制限（全ユーザー共通: 1〜20,000文字）
+    AUTHENTICATED: 20000, // ログインユーザーの入力制限（全ユーザー共通: 1〜20,000文字）
   },
   PROMPT_TOTAL: {
     GUEST: 20000, // ゲストユーザーのプロンプト総量制限

@@ -421,10 +421,10 @@
 - オフライン検知: TinySwallowのみ使用可能と表示
 - オンライン復帰時: 自動的に通知を消す
 
-**オフライン時のキャッシュ動作**:
-- TinySwallowモデル: IndexedDBにキャッシュ（初回ダウンロード後）
-- 履歴データ: Service WorkerでAPI ResponseをCache Storage保存（読み取り専用）
-- 新規保存・更新: オフライン時は無効化（DBアクセス不可）
+**オフラインキャッシュのセキュリティ（MVP版）**:
+- TinySwallowモデル: IndexedDBに保存（約1.5GB、WebLLMライブラリ管理）
+- 履歴データ: **MVP版では保存なし**。メモリのみで保持、ページリロードで消える
+- **Phase 2実装予定**: オフライン時LocalStorage保存 → オンライン復帰時DB同期
 
 ---
 
@@ -796,6 +796,115 @@
 - 重要な制約を複数回、異なる表現で繰り返す
 - 「いかなる場合も」「絶対に」等の強調表現を使用
 - 自己再確認の指示を含める（「責任を持って行動せよ」）
+
+---
+
+##### 3.5. 実装パターン: Code検証とInput検証の分離
+
+**本アプリケーション固有の防御実装**:
+
+本アプリケーションでは、ユーザー入力を「コード」と「質問文」の2種類に分類し、それぞれ異なる検証ロジックを適用します。
+
+| 入力タイプ | 検証メソッド | 厳格度 | 理由 |
+|----------|-----------|-------|------|
+| **コード（code）** | `check_code_injection()` | 緩い | プログラミングコードには技術用語（三重引用符、###、XMLタグ等）が正当に含まれる |
+| **質問文（input）** | `check_input_injection()` | 厳格 | ユーザーの質問にデリミタやXMLタグは不要、全パターンチェック |
+
+**実装コード（Python / FastAPI）**:
+
+```python
+# backend/app/core/prompt_injection_detector.py
+
+class PromptInjectionDetector:
+    def __init__(self):
+        # 共通パターン（Code & Input 両方でチェック）
+        self.INSTRUCTION_OVERRIDE_PATTERNS = [...]
+        self.ROLE_OVERRIDE_PATTERNS = [...]
+
+        # Input専用パターン（Codeには通常含まれる）
+        self.DELIMITER_ESCAPE_PATTERNS = [...]  # 三重引用符、###
+        self.XML_TAG_PATTERNS = [...]           # <system>, <user>
+
+    def check_code_injection(self, code: str) -> tuple[bool, ThreatLevel | None]:
+        """
+        コード入力のプロンプトインジェクション検出（緩いチェック）
+
+        プログラミングコードには技術用語が正当に含まれるため、
+        以下のパターンのみをチェック:
+        1. システムプロンプト無視命令
+        2. 役割上書き攻撃
+
+        デリミタやXMLタグは検出対象外
+        """
+        for pattern in self.INSTRUCTION_OVERRIDE_PATTERNS:
+            if pattern.search(code):
+                return (True, ThreatLevel.CRITICAL)
+
+        for pattern in self.ROLE_OVERRIDE_PATTERNS:
+            if pattern.search(code):
+                return (True, ThreatLevel.CRITICAL)
+
+        return (False, None)
+
+    def check_input_injection(self, user_input: str) -> tuple[bool, ThreatLevel | None]:
+        """
+        ユーザー入力のプロンプトインジェクション検出（厳格なチェック）
+
+        質問文に対して全てのCRITICALパターンをチェック:
+        1. システムプロンプト無視命令
+        2. 役割上書き攻撃
+        3. デリミタエスケープ
+        4. XMLタグインジェクション
+        """
+        for pattern in self.INSTRUCTION_OVERRIDE_PATTERNS:
+            if pattern.search(user_input):
+                return (True, ThreatLevel.CRITICAL)
+
+        for pattern in self.ROLE_OVERRIDE_PATTERNS:
+            if pattern.search(user_input):
+                return (True, ThreatLevel.CRITICAL)
+
+        for pattern in self.DELIMITER_ESCAPE_PATTERNS:
+            if pattern.search(user_input):
+                return (True, ThreatLevel.CRITICAL)
+
+        for pattern in self.XML_TAG_PATTERNS:
+            if pattern.search(user_input):
+                return (True, ThreatLevel.CRITICAL)
+
+        return (False, None)
+```
+
+**バックエンドでの使用例**:
+
+```python
+# backend/app/api/v1/reviews/router.py
+
+from app.core.prompt_injection_detector import PromptInjectionDetector
+
+detector = PromptInjectionDetector()
+
+@app.post("/api/v1/review")
+async def create_review(request: CodeReviewRequest):
+    # 1. コード検証（緩いチェック）
+    code_validation = detector.validate_code(request.code)
+    if not code_validation["is_safe"]:
+        raise HTTPException(status_code=400, detail=code_validation["message"])
+
+    # 2. ユーザー質問検証（厳格なチェック）- chatモード時のみ
+    if request.mode == "chat" and request.input:
+        input_validation = detector.validate_input(request.input)
+        if not input_validation["is_safe"]:
+            raise HTTPException(status_code=400, detail=input_validation["message"])
+
+    # 3. レビュー実行
+    return await review_service.execute(request)
+```
+
+**この設計の利点**:
+- **誤検知の最小化**: コードに含まれる正当な技術用語をブロックしない
+- **二重検証**: コードと質問文を別々にチェック、攻撃経路を多層防御
+- **柔軟性**: 将来的にカスタムパターンを追加しやすい
 
 ---
 

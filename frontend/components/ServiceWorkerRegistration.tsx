@@ -31,7 +31,6 @@ const ServiceWorkerRegistration = () => {
         // 更新チェック
         registration.addEventListener("updatefound", () => {
           const newWorker = registration.installing;
-          console.log("[SW] Update found, new worker installing...");
 
           if (newWorker) {
             newWorker.addEventListener("statechange", () => {

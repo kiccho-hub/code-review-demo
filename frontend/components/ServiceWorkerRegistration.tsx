@@ -9,36 +9,47 @@ import { useEffect } from 'react';
 const ServiceWorkerRegistration = () => {
   useEffect(() => {
     // Service Workerがサポートされているか確認
-    if ('serviceWorker' in navigator) {
-      // ページロード後にService Workerを登録
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then((registration) => {
-            console.log('[SW] Service Worker registered:', registration);
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
 
-            // 更新チェック
-            registration.addEventListener('updatefound', () => {
-              const newWorker = registration.installing;
-              if (newWorker) {
-                newWorker.addEventListener('statechange', () => {
-                  if (
-                    newWorker.state === 'installed' &&
-                    navigator.serviceWorker.controller
-                  ) {
-                    console.log('[SW] New Service Worker available');
-                  }
-                });
+    const registerServiceWorker = async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+        });
+
+        // 既にactiveな場合はスキップ
+        if (
+          registration.active &&
+          !registration.installing &&
+          !registration.waiting
+        ) {
+          console.info('[SW] 登録する必要がなかったので登録をスキップしました');
+          return;
+        }
+
+        console.info('[SW] キャッシュの登録を開始しました');
+
+        // 更新チェック
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'activated') {
+                console.info('[SW] キャッシュの登録が完了しました');
               }
             });
-          })
-          .catch((error) => {
-            console.error('[SW] Service Worker registration failed:', error);
-          });
-      });
-    } else {
-      console.log('[SW] Service Workers are not supported');
-    }
+          }
+        });
+      } catch (error) {
+        console.info('[SW] キャッシュの登録に失敗しました:', error);
+      }
+    };
+
+    // Service Worker登録を実行
+    registerServiceWorker();
   }, []);
 
   return null; // このコンポーネントはUIを持たない

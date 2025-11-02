@@ -3,7 +3,6 @@
 import { Box, Button, styled, Typography } from '@mui/material';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { ErrorIllustrationIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
 
 interface ErrorProps {
@@ -14,13 +13,10 @@ interface ErrorProps {
 /**
  * エラーバウンダリーコンポーネント
  * クライアントサイドエラーをキャッチして適切なUIを表示
- *
- * 注意: 404エラーはnot-found.tsxで処理されるため、ここでは一般的なエラーのみ扱う
  */
 // biome-ignore lint/suspicious/noShadowRestrictedNames: Next.js error.tsx convention
 const Error = ({ error, reset }: ErrorProps) => {
   useEffect(() => {
-    // エラーログを出力（開発環境のみ）
     if (process.env.NODE_ENV === 'development') {
       console.error('🔥 [Error Boundary] Error caught:', error);
     }
@@ -29,21 +25,29 @@ const Error = ({ error, reset }: ErrorProps) => {
   return (
     <ErrorContainer>
       <ErrorContent>
-        <ErrorIcon>⚠️</ErrorIcon>
-        <ErrorTitle>エラーが発生しました</ErrorTitle>
+        <ErrorIconWrapper>
+          <ErrorIconCircle>
+            <ErrorIconText>!</ErrorIconText>
+          </ErrorIconCircle>
+        </ErrorIconWrapper>
+
+        <ErrorTitle>問題が発生しました</ErrorTitle>
         <ErrorDescription>
           申し訳ございません。予期しないエラーが発生しました。
           <br />
-          もう一度お試しいただくか、しばらく時間をおいてからアクセスしてください。
+          ページを再読み込みするか、ホームに戻ってお試しください。
         </ErrorDescription>
 
-        <IllustrationContainer>
-          <ErrorIllustrationIcon />
-        </IllustrationContainer>
+        {process.env.NODE_ENV === 'development' && error.message && (
+          <ErrorDetails>
+            <ErrorDetailsTitle>エラー詳細（開発環境のみ）</ErrorDetailsTitle>
+            <ErrorDetailsContent>{error.message}</ErrorDetailsContent>
+          </ErrorDetails>
+        )}
 
         <ButtonGroup>
           <RetryButton variant="contained" onClick={reset}>
-            再試行
+            再読み込み
           </RetryButton>
           <Link href={ROUTES.NEW} passHref legacyBehavior>
             <HomeButton variant="outlined">ホームに戻る</HomeButton>
@@ -69,13 +73,42 @@ const ErrorContainer = styled(Box)({
 
 const ErrorContent = styled(Box)({
   textAlign: 'center',
-  maxWidth: '600px',
+  maxWidth: '500px',
+  width: '100%',
 });
 
-const ErrorIcon = styled('div')({
-  fontSize: '64px',
-  marginBottom: '24px',
+const ErrorIconWrapper = styled(Box)({
+  display: 'flex',
+  justifyContent: 'center',
+  marginBottom: '32px',
 });
+
+const ErrorIconCircle = styled(Box)(({ theme }) => ({
+  width: '80px',
+  height: '80px',
+  borderRadius: '50%',
+  background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  boxShadow: '0 8px 24px rgba(239, 68, 68, 0.25)',
+
+  [theme.breakpoints.down('sm')]: {
+    width: '64px',
+    height: '64px',
+  },
+}));
+
+const ErrorIconText = styled('span')(({ theme }) => ({
+  fontSize: '48px',
+  fontWeight: 700,
+  color: 'white',
+  lineHeight: 1,
+
+  [theme.breakpoints.down('sm')]: {
+    fontSize: '36px',
+  },
+}));
 
 const ErrorTitle = styled(Typography)(({ theme }) => ({
   fontSize: '28px',
@@ -91,15 +124,36 @@ const ErrorTitle = styled(Typography)(({ theme }) => ({
 const ErrorDescription = styled(Typography)(({ theme }) => ({
   fontSize: '16px',
   color: '#64748B',
-  lineHeight: 1.6,
-  marginBottom: theme.spacing(3),
+  lineHeight: 1.7,
+  marginBottom: theme.spacing(4),
 }));
 
-const IllustrationContainer = styled(Box)(({ theme }) => ({
-  marginBottom: theme.spacing(3),
-  display: 'flex',
-  justifyContent: 'center',
+const ErrorDetails = styled(Box)(({ theme }) => ({
+  backgroundColor: '#FEF2F2',
+  border: '1px solid #FEE2E2',
+  borderRadius: theme.spacing(1),
+  padding: theme.spacing(2),
+  marginBottom: theme.spacing(4),
+  textAlign: 'left',
 }));
+
+const ErrorDetailsTitle = styled(Typography)({
+  fontSize: '12px',
+  fontWeight: 600,
+  color: '#DC2626',
+  marginBottom: '8px',
+  textTransform: 'uppercase',
+  letterSpacing: '0.5px',
+});
+
+const ErrorDetailsContent = styled('code')({
+  fontSize: '13px',
+  color: '#991B1B',
+  display: 'block',
+  wordBreak: 'break-word',
+  lineHeight: 1.6,
+  fontFamily: 'monospace',
+});
 
 const ButtonGroup = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -108,16 +162,25 @@ const ButtonGroup = styled(Box)(({ theme }) => ({
   flexWrap: 'wrap',
 }));
 
-const RetryButton = styled(Button)({
-  minWidth: '120px',
+const RetryButton = styled(Button)(({ theme }) => ({
+  minWidth: '140px',
   textTransform: 'none',
   fontSize: '16px',
+  fontWeight: 500,
   padding: '12px 24px',
-});
+  borderRadius: theme.spacing(1),
+  boxShadow: '0 2px 8px rgba(59, 130, 246, 0.25)',
 
-const HomeButton = styled(Button)({
-  minWidth: '120px',
+  '&:hover': {
+    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
+  },
+}));
+
+const HomeButton = styled(Button)(({ theme }) => ({
+  minWidth: '140px',
   textTransform: 'none',
   fontSize: '16px',
+  fontWeight: 500,
   padding: '12px 24px',
-});
+  borderRadius: theme.spacing(1),
+}));

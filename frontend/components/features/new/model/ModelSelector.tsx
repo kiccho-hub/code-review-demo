@@ -34,18 +34,17 @@ const ModelSelector = ({
   const { isMobile } = useDeviceType();
 
   const canSelectGPT4o = isAuthenticated && hasApiKey && isOnline;
-  const canSelectTinySwallow = isTinySwallowAvailable;
 
   // 利用可能なモデル + 将来のモデル
   const options: SelectOption[] = [
     {
       value: MODEL_NAMES.TINYSWALLOW,
-      label: canSelectTinySwallow
+      label: isTinySwallowAvailable
         ? isMobile
           ? '🐦 TinySwallow'
           : '🐦 TinySwallow-1.5B'
         : '⏬ TinySwallow（要ダウンロード）',
-      disabled: !canSelectTinySwallow,
+      disabled: false, // TinySwallowは常に選択可能
     },
     {
       value: MODEL_NAMES.GPT4O,

@@ -12,8 +12,7 @@
  * - モバイル対応（2x2グリッド）
  */
 
-import { Box, CircularProgress, styled, Tooltip } from '@mui/material';
-import dynamic from 'next/dynamic';
+import { Box, styled, Tooltip, Typography } from '@mui/material';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from 'next-auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -22,10 +21,16 @@ import {
   OfflineBanner,
   TinySwallowDownloadBanner,
 } from '@/components/features/new';
+import { TinySwallowDownloadModal } from '@/components/features/new/downloader';
 import { ChatMessages } from '@/components/features/new/chat';
 import { InputArea } from '@/components/features/new/input';
 import { ReviewControls } from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
+import {
+  ImprovedCodeEditor,
+  LoadingIndicator,
+  OriginalCodeEditor,
+} from './editor';
 import Sidebar from '@/components/layout/Sidebar';
 import {
   type ReviewResult,
@@ -51,12 +56,6 @@ import {
   preloadLanguageDetectionModel,
 } from '@/lib/utils/detectLanguage';
 import type { Message } from '@/types/message';
-
-// Monaco Editorの動的インポート（SSR無効化）
-const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
-  ssr: false,
-  loading: () => <LoadingBox>エディター読み込み中...</LoadingBox>,
-});
 
 interface CodeReviewClientProps {
   session: Session | null;
@@ -124,6 +123,8 @@ const CodeReviewClient = ({
     isCheckingModel,
     isInitializing,
     isDownloading,
+    downloadProgress,
+    downloadStatusText,
     handleTinySwallowDownload,
     canExecuteReview,
   } = useTinySwallowManager({
@@ -492,17 +493,6 @@ const CodeReviewClient = ({
     prevIsOnlineRef.current = isOnline;
   }, [isOnline, showToast]);
 
-  // TinySwallow利用不可時の自動モデル選択
-  useEffect(() => {
-    // TinySwallowが利用不可の場合
-    if (!canExecuteReview) {
-      // 認証済みかつAPIキー登録済みの場合、GPT-4oを自動選択
-      if (isAuthenticated && hasApiKey) {
-        setSelectedModel(MODEL_NAMES.GPT4O);
-      }
-    }
-  }, [canExecuteReview, isAuthenticated, hasApiKey]);
-
   // クリーンアップ
   useEffect(() => {
     return () => {
@@ -539,7 +529,7 @@ const CodeReviewClient = ({
           {/* Banners */}
           {isAuthenticated && !hasApiKey && <ApiKeyBanner />}
           {!isOnline && <OfflineBanner />}
-          {/* TinySwallowダウンロードバナー: チェック完了後、モデル未ダウンロードの場合のみ表示 */}
+          {/* TinySwallowダウンロードバナー: ダウンロード未実施時 */}
           {selectedModel === MODEL_NAMES.TINYSWALLOW &&
             !isCheckingModel &&
             !isModelDownloaded &&
@@ -639,45 +629,16 @@ const CodeReviewClient = ({
           <EditorContainer className={displayMode}>
             {/* Editor Wrapper（2ペイン） */}
             <EditorWrapper className="editor-wrapper">
-              {/* Original Code Editor */}
-              <EditorPane>
-                <EditorPaneHeader>
-                  <EditorPaneTitle>Original Code</EditorPaneTitle>
-                  <EditorPaneActions>
-                    <ActionButton onClick={() => setOriginalCode('')}>
-                      クリア
-                    </ActionButton>
-                  </EditorPaneActions>
-                </EditorPaneHeader>
-                <MonacoEditorContainer>
-                  {isMonacoConfigured ? (
-                    <MonacoEditor
-                      height="100%"
-                      value={originalCode}
-                      onChange={(value) => handleCodeChange(value || '')}
-                      onMount={handleEditorDidMount}
-                      language={
-                        language ? language.toLowerCase() : 'javascript'
-                      }
-                      theme="vs-light"
-                      options={{
-                        minimap: { enabled: false },
-                        fontSize: 14,
-                        lineNumbers: 'on',
-                        scrollBeyondLastLine: false,
-                        wordWrap: 'off',
-                        automaticLayout: true,
-                        // 行番号の余白設定
-                        lineNumbersMinChars: 3,
-                        glyphMargin: false,
-                        folding: false,
-                        lineDecorationsWidth: 12,
-                      }}
-                    />
-                  ) : (
-                    <LoadingBox>エディター初期化中...</LoadingBox>
-                  )}
-                </MonacoEditorContainer>{' '}
+              {/* Original Code Editor with Warning */}
+              <EditorPaneContainer>
+                <OriginalCodeEditor
+                  code={originalCode}
+                  language={language}
+                  isMonacoConfigured={isMonacoConfigured}
+                  onCodeChange={handleCodeChange}
+                  onClear={() => setOriginalCode('')}
+                  onMount={handleEditorDidMount}
+                />
                 {/* Original Code必須項目警告 */}
                 {!originalCode.trim() && (
                   <RequiredFieldWarning>
@@ -687,66 +648,17 @@ const CodeReviewClient = ({
                     </WarningText>
                   </RequiredFieldWarning>
                 )}
-              </EditorPane>
+              </EditorPaneContainer>
 
               {/* Improved Code Editor */}
-              <EditorPane>
-                <EditorPaneHeader>
-                  <EditorPaneTitle>Improved Code</EditorPaneTitle>
-                  <EditorPaneActions>
-                    <ActionButton
-                      onClick={() => {
-                        navigator.clipboard.writeText(improvedCode);
-                        showToast('コードをコピーしました', 'success');
-                      }}
-                    >
-                      コピー
-                    </ActionButton>
-                    <ActionButton onClick={() => setOriginalCode(improvedCode)}>
-                      適用
-                    </ActionButton>
-                  </EditorPaneActions>
-                </EditorPaneHeader>
-                <MonacoEditorContainer>
-                  {/* レビュー生成中のローディング表示 */}
-                  {isGenerating && (
-                    <LoadingOverlay>
-                      <LoadingSpinner />
-                      <LoadingText>
-                        レビューを生成中です。
-                        <br />
-                        レビュー内容はChatから確認できます。
-                      </LoadingText>
-                    </LoadingOverlay>
-                  )}
-                  {isMonacoConfigured ? (
-                    <MonacoEditor
-                      height="100%"
-                      value={improvedCode}
-                      language={
-                        language ? language.toLowerCase() : 'javascript'
-                      }
-                      theme="vs-light"
-                      options={{
-                        readOnly: true,
-                        minimap: { enabled: false },
-                        fontSize: 14,
-                        lineNumbers: 'on',
-                        scrollBeyondLastLine: false,
-                        wordWrap: 'off',
-                        automaticLayout: true,
-                        // 行番号の余白設定
-                        lineNumbersMinChars: 3,
-                        glyphMargin: false,
-                        folding: false,
-                        lineDecorationsWidth: 12,
-                      }}
-                    />
-                  ) : (
-                    <LoadingBox>エディター初期化中...</LoadingBox>
-                  )}
-                </MonacoEditorContainer>
-              </EditorPane>
+              <ImprovedCodeEditor
+                code={improvedCode}
+                language={language}
+                isMonacoConfigured={isMonacoConfigured}
+                isGenerating={isGenerating}
+                onCopy={() => showToast('コードをコピーしました', 'success')}
+                onApply={() => setOriginalCode(improvedCode)}
+              />
             </EditorWrapper>
 
             {/* Chat Panel（Chatモードのみ） */}
@@ -792,6 +704,13 @@ const CodeReviewClient = ({
           </EditorContainer>
         </MainContent>
       </AppLayout>
+
+      {/* TinySwallowダウンロード進捗Modal */}
+      <TinySwallowDownloadModal
+        open={isDownloading}
+        downloadProgress={downloadProgress}
+        downloadStatusText={downloadStatusText}
+      />
     </>
   );
 };
@@ -935,122 +854,13 @@ const EditorWrapper = styled(Box)(({ theme }) => ({
   },
 }));
 
-const EditorPane = styled(Box)(({ theme }) => ({
+const EditorPaneContainer = styled(Box)({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  borderRight: `1px solid ${theme.palette.grey[200]}`,
+  minHeight: 0,
   overflow: 'hidden',
-  minHeight: 0, // flexboxでの高さ計算を正しく行う
-
-  '&:last-child': {
-    borderRight: 'none',
-  },
-
-  // モバイル
-  [theme.breakpoints.down('md')]: {
-    borderRight: 'none',
-    borderBottom: `1px solid ${theme.palette.grey[200]}`,
-    minHeight: '300px',
-
-    '&:last-child': {
-      borderBottom: 'none',
-    },
-  },
-}));
-
-const EditorPaneHeader = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(1, 2),
-  background: theme.palette.grey[50],
-  borderBottom: `1px solid ${theme.palette.grey[200]}`,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-}));
-
-const EditorPaneTitle = styled('span')(({ theme }) => ({
-  fontSize: '0.75rem',
-  fontWeight: 600,
-  color: theme.palette.text.secondary,
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
-}));
-
-const EditorPaneActions = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  gap: theme.spacing(1),
-}));
-
-const ActionButton = styled('button')(({ theme }) => ({
-  padding: '4px 8px',
-  background: 'white',
-  border: `1px solid ${theme.palette.grey[300]}`,
-  borderRadius: '4px',
-  cursor: 'pointer',
-  fontSize: '0.75rem',
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-
-  '&:hover': {
-    background: `${theme.palette.primary.light}14`,
-    borderColor: theme.palette.primary.main,
-  },
-}));
-
-const MonacoEditorContainer = styled(Box)(({ theme }) => ({
-  flex: 1,
-  position: 'relative',
-  width: '100%',
-  minHeight: '300px', // 最小高さのみ設定
-  overflow: 'hidden',
-  border: `2px solid ${theme.palette.grey[300]}`, // エディタ領域の境界線
-  borderRadius: theme.spacing(1), // 角を丸くする
-  backgroundColor: '#fafafa', // 薄いグレーの背景色
-  padding: '2px', // 内側の余白
-  transition: 'border-color 0.2s',
-  '&:hover': {
-    borderColor: theme.palette.primary[400], // ホバー時に境界線の色を変更
-  },
-  '&:focus-within': {
-    borderColor: theme.palette.primary[500], // フォーカス時に境界線を強調
-    boxShadow: `0 0 0 3px ${theme.palette.primary[100]}`, // フォーカスリング
-  },
-}));
-
-const LoadingOverlay = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: 'rgba(255, 255, 255, 0.9)',
-  zIndex: 10,
-  gap: theme.spacing(2),
-}));
-
-const LoadingSpinner = styled(Box)(({ theme }) => ({
-  width: '40px',
-  height: '40px',
-  border: `4px solid ${theme.palette.grey[200]}`,
-  borderTop: `4px solid ${theme.palette.primary.main}`,
-  borderRadius: '50%',
-  animation: 'spin 1s linear infinite',
-  '@keyframes spin': {
-    '0%': { transform: 'rotate(0deg)' },
-    '100%': { transform: 'rotate(360deg)' },
-  },
-}));
-
-const LoadingText = styled(Box)(({ theme }) => ({
-  fontSize: '14px',
-  fontWeight: 500,
-  color: theme.palette.text.secondary,
-  textAlign: 'center',
-  lineHeight: 1.6,
-}));
+});
 
 const ChatPanel = styled(Box)({
   display: 'flex',
@@ -1085,18 +895,6 @@ const ChatMessagesContainer = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
   minHeight: 0, // flexboxでの高さ計算を正しく行う
 }));
-
-const LoadingBox = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2),
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: theme.palette.text.secondary,
-}));
-
-const LoadingIndicator = styled(CircularProgress)({
-  marginRight: '8px',
-});
 
 // 警告アイコン
 const WarningIcon = () => (

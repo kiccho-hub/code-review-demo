@@ -3,11 +3,15 @@ User API router for user management.
 NextAuth.jsからの認証情報を受け取り、DBにユーザーを作成/更新する。
 """
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
+from app.models.chat_session import ChatSession
+from app.models.message import Message
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
 
@@ -164,4 +168,104 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)) -> UserResp
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve user",
+        ) from e
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """
+    ユーザーアカウントを削除する（ソフトデリート）。
+
+    認証必須。自分自身のアカウントのみ削除可能。
+    deleted_atに現在時刻を設定してソフトデリート。
+    関連するchat_sessionsとmessagesもカスケードでソフトデリートされる。
+
+    Args:
+        user_id: 削除対象のユーザーID（UUID文字列）
+        db: データベースセッション
+        current_user: 認証済みユーザー
+
+    Raises:
+        HTTPException:
+            - 403: 他のユーザーのアカウントを削除しようとした
+            - 404: ユーザーが見つからない
+            - 500: データベースエラー
+    """
+    print(f"[DELETE USER] Received request to delete user: {user_id}")
+    print(f"[DELETE USER] Current user: {current_user.id}")
+
+    try:
+        # 権限チェック: 自分自身のアカウントのみ削除可能
+        if str(current_user.id) != user_id:
+            print(
+                f"[DELETE USER] Permission denied: current_user.id={current_user.id}, requested_user_id={user_id}"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only delete your own account",
+            )
+
+        # ユーザーを取得（削除されていないもののみ）
+        result = await db.execute(
+            select(User).where(and_(User.id == user_id, User.deleted_at.is_(None)))
+        )
+        user = result.scalar_one_or_none()
+
+        if not user:
+            print(f"[DELETE USER] User not found: {user_id}")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+            )
+
+        # ソフトデリート時刻
+        now = datetime.now(UTC)
+
+        # ユーザーをソフトデリート
+        user.deleted_at = now  # type: ignore
+        print(f"[DELETE USER] Soft-deleting user: {user_id}")
+
+        # 紐づくchat_sessionsを取得してソフトデリート
+        sessions_result = await db.execute(
+            select(ChatSession).where(
+                and_(ChatSession.user_id == user_id, ChatSession.deleted_at.is_(None))
+            )
+        )
+        sessions = sessions_result.scalars().all()
+
+        # 各セッションをソフトデリート
+        for session in sessions:
+            session.deleted_at = now  # type: ignore
+            print(f"[DELETE USER] Soft-deleting session: {session.id}")
+
+            # 紐づくメッセージを取得してソフトデリート
+            messages_result = await db.execute(
+                select(Message).where(
+                    and_(
+                        Message.chat_session_id == session.id,
+                        Message.deleted_at.is_(None),
+                    )
+                )
+            )
+            messages = messages_result.scalars().all()
+
+            # 各メッセージをソフトデリート
+            for message in messages:
+                message.deleted_at = now  # type: ignore
+                print(f"[DELETE USER] Soft-deleting message: {message.id}")
+
+        await db.commit()
+        print(f"[DELETE USER] Successfully deleted user: {user_id}")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        await db.rollback()
+        print(f"[DELETE USER] Error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete user",
         ) from e

@@ -57,9 +57,7 @@ setup('authenticate', async ({ page, context }) => {
   await context.storageState({ path: authFile });
 
   console.log('[AUTH SETUP] Mock authentication state saved to:', authFile);
-  console.log(
-    '[AUTH SETUP] Note: Google OAuth cannot be mocked in E2E tests'
-  );
+  console.log('[AUTH SETUP] Note: Google OAuth cannot be mocked in E2E tests');
   console.log('[AUTH SETUP] Tests requiring authentication will be skipped');
   console.log('[AUTH SETUP] Setup complete!');
 });

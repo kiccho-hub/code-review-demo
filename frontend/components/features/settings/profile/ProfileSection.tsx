@@ -6,7 +6,6 @@
  */
 
 import { Avatar, Box, styled, TextField, Typography } from '@mui/material';
-import { useId } from 'react';
 
 interface ProfileSectionProps {
   user: {
@@ -17,13 +16,8 @@ interface ProfileSectionProps {
 }
 
 const ProfileSection = ({ user }: ProfileSectionProps) => {
-  // 一意なIDを生成
-  const sectionId = useId();
-  const nameFieldId = useId();
-  const emailFieldId = useId();
-
   return (
-    <SectionContainer id={sectionId}>
+    <SectionContainer>
       <SectionHeader>
         <Box>
           <SectionTitle>プロフィール</SectionTitle>
@@ -36,7 +30,6 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
       <FieldWrapper>
         <FieldLabel>名前</FieldLabel>
         <StyledTextField
-          id={nameFieldId}
           fullWidth
           value={user.name || ''}
           disabled
@@ -48,7 +41,6 @@ const ProfileSection = ({ user }: ProfileSectionProps) => {
       <FieldWrapper>
         <FieldLabel>メールアドレス</FieldLabel>
         <StyledTextField
-          id={emailFieldId}
           fullWidth
           type="email"
           value={user.email || ''}

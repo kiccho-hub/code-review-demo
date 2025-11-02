@@ -20,7 +20,7 @@ import {
   styled,
   Typography,
 } from '@mui/material';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import ApiKeyDisplay from './ApiKeyDisplay';
 import ApiKeyForm from './ApiKeyForm';
@@ -42,9 +42,6 @@ const ApiKeySection = ({
   onUpdate,
   onDelete,
 }: ApiKeySectionProps) => {
-  const sectionId = useId();
-  const dialogTitleId = useId();
-  const dialogDescId = useId();
   const [isEditing, setIsEditing] = useState(false);
   const [showForm, setShowForm] = useState(!isRegistered);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -95,7 +92,7 @@ const ApiKeySection = ({
   };
 
   return (
-    <SectionContainer id={sectionId}>
+    <SectionContainer>
       <SectionHeader>
         <Box>
           <SectionTitle>OpenAI APIキー</SectionTitle>
@@ -179,15 +176,10 @@ const ApiKeySection = ({
       )}
 
       {/* 削除確認ダイアログ */}
-      <Dialog
-        open={isDeleteDialogOpen}
-        onClose={handleDeleteCancel}
-        aria-labelledby={dialogTitleId}
-        aria-describedby={dialogDescId}
-      >
-        <DialogTitle id={dialogTitleId}>APIキーの削除</DialogTitle>
+      <Dialog open={isDeleteDialogOpen} onClose={handleDeleteCancel}>
+        <DialogTitle>APIキーの削除</DialogTitle>
         <DialogContent>
-          <DialogContentText id={dialogDescId}>
+          <DialogContentText>
             登録されているAPIキーを削除してもよろしいですか？
             <br />
             削除するとGPT-4oを使用できなくなります。

@@ -15,6 +15,7 @@ const SettingsLayout = dynamic<SettingsLayoutProps>(
 
 interface SettingsLayoutProps {
   user: {
+    id?: string; // UUID - アカウント削除に必要
     name?: string | null;
     email?: string | null;
     image?: string | null;

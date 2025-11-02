@@ -144,3 +144,36 @@ export const updateUser = async (
     throw new Error(errorMsg.message);
   }
 };
+
+/**
+ * ユーザーアカウントを削除する（認証必須）
+ * ⚠️ Client Componentから使用。Proxy経由で認証Cookie送信。
+ *
+ * アカウント削除により、ユーザーとそれに紐づく全てのデータ（chat_sessions、messages）が
+ * ソフトデリートされます。削除後は自動的にログアウトしてゲスト状態になります。
+ *
+ * @param userId ユーザーID（UUID）
+ * @returns void（204 No Content）
+ * @throws 401: 認証が必要
+ * @throws 403: 他のユーザーのアカウントを削除しようとした
+ * @throws 404: ユーザーが見つからない
+ * @throws 500: サーバーエラー
+ */
+export const deleteUser = async (userId: string): Promise<void> => {
+  try {
+    await apiClient.delete(`/backend-proxy/v1/users/${userId}`);
+  } catch (error) {
+    const axiosError = error as AxiosError;
+
+    // ネットワークエラー（レスポンスなし）
+    if (!axiosError.response) {
+      const networkError = getNetworkErrorMessage();
+      throw new Error(networkError.message);
+    }
+
+    // HTTPエラー（ステータスコード付き）
+    const statusCode = axiosError.response.status;
+    const errorMsg = getErrorMessage(statusCode);
+    throw new Error(errorMsg.message);
+  }
+};

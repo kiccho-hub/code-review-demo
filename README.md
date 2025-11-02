@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![GCP](https://img.shields.io/badge/GCP-Cloud%20Run-4285F4?logo=google-cloud)](https://cloud.google.com/run)
-[![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
 
 ---
@@ -64,7 +64,7 @@
 2. **モデルを選択** → TinySwallow（無料・オフライン）or GPT-4o（高精度）
 3. **レビュー実行** → 数秒でMarkdown形式のレビュー結果を表示
 
-**アカウント登録不要**: ゲストユーザーでもTinySwallowによる即座のレビューが可能（最大1,000文字）
+**アカウント登録不要**: ゲストユーザーでもTinySwallowによる即座のレビューが可能（最大20,000文字）
 
 ### 🎯 カスタムレビュー観点で素早く適切なレビュー
 
@@ -236,7 +236,7 @@
 | 技術 | 用途 |
 |-----|------|
 | **GCP Cloud Run** | サーバーレスコンテナホスティング |
-| **Cloud SQL (PostgreSQL)** | リレーショナルデータベース |
+| **Cloud SQL (PostgreSQL 15)** | リレーショナルデータベース |
 | **Secret Manager** | APIキー・パスワード管理 |
 | **Terraform** | Infrastructure as Code |
 

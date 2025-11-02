@@ -40,6 +40,7 @@
     "next": "^15.5.4",
     "next-auth": "4.24.11",
     "notistack": "^3.0.2",
+    "playwright-core": "^1.56.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.65.0",

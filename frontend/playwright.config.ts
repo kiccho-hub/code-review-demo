@@ -22,9 +22,28 @@ export default defineConfig({
   },
 
   projects: [
+    // Setup project - 認証状態を作成
+    {
+      name: 'setup',
+      testMatch: /.*\.setup\.ts/,
+    },
+
+    // Chromium - 認証なし（ゲストユーザー）
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testIgnore: /.*\.setup\.ts/,
+    },
+
+    // Chromium - 認証済みユーザー
+    {
+      name: 'chromium-authenticated',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'e2e/.auth/user.json',
+      },
+      dependencies: ['setup'],
+      testIgnore: /.*\.setup\.ts/,
     },
   ],
 

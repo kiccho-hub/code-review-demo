@@ -551,8 +551,7 @@ signIn('google', { callbackUrl: ROUTES.NEW });
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
 - [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、E2Eテスト
-- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング）
-- [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
+- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング、セットアップ、開発フロー）
 
 ## 📚 実装ガイド参照システム
 

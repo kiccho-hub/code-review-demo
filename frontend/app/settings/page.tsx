@@ -4,18 +4,12 @@
  */
 
 import jwt from 'jsonwebtoken';
-import dynamic from 'next/dynamic';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
+import SettingsPageClient from '@/components/features/settings/layout/SettingsPageClient';
 import { authOptions } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { ROUTES } from '@/lib/constants';
-
-// Client Componentを動的インポート（index.tsを経由せず直接パス指定）
-const SettingsPageClient = dynamic(
-  () => import('@/components/features/settings/layout/SettingsPageClient'),
-  { ssr: true }
-);
 
 /**
  * バックエンドからユーザー情報を取得（SSR）

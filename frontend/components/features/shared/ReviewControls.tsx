@@ -12,6 +12,7 @@ interface ReviewControlsProps {
   hasApiKey: boolean;
   isOnline: boolean;
   isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
+  isInitializing?: boolean; // TinySwallow初期化中フラグ
   // モデル選択
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
@@ -37,6 +38,7 @@ const ReviewControls = ({
   hasApiKey,
   isOnline,
   isTinySwallowAvailable = true,
+  isInitializing = false,
   selectedModel,
   onModelChange,
   perspective,
@@ -80,6 +82,7 @@ const ReviewControls = ({
               hasApiKey={hasApiKey}
               isOnline={isOnline}
               isTinySwallowAvailable={isTinySwallowAvailable}
+              isInitializing={isInitializing}
               selectedModel={selectedModel}
               onModelChange={onModelChange}
             />
@@ -117,6 +120,7 @@ const ReviewControls = ({
             hasApiKey={hasApiKey}
             isOnline={isOnline}
             isTinySwallowAvailable={isTinySwallowAvailable}
+            isInitializing={isInitializing}
             selectedModel={selectedModel}
             onModelChange={onModelChange}
           />

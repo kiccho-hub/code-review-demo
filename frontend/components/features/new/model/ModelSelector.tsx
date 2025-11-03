@@ -15,6 +15,7 @@ interface ModelSelectorProps {
   hasApiKey?: boolean;
   isOnline?: boolean;
   isTinySwallowAvailable?: boolean; // TinySwallow実行可否（ダウンロード済み＋初期化完了）
+  isInitializing?: boolean; // TinySwallow初期化中フラグ
   selectedModel: ModelName;
   onModelChange: (model: ModelName) => void;
 }
@@ -28,6 +29,7 @@ const ModelSelector = ({
   hasApiKey = false,
   isOnline = true,
   isTinySwallowAvailable = true,
+  isInitializing = false,
   selectedModel,
   onModelChange,
 }: ModelSelectorProps) => {
@@ -39,11 +41,14 @@ const ModelSelector = ({
   const options: SelectOption[] = [
     {
       value: MODEL_NAMES.TINYSWALLOW,
-      label: isTinySwallowAvailable
-        ? isMobile
-          ? '🐦 TinySwallow'
-          : '🐦 TinySwallow-1.5B'
-        : '⏬ TinySwallow（要ダウンロード）',
+      label: (() => {
+        // ダウンロード済み または 初期化中: 通常表示
+        if (isTinySwallowAvailable || isInitializing) {
+          return isMobile ? '🐦 TinySwallow' : '🐦 TinySwallow-1.5B';
+        }
+        // ダウンロード未実施: 要ダウンロード表示
+        return '⏬ TinySwallow（要ダウンロード）';
+      })(),
       disabled: false, // TinySwallowは常に選択可能
     },
     {

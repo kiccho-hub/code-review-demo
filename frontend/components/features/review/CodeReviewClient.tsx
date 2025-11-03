@@ -563,6 +563,7 @@ const CodeReviewClient = ({
                   hasApiKey={hasApiKey}
                   isOnline={isOnline}
                   isTinySwallowAvailable={canExecuteReview}
+                  isInitializing={isInitializing}
                   selectedModel={selectedModel}
                   onModelChange={setSelectedModel}
                   perspective={perspective}

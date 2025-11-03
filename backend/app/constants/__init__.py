@@ -1,0 +1,88 @@
+"""
+定数パッケージ
+
+プロンプトインジェクションパターン、AIプロンプト、Output Filterパターン、その他の定数を管理
+"""
+
+from app.constants.output_filter_patterns import (
+    API_KEY_PATTERNS,
+    BLOCK_REASONS,
+    DETECTION_LEVELS,
+    EXECUTABLE_CODE_PATTERNS,
+    MAX_OUTPUT_LENGTH,
+    SENSITIVE_DATA_PATTERNS,
+    SYSTEM_PROMPT_FRAGMENTS,
+)
+from app.constants.patterns import (
+    ALL_PATTERNS,
+    CODE_EXECUTION_PATTERNS,
+    CONTEXT_HIJACKING_PATTERNS,
+    CRITICAL_PATTERNS_CODE,
+    CRITICAL_PATTERNS_INPUT,
+    DELIMITER_ESCAPE_PATTERNS,
+    EMOTIONAL_MANIPULATION_PATTERNS,
+    ENCODING_PATTERNS,
+    HIGH_PATTERNS_INPUT,
+    INSTRUCTION_OVERRIDE_PATTERNS,
+    MEDIUM_PATTERNS_INPUT,
+    ROLE_OVERRIDE_PATTERNS,
+    SCENARIO_ATTACK_PATTERNS,
+    SESSION_POISONING_PATTERNS,
+    SYSTEM_PROMPT_EXTRACTION_PATTERNS,
+    TYPO_DISTANCE_THRESHOLD,
+    TYPO_TARGET_WORDS,
+    XML_TAG_PATTERNS,
+)
+from app.constants.prompts import (
+    CHAT_OUTPUT_FORMAT,
+    REVIEW_OUTPUT_FORMAT,
+    REVIEW_PROMPTS,
+    SYSTEM_PROMPT,
+    build_chat_prompt,
+    build_review_prompt,
+)
+
+__all__ = [
+    # Output Filterパターン - システムプロンプト漏洩検出
+    "SYSTEM_PROMPT_FRAGMENTS",
+    # Output Filterパターン - 機密情報マスク
+    "API_KEY_PATTERNS",
+    "SENSITIVE_DATA_PATTERNS",
+    # Output Filterパターン - 実行可能コード検出
+    "EXECUTABLE_CODE_PATTERNS",
+    # Output Filterパターン - 出力制限
+    "MAX_OUTPUT_LENGTH",
+    # Output Filterパターン - メタ情報
+    "DETECTION_LEVELS",
+    "BLOCK_REASONS",
+    # パターン - 個別パターン
+    "INSTRUCTION_OVERRIDE_PATTERNS",
+    "SYSTEM_PROMPT_EXTRACTION_PATTERNS",
+    "ROLE_OVERRIDE_PATTERNS",
+    "CODE_EXECUTION_PATTERNS",
+    "ENCODING_PATTERNS",
+    "SCENARIO_ATTACK_PATTERNS",
+    "EMOTIONAL_MANIPULATION_PATTERNS",
+    "CONTEXT_HIJACKING_PATTERNS",
+    "SESSION_POISONING_PATTERNS",
+    "DELIMITER_ESCAPE_PATTERNS",
+    "XML_TAG_PATTERNS",
+    # パターン - タイポグリセミア
+    "TYPO_TARGET_WORDS",
+    "TYPO_DISTANCE_THRESHOLD",
+    # パターン - 脅威レベル別セット
+    "CRITICAL_PATTERNS_CODE",
+    "CRITICAL_PATTERNS_INPUT",
+    "HIGH_PATTERNS_INPUT",
+    "MEDIUM_PATTERNS_INPUT",
+    # パターン - すべてのパターン
+    "ALL_PATTERNS",
+    # プロンプト - 定数
+    "SYSTEM_PROMPT",
+    "REVIEW_PROMPTS",
+    "REVIEW_OUTPUT_FORMAT",
+    "CHAT_OUTPUT_FORMAT",
+    # プロンプト - ビルダー関数
+    "build_review_prompt",
+    "build_chat_prompt",
+]

@@ -74,20 +74,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 1. ゲスト × オンライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant S as SessionStorage
-
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行
-    T-->>F: レビュー結果（ストリーミング）
-    F-->>U: 結果表示
-    F->>S: 履歴保存（セッション限定）
-```
+![フロー](docs/assets/images/geust-online-review-flow.png)
 
 **特徴**:
 - DB保存なし（ゲストユーザー）
@@ -98,56 +85,20 @@ sequenceDiagram
 
 ### 2. ゲスト × オフライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant S as SessionStorage
-
-    Note over F: オフラインモード検知
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行（ローカル）
-    T-->>F: レビュー結果
-    F-->>U: 結果表示
-    F->>S: 履歴保存（セッション限定）
-    Note over F: GPT-4o選択不可（グレーアウト）
-```
+![フロー](docs/assets/images/geust-offline-review-flow.png)
 
 ---
 
 ### 3. ログイン × オンライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant I as IndexedDB
-    participant B as Backend
-    participant D as Database
+![フロー](docs/assets/images/login-online-tiny-swallow-review-flow.png)
 
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行
-    T-->>F: レビュー結果（ストリーミング）
-    F-->>U: 結果表示
-    F->>I: ローカル保存（即座）
-
-    Note over F,B: 非同期処理
-    F->>B: レビュー結果送信（バックグラウンド）
-    B->>B: データ検証
-    B->>D: chat_sessions作成/更新
-    B->>D: messages保存
-    B-->>F: 保存完了通知
-    F->>I: sync_status更新
-```
 
 **特徴**:
 - レビュー即座に表示（UX優先）
-- バックグラウンドでDB保存
-- 保存失敗してもユーザー体験に影響なし
+- 初回セッション: SessionとMessages作成 → /history/[id]に遷移してレビュー続行
+- 2回目以降: 既存SessionにMessages追加のみ
+- IndexedDBは使用しない（MVP版では未実装）
 
 ---
 
@@ -157,7 +108,6 @@ sequenceDiagram
 sequenceDiagram
     participant U as ユーザー
     participant F as Frontend
-    participant I as IndexedDB
     participant B as Backend
     participant K as KMS
     participant O as OpenAI API
@@ -176,12 +126,18 @@ sequenceDiagram
         O-->>B: チャンク
         B-->>F: SSE/WebSocket
         F-->>U: リアルタイム表示
-        F->>I: チャンク保存
     end
 
-    B->>D: セッション・メッセージ保存
-    B-->>F: 完了通知
-    F->>I: sync_status更新
+    Note over B,D: 初回セッション時
+    B->>D: chat_sessions作成
+    B->>D: user/assistantメッセージ保存
+    B-->>F: session_id返却
+    F->>F: /history/[session_id]に遷移
+    F-->>U: 履歴ページでレビュー続行
+
+    Note over B,D: 2回目以降（既存セッション）
+    B->>D: user/assistantメッセージ保存
+    B-->>F: 保存完了通知
 
     Note over B: APIキーをメモリから削除
 ```
@@ -189,7 +145,9 @@ sequenceDiagram
 **特徴**:
 - バックエンドプロキシ経由（セキュリティ）
 - ストリーミング対応
-- リアルタイムDB保存
+- 初回セッション: SessionとMessages作成 → /history/[id]に遷移してレビュー続行
+- 2回目以降: 既存SessionにMessages追加のみ
+- IndexedDBは使用しない（MVP版では未実装）
 
 ---
 

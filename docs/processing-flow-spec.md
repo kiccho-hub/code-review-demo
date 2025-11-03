@@ -104,51 +104,8 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 4. ログイン × オンライン × GPT-4o
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant B as Backend
-    participant K as KMS
-    participant O as OpenAI API
-    participant D as Database
+![フロー](docs/assets/images/login-online-chat-gpt-review-flow.png)
 
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>B: レビューリクエスト
-    B->>B: JWT検証
-
-    Note over B: プロンプトインジェクション検証
-    alt 検証NG
-        B-->>F: エラーレスポンス（400）
-        F-->>U: エラーメッセージ表示
-    else 検証OK
-        B->>D: APIキー取得（暗号化済み）
-        B->>K: 復号化
-        K-->>B: 平文APIキー
-        B->>O: ChatCompletion（ストリーミング）
-
-        loop ストリーミング
-            O-->>B: チャンク
-            B-->>F: SSE/WebSocket
-            F-->>U: リアルタイム表示
-        end
-
-        Note over F: ストリーミング完了
-        F->>B: DB保存リクエスト
-
-        Note over B,D: 初回セッション時
-        B->>D: chat_sessions作成
-        B->>D: user/assistantメッセージ保存
-        B-->>F: session_id返却
-        F->>F: /history/[session_id]に遷移
-        F-->>U: 履歴ページでレビュー続行
-
-        Note over B,D: 2回目以降（既存セッション）
-        B->>D: user/assistantメッセージ保存
-        B-->>F: 保存完了通知
-    end
-```
 
 **特徴**:
 - バックエンドプロキシ経由（セキュリティ）
@@ -168,19 +125,44 @@ sequenceDiagram
     participant U as ユーザー
     participant F as Frontend
     participant T as TinySwallow(WASM)
-    participant I as IndexedDB
+    participant L as LocalStorage
     participant B as Backend
+    participant D as Database
 
     Note over F: オフラインモード検知
     U->>F: コード入力
     F->>F: 入力検証
     F->>T: 推論実行（ローカル）
-    T-->>F: レビュー結果
+    T-->>F: レビュー結果（ストリーミング）
     F-->>U: 結果表示
 
-    Note over F: オンライン復帰時（MVP外）
-    Note over F: 将来実装: LocalStorage保存 → DB同期
+    Note over F,L: 将来実装（MVP外）: オフライン時の一時保存
+    F->>L: セッションデータ保存（originalCode, reviewResult, language等）
+
+    Note over F: 将来実装（MVP外）: オンライン復帰時
+    F->>F: ネットワーク復帰を自動検知
+    F-->>U: 「セッションを保存」ボタンをUI表示
+    U->>F: 保存ボタンクリック
+    F->>B: DB保存リクエスト（Session + Messages）
+    B->>B: JWT検証
+    B->>D: chat_sessions作成
+    B->>D: user/assistantメッセージ保存
+    B-->>F: session_id返却
+    F->>F: /history/[session_id]に遷移
+    F-->>U: 履歴ページでレビュー続行
+    F->>L: LocalStorageから該当データ削除
 ```
+
+**特徴（MVP版）**:
+- オフライン時のレビュー実行（TinySwallowのみ）
+- データ保存なし（メモリのみ、ページリロードで消える）
+
+**特徴（将来実装 - MVP外）**:
+- オフライン時にLocalStorageへ一時保存
+- オンライン復帰を自動検知し「セッションを保存」ボタンをUI表示
+- ユーザーがボタンをクリックするとDB保存（Session + Messages）
+- 保存後に/history/[session_id]へ遷移してレビュー続行
+- LocalStorageから保存済みデータを削除
 
 ---
 

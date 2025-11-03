@@ -74,7 +74,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 1. ゲスト × オンライン × TinySwallow
 
-![フロー](docs/assets/images/geust-online-review-flow.png)
+![フロー](./assets/images/geust-online-review-flow.png)
 
 **特徴**:
 - DB保存なし（ゲストユーザー）
@@ -85,13 +85,13 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 2. ゲスト × オフライン × TinySwallow
 
-![フロー](docs/assets/images/geust-offline-review-flow.png)
+![フロー](./assets/images/geust-offline-review-flow.png)
 
 ---
 
 ### 3. ログイン × オンライン × TinySwallow
 
-![フロー](docs/assets/images/login-online-tiny-swallow-review-flow.png)
+![フロー](./assets/images/login-online-tiny-swallow-review-flow.png)
 
 
 **特徴**:
@@ -104,7 +104,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 4. ログイン × オンライン × GPT-4o
 
-![フロー](docs/assets/images/login-online-chat-gpt-review-flow.png)
+![フロー](./assets/images/login-online-chat-gpt-review-flow.png)
 
 
 **特徴**:
@@ -120,7 +120,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 5. ログイン × オフライン × TinySwallow
 
-![フロー](docs/assets/images/login-offline-tiny-swallow-review-flow.png)
+![フロー](./assets/images/login-offline-tiny-swallow-review-flow.png)
 
 **特徴（MVP版）**:
 - オフライン時のレビュー実行（TinySwallowのみ）
@@ -145,7 +145,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 - DB保存: ❌（オフラインのため不可）
 - ローカル保存: ✅ IndexedDB
 
-![フロー](docs/assets/images/login-offline-chat-gpt-review-flow.png)
+![フロー](./assets/images/login-offline-chat-gpt-review-flow.png)
 
 ---
 

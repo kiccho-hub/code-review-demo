@@ -1,134 +1,75 @@
 # ローカルサーバー起動ガイド
 
-## 概要
+## 🚀 クイックスタート（既にセットアップ済みの場合）
 
-このガイドでは、Code Review Demoアプリケーションの3つのコンポーネントを起動する手順を説明します：
+**すでに初回セットアップが完了している場合**は、以下の3ステップで起動できます：
 
-1. PostgreSQL（Docker Compose）
-2. バックエンド（FastAPI）
-3. フロントエンド（Next.js）
-
-## 前提条件
-
-- Docker Desktopがインストールされ、起動している
-- Node.js 18+がインストールされている
-- Python 3.11+がインストールされている
-
----
-
-## ステップ1: PostgreSQL（Docker Compose）
-
-### PostgreSQLコンテナの起動
+### ステップ1: PostgreSQL起動
 
 ```bash
-cd /Users/yuki-mac/claude-code/code-review-demo
+cd /path/to/code-review-demo
 docker compose up -d
 ```
 
-### データベース接続テスト
+### ステップ2: バックエンド起動
+
+**ターミナル1：**
 
 ```bash
-# PostgreSQLバージョンの確認
-docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "SELECT version();"
-
-# テーブル一覧の確認
-docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
-```
-
----
-
-## ステップ2: データベースのセットアップ
-
-### マイグレーションの実行
-
-データベーススキーマを作成するため、Alembicマイグレーションを実行します：
-
-```bash
-cd /Users/yuki-mac/claude-code/code-review-demo/backend
-
-# 仮想環境の有効化
+cd /path/to/code-review-demo/backend
 source venv/bin/activate
-
-# マイグレーションの実行
-alembic upgrade head
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### マイグレーションステータスの確認
+### ステップ3: フロントエンド起動
+
+**ターミナル2：**
 
 ```bash
-# 現在のマイグレーションバージョンを確認
-alembic current
-
-# マイグレーション履歴を確認
-alembic history
+cd /path/to/code-review-demo/frontend
+npm run dev
 ```
 
-### テーブル作成の確認
-
-マイグレーション実行後、テーブルが正しく作成されたか確認：
-
-```bash
-docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
-```
-
-### データベース確認コマンド
-
-データベースの状態を詳細に確認するための便利なコマンド集：
-
-```bash
-# PostgreSQLに対話的に接続
-docker exec -it codereviewer_db psql -U codereviewer -d codereviewer_db
-
-# テーブル一覧の表示
-\dt
-
-# usersテーブルの構造確認（カラム名、型、制約）
-\d users
-
-# chat_sessionsテーブルの構造確認
-\d chat_sessions
-
-# messagesテーブルの構造確認
-\d messages
-
-# ユーザー一覧（見やすい形式）
-SELECT id, email, name, created_at FROM users ORDER BY created_at DESC;
-
-# レコード件数の確認
-SELECT COUNT(*) FROM users;
-SELECT COUNT(*) FROM chat_sessions;
-SELECT COUNT(*) FROM messages;
-
-# 拡張表示モード（長いデータを見やすく縦並び表示）
-\x
-SELECT * FROM users LIMIT 1;
-
-# 通常表示モードに戻す
-\x
-
-# psqlを終了
-\q
-```
-
-**トラブルシューティング**:
-
-1. **「SELECT * FROM users;」でカラムが見えない場合**:
-   - レコードが0件の可能性 → `SELECT COUNT(*) FROM users;` で確認
-   - 拡張表示モードを試す → `\x` でトグル
-   - 特定カラムのみ表示 → `SELECT id, email, name FROM users;`
-
-2. **テーブルが存在しない場合**:
-   - `\dt` でテーブル一覧を確認
-   - マイグレーションが未実行の可能性 → `alembic upgrade head` を実行
+**✅ 完了！** ブラウザで **http://localhost:3000** にアクセスしてください。
 
 ---
 
-## ステップ3: バックエンド（FastAPI）
+## 📦 初回セットアップ（Gitクローン直後）
 
-### 仮想環境の作成（初回のみ）
+Gitからクローンしたばかりの場合は、以下の手順で環境をセットアップしてください。
+
+### 前提条件の確認
+
+以下がインストールされていることを確認してください：
+
+- **Docker Desktop**（起動している状態）
+- **Node.js 18+**
+- **Python 3.11+**
 
 ```bash
-cd /Users/yuki-mac/claude-code/code-review-demo/backend
+# バージョン確認
+docker --version
+node -v
+python3 --version
+```
+
+---
+
+### 1. リポジトリのクローン
+
+```bash
+git clone https://github.com/kiccho-hub/code-review-demo.git
+cd code-review-demo
+```
+
+---
+
+### 2. バックエンドのセットアップ
+
+#### 2-1. Python仮想環境の作成
+
+```bash
+cd backend
 
 # 仮想環境の作成
 python3 -m venv venv
@@ -141,23 +82,325 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### バックエンドサーバーの起動
+#### 2-2. 環境変数の設定
 
-**ターミナル1（バックエンド）：**
+`.env.example`をコピーして`.env`ファイルを作成：
 
 ```bash
-cd /Users/yuki-mac/claude-code/code-review-demo/backend
+cp .env.example .env
+```
 
-# 仮想環境の有効化
+必要に応じて`.env`ファイルを編集してください。
+
+---
+
+### 3. フロントエンドのセットアップ
+
+```bash
+cd ../frontend
+
+# 依存関係のインストール
+npm install
+```
+
+#### 環境変数の設定
+
+`.env.local.example`をコピーして`.env.local`ファイルを作成：
+
+```bash
+cp .env.local.example .env.local
+```
+
+必要に応じて`.env.local`ファイルを編集してください。
+
+---
+
+### 4. データベースのセットアップ
+
+#### 4-1. PostgreSQLコンテナの起動
+
+```bash
+cd ..  # プロジェクトルートに戻る
+docker compose up -d
+```
+
+#### 4-2. データベース接続の確認
+
+```bash
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "SELECT version();"
+```
+
+#### 4-3. マイグレーションの実行
+
+```bash
+cd backend
 source venv/bin/activate
+alembic upgrade head
+```
 
-# 自動リロード付きでFastAPIサーバーを起動
+#### 4-4. テーブル作成の確認
+
+```bash
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
+```
+
+以下のテーブルが表示されればOK：
+- `users`
+- `chat_sessions`
+- `messages`
+- `alembic_version`
+
+---
+
+### 5. サーバーの起動
+
+#### 5-1. バックエンドサーバー起動
+
+**ターミナル1：**
+
+```bash
+cd backend
+source venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### バックエンドの動作確認
+**動作確認**:
+- http://localhost:8000/ - ルートエンドポイント
+- http://localhost:8000/docs - API ドキュメント（Swagger UI）
 
-新しいターミナルを開いて実行：
+#### 5-2. フロントエンドサーバー起動
+
+**ターミナル2：**
+
+```bash
+cd frontend
+npm run dev
+```
+
+**✅ 完了！** ブラウザで **http://localhost:3000** にアクセスしてください。
+
+---
+
+## 📊 データベース操作リファレンス
+
+### マイグレーション管理
+
+```bash
+cd backend
+source venv/bin/activate
+
+# 現在のマイグレーションバージョンを確認
+alembic current
+
+# マイグレーション履歴を確認
+alembic history
+
+# 最新バージョンにアップグレード
+alembic upgrade head
+
+# 1つ前にロールバック
+alembic downgrade -1
+
+# 新規マイグレーション作成
+alembic revision --autogenerate -m "説明"
+```
+
+### PostgreSQL操作
+
+#### 対話的にPostgreSQLに接続
+
+```bash
+docker exec -it codereviewer_db psql -U codereviewer -d codereviewer_db
+```
+
+#### よく使うSQL操作
+
+```sql
+-- テーブル一覧の表示
+\dt
+
+-- テーブル構造の確認
+\d users
+\d chat_sessions
+\d messages
+
+-- ユーザー一覧
+SELECT id, email, name, created_at FROM users ORDER BY created_at DESC;
+
+-- レコード件数の確認
+SELECT COUNT(*) FROM users;
+SELECT COUNT(*) FROM chat_sessions;
+SELECT COUNT(*) FROM messages;
+
+-- 拡張表示モード（長いデータを縦並び表示）
+\x
+SELECT * FROM users LIMIT 1;
+
+-- 通常表示モードに戻す
+\x
+
+-- psqlを終了
+\q
+```
+
+#### Docker経由のクイックコマンド
+
+```bash
+# テーブル一覧の表示
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
+
+# ユーザー一覧の表示
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "SELECT * FROM users;"
+
+# レコード件数の確認
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "SELECT COUNT(*) FROM users;"
+```
+
+---
+
+## 🔧 トラブルシューティング
+
+### PostgreSQL関連
+
+#### ポート競合エラー（5432ポートが使用中）
+
+```bash
+# ポート使用状況の確認
+lsof -i :5432
+
+# プロセスの終了（必要な場合）
+kill -9 <PID>
+```
+
+#### テーブルが存在しない
+
+```bash
+# テーブル一覧の確認
+docker exec codereviewer_db psql -U codereviewer -d codereviewer_db -c "\dt"
+
+# マイグレーションの実行
+cd backend
+source venv/bin/activate
+alembic upgrade head
+```
+
+#### データベースのリセット
+
+```bash
+# コンテナの停止と削除
+docker compose down -v
+
+# コンテナの再起動
+docker compose up -d
+
+# マイグレーションの再実行
+cd backend
+source venv/bin/activate
+alembic upgrade head
+```
+
+---
+
+### バックエンド関連
+
+#### ポート競合エラー（8000ポートが使用中）
+
+```bash
+# ポート使用状況の確認
+lsof -i :8000
+
+# プロセスの終了
+kill -9 <PID>
+```
+
+#### 依存関係のエラー
+
+```bash
+cd backend
+source venv/bin/activate
+
+# 依存関係の再インストール
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+#### Alembicエラー
+
+```bash
+# マイグレーションステータスの確認
+alembic current
+
+# マイグレーション履歴の確認
+alembic history
+
+# 強制的に最新バージョンにアップグレード
+alembic upgrade head
+```
+
+---
+
+### フロントエンド関連
+
+#### ポート競合エラー（3000ポートが使用中）
+
+```bash
+# ポート使用状況の確認
+lsof -i :3000
+
+# プロセスの終了
+kill -9 <PID>
+```
+
+#### 依存関係のエラー
+
+```bash
+cd frontend
+
+# node_modulesの削除
+rm -rf node_modules package-lock.json
+
+# 依存関係の再インストール
+npm install
+```
+
+#### ビルドエラー
+
+```bash
+cd frontend
+
+# Next.jsのキャッシュをクリア
+rm -rf .next
+
+# 再ビルド
+npm run dev
+```
+
+---
+
+## 🐛 デバッグ方法
+
+### バックエンドのログ確認
+
+```bash
+# FastAPIサーバーのログ
+# ターミナル1で実行中のバックエンドサーバーのログを確認
+```
+
+### フロントエンドのログ確認
+
+```bash
+# Next.jsサーバーのログ
+# ターミナル2で実行中のフロントエンドサーバーのログを確認
+```
+
+### PostgreSQLのログ確認
+
+```bash
+# Dockerコンテナのログを確認
+docker compose logs -f postgres
+```
+
+### APIリクエストのテスト
 
 ```bash
 # ルートエンドポイントのテスト
@@ -165,33 +408,46 @@ curl http://localhost:8000/
 
 # ヘルスチェックエンドポイントのテスト
 curl http://localhost:8000/health
-```
 
-またはブラウザでアクセス：
-- http://localhost:8000/ - ルートエンドポイント
-- http://localhost:8000/docs - インタラクティブAPIドキュメント（Swagger UI）
-- http://localhost:8000/redoc - 代替APIドキュメント（ReDoc）
+# ユーザー作成（例）
+curl -X POST http://localhost:8000/api/v1/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "name": "Test User",
+    "image": "https://example.com/avatar.png"
+  }'
+```
 
 ---
 
-## ステップ4: フロントエンド（Next.js）
+## 📝 補足情報
 
-### 依存関係のインストール（初回のみ）
+### 開発時のワークフロー
 
-```bash
-cd /Users/yuki-mac/claude-code/code-review-demo/frontend
-npm install
+1. **コード修正時**: ホットリロードが有効なので、保存するだけで自動的に反映されます
+2. **DBスキーマ変更時**: Alembicマイグレーションを作成・実行してください
+3. **依存関係追加時**: `requirements.txt`（バックエンド）または`package.json`（フロントエンド）を更新後、再インストールしてください
+
+### 環境変数
+
+- バックエンド: `backend/.env`
+- フロントエンド: `frontend/.env.local`
+
+詳細は各ディレクトリの`.env.example`を参照してください。
+
+### ディレクトリ構成
+
 ```
-
-### フロントエンドサーバーの起動
-
-**ターミナル2（フロントエンド）：**
-
-```bash
-cd /Users/yuki-mac/claude-code/code-review-demo/frontend
-
-# Next.js開発サーバーの起動
-npm run dev
+code-review-demo/
+├── backend/          # FastAPI バックエンド
+│   ├── app/          # アプリケーションコード
+│   ├── alembic/      # DBマイグレーション
+│   ├── tests/        # テストコード
+│   └── venv/         # Python仮想環境
+├── frontend/         # Next.js フロントエンド
+│   ├── app/          # App Router
+│   ├── components/   # Reactコンポーネント
+│   └── lib/          # ユーティリティ
+└── docker-compose.yml # PostgreSQL設定
 ```
-
-ブラウザで **http://localhost:3000** にアクセスして動作を確認してください。

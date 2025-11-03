@@ -973,10 +973,15 @@ echo -n "Z+d+cXGMUWYtHLH4vLXH6ud1K8wXbQLltvuPgKtkcWI=" | gcloud secrets create d
 echo -n "fja3h4fkjeflajrfoasdsad1234567890" | gcloud secrets create nextauth-secret --data-file=-
 
 # Google OAuth（手動設定必要）
+# ⚠️ 重要: これらの値が未設定の場合、400エラーが発生します
+#
+# 設定方法:
 # 1. Google Cloud Console → APIs & Services → Credentials
 # 2. "CREATE CREDENTIALS" → "OAuth client ID"
 # 3. Application type: "Web application"
-# 4. Authorized redirect URIs:
+# 4. Authorized JavaScript origins:
+#    https://code-review-frontend-gch4wwx7ra-an.a.run.app
+# 5. Authorized redirect URIs:
 #    - https://code-review-frontend-351043102261.asia-northeast1.run.app/api/auth/callback/google
 # 5. 作成後、Client IDとClient Secretをコピー
 # 6. Secret Managerに登録:
@@ -1048,6 +1053,94 @@ gcloud run deploy code-review-frontend \
 5. **依存関係**: Terraformのdepends_onを明示的に設定
 6. **セキュリティ**: 削除保護、IAMロール、Secret Managerの適切な使用
 
+---
+
+## 11. Google OAuth認証400エラーのトラブルシューティング
+
+### 症状
+ログインボタンをクリックすると「400. エラーが発生しました。」と表示される
+
+### 原因
+Google OAuth認証情報（Client ID/Secret）がSecret Managerに未登録
+
+### 解決手順
+
+#### ステップ1: 問題の確認
+```bash
+# Secret Managerの状態確認
+gcloud secrets list --format="table(name)"
+
+# 期待される出力に以下が含まれていなければ問題:
+# - google-client-id
+# - google-client-secret
+```
+
+#### ステップ2: OAuth認証情報の作成
+1. Google Cloud Console にアクセス:
+   ```
+   https://console.cloud.google.com/apis/credentials?project=sacred-sol-475115-e2
+   ```
+
+2. 「認証情報を作成」→「OAuth クライアント ID」を選択
+
+3. 設定内容:
+   - アプリケーションの種類: `ウェブアプリケーション`
+   - 名前: `code-review-demo`
+   - 承認済みの JavaScript 生成元:
+     ```
+     https://code-review-frontend-gch4wwx7ra-an.a.run.app
+     ```
+   - 承認済みのリダイレクトURI:
+     ```
+     https://code-review-frontend-gch4wwx7ra-an.a.run.app/api/auth/callback/google
+     ```
+
+4. 「作成」をクリックしてClient IDとClient Secretを取得
+
+#### ステップ3: 自動設定スクリプトの実行
+```bash
+# 設定スクリプトを実行
+cd /Users/yuki-mac/claude-code/code-review-demo
+./setup-oauth.sh
+
+# スクリプトが存在しない場合は手動で実行:
+# Client IDを登録
+echo -n "YOUR_CLIENT_ID" | gcloud secrets create google-client-id --data-file=-
+
+# Client Secretを登録
+echo -n "YOUR_CLIENT_SECRET" | gcloud secrets create google-client-secret --data-file=-
+
+# Cloud Runサービスを再デプロイ
+gcloud run deploy code-review-frontend \
+  --image asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-frontend:latest \
+  --region asia-northeast1 \
+  --set-secrets GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest
+```
+
+#### ステップ4: 動作確認
+```bash
+# サービスの環境変数確認
+gcloud run services describe code-review-frontend \
+  --region=asia-northeast1 \
+  --format="value(spec.template.spec.containers[0].env[].name)" | grep GOOGLE
+
+# ログイン機能のテスト
+# 1. https://code-review-frontend-gch4wwx7ra-an.a.run.app にアクセス
+# 2. 「ログイン」ボタンをクリック
+# 3. Googleアカウントでログイン成功を確認
+```
+
+### よくある問題と対処法
+
+| エラー | 原因 | 解決策 |
+|--------|------|--------|
+| 400 Bad Request | OAuth認証情報未設定 | setup-oauth.shを実行 |
+| redirect_uri_mismatch | リダイレクトURI不一致 | Google Console で正確なURLを設定 |
+| Invalid client | Client ID/Secret不正 | Secret Managerの値を確認・更新 |
+| 403 CSRF Token | CSRF保護の問題 | middleware.tsで__Host-プレフィックスを削除 |
+
+---
+
 **作成日**: 2025-11-03
-**最終更新**: 2025-11-04（環境変数管理の整理、Docker高速化トラブルシューティング追加）
-**バージョン**: 1.2
+**最終更新**: 2025-11-04（環境変数管理の整理、OAuth 400エラー対処法追加）
+**バージョン**: 1.3

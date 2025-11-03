@@ -1,6 +1,6 @@
 # MVP開発タスク管理 - GitHub Issues連携ダッシュボード
 
-**最終更新**: 2025-11-03 17:00 JST
+**最終更新**: 2025-11-03 13:50 JST
 **目的**: GitHub Issuesで管理されているタスクの進捗を一目で把握するためのダッシュボード
 **GitHub Issues**: https://github.com/kiccho-hub/code-review-demo/issues
 
@@ -58,8 +58,8 @@
 | Phase 12 | [#25](https://github.com/kiccho-hub/code-review-demo/issues/25) | データ永続化 | 10/23-24 | 1.5h | ✅ Closed | 2025-10-30 | [#54](https://github.com/kiccho-hub/code-review-demo/pull/54) |
 | Phase 13 | [#26](https://github.com/kiccho-hub/code-review-demo/issues/26) | オンライン/オフライン対応 | 10/24 (木) | 1.0h | ✅ Closed | 2025-10-31 | [#55](https://github.com/kiccho-hub/code-review-demo/pull/55) |
 | Phase 14 | [#27](https://github.com/kiccho-hub/code-review-demo/issues/27) | エラーハンドリング・UX | 10/24-25 | 1.5h | ✅ Closed | 2025-10-31 | [#55](https://github.com/kiccho-hub/code-review-demo/pull/55) |
-| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 10/25 (金) | 1.5h | ✅ Closed | 2025-11-03 | - |
-| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 10/25 (金) | 0.5h | ✅ Closed | 2025-11-03 | - |
+| Phase 15 | [#28](https://github.com/kiccho-hub/code-review-demo/issues/28) | テスト実装 | 10/25 (金) | 1.5h | ✅ Closed | 2025-11-02 | - |
+| Phase 16 | [#29](https://github.com/kiccho-hub/code-review-demo/issues/29) | ローカル統合テスト | 10/25 (金) | 0.5h | ✅ Closed | 2025-11-02 | - |
 | Phase 17 | [#30](https://github.com/kiccho-hub/code-review-demo/issues/30) | ドキュメント整備 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
 | Phase 18 | [#31](https://github.com/kiccho-hub/code-review-demo/issues/31) | コードレビュー・品質チェック | 10/25 (金) | 0.5h | ✅ Closed | 2025-11-03 | - |
 | Phase 19 | [#32](https://github.com/kiccho-hub/code-review-demo/issues/32) | MVP完成・統合確認 | 10/25 (金) | 0.5h | 🔵 Open | - | - |
@@ -407,7 +407,7 @@ git push
 ### Phase 15: テスト実装 ✅
 | Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
 |-------|-----------|--------|---------|--------|-------------|
-| #28 | ✅ Closed | 10/25 (金) | 1.5h | 2025-11-03 | [Phase 15: テスト実装](https://github.com/kiccho-hub/code-review-demo/issues/28) |
+| #28 | ✅ Closed | 10/25 (金) | 1.5h | 2025-11-02 | [Phase 15: テスト実装](https://github.com/kiccho-hub/code-review-demo/issues/28) |
 
 **タスク概要**:
 - pytest（バックエンド、80%+カバレッジ）
@@ -423,7 +423,7 @@ git push
 ### Phase 16: ローカル統合テスト ✅
 | Issue | ステータス | 予定日 | 見積工数 | 完了日 | GitHub Issue |
 |-------|-----------|--------|---------|--------|-------------|
-| #29 | ✅ Closed | 10/25 (金) | 0.5h | 2025-11-03 | [Phase 16: ローカル統合テスト](https://github.com/kiccho-hub/code-review-demo/issues/29) |
+| #29 | ✅ Closed | 10/25 (金) | 0.5h | 2025-11-02 | [Phase 16: ローカル統合テスト](https://github.com/kiccho-hub/code-review-demo/issues/29) |
 
 **タスク概要**:
 - docker-compose、Frontend、Backend 起動確認

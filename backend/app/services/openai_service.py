@@ -9,7 +9,7 @@ from collections.abc import AsyncGenerator
 
 from openai import AsyncOpenAI, AuthenticationError, OpenAIError
 
-from app.core.prompts import (
+from app.constants import (
     SYSTEM_PROMPT,
     build_chat_prompt,
     build_review_prompt,

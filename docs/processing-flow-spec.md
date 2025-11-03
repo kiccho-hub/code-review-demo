@@ -117,34 +117,44 @@ sequenceDiagram
     F->>F: 入力検証
     F->>B: レビューリクエスト
     B->>B: JWT検証
-    B->>D: APIキー取得（暗号化済み）
-    B->>K: 復号化
-    K-->>B: 平文APIキー
-    B->>O: ChatCompletion（ストリーミング）
 
-    loop ストリーミング
-        O-->>B: チャンク
-        B-->>F: SSE/WebSocket
-        F-->>U: リアルタイム表示
+    Note over B: プロンプトインジェクション検証
+    alt 検証NG
+        B-->>F: エラーレスポンス（400）
+        F-->>U: エラーメッセージ表示
+    else 検証OK
+        B->>D: APIキー取得（暗号化済み）
+        B->>K: 復号化
+        K-->>B: 平文APIキー
+        B->>O: ChatCompletion（ストリーミング）
+
+        loop ストリーミング
+            O-->>B: チャンク
+            B-->>F: SSE/WebSocket
+            F-->>U: リアルタイム表示
+        end
+
+        Note over F: ストリーミング完了
+        F->>B: DB保存リクエスト
+
+        Note over B,D: 初回セッション時
+        B->>D: chat_sessions作成
+        B->>D: user/assistantメッセージ保存
+        B-->>F: session_id返却
+        F->>F: /history/[session_id]に遷移
+        F-->>U: 履歴ページでレビュー続行
+
+        Note over B,D: 2回目以降（既存セッション）
+        B->>D: user/assistantメッセージ保存
+        B-->>F: 保存完了通知
     end
-
-    Note over B,D: 初回セッション時
-    B->>D: chat_sessions作成
-    B->>D: user/assistantメッセージ保存
-    B-->>F: session_id返却
-    F->>F: /history/[session_id]に遷移
-    F-->>U: 履歴ページでレビュー続行
-
-    Note over B,D: 2回目以降（既存セッション）
-    B->>D: user/assistantメッセージ保存
-    B-->>F: 保存完了通知
-
-    Note over B: APIキーをメモリから削除
 ```
 
 **特徴**:
 - バックエンドプロキシ経由（セキュリティ）
+- プロンプトインジェクション検証（NG時は処理中断）
 - ストリーミング対応
+- ストリーミング完了後、フロントエンドからDB保存リクエストを送信
 - 初回セッション: SessionとMessages作成 → /history/[id]に遷移してレビュー続行
 - 2回目以降: 既存SessionにMessages追加のみ
 - IndexedDBは使用しない（MVP版では未実装）

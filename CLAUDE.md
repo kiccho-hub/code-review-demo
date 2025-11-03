@@ -8,11 +8,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **リポジトリ**: https://github.com/kiccho-hub/code-review-demo
 
-**現在の開発状態**: Phase 12準備中（Phase 0-11完了）
-- ✅ 完了: Phase 0-11（環境セットアップ〜TinySwallow統合）
-- ⏳ 未着手: Phase 12-19（データ永続化〜本番テスト）
-- 📍 次: Phase 12（データ永続化 - Issue #25）
-- 📊 進捗率: 60% (12/20 Issues完了)
+**現在の開発状態**: Phase 19準備中（Phase 0-18完了）
+- ✅ 完了: Phase 0-18（環境セットアップ〜品質チェック）
+- ⏳ 残り: Phase 19（MVP完成・統合確認）
+- 📍 次: Phase 19（MVP完成・統合確認 - Issue #32）
+- 📊 進捗率: 95% (20/21 Issues完了)
+
+**主要な完了マイルストーン**:
+- Phase 11: TinySwallow統合完了（WebLLM、IndexedDB未使用）
+- Phase 11.5: GPT-4o統合完了（SSE、バックエンドプロキシ）
+- Phase 12: データ永続化完了（DB保存のみ、LocalStorage未使用）
+- Phase 13-14: オフライン対応・エラーハンドリング完了
+- Phase 15-16: テスト実装・統合テスト完了
+- Phase 17: ドキュメント整備完了（プロンプト定数化、検証分離）
+
+### 📌 最近の重要な変更（Phase 17以降）
+
+**Phase 17（PR #57, 2025-11-03）: バックエンド整理とセキュリティ強化**
+- **プロンプト定数化**: AIプロンプトを`app/constants/prompts.py`に集約（メンテナンス性向上）
+- **検証ロジック分離**:
+  - コード入力検証: `core/input_validator.py`（プログラミング言語、文字数制限）
+  - プロンプトインジェクション検出: `core/prompt_injection_detector.py`（セキュリティ特化）
+  - 出力フィルタリング: `core/output_filter.py`（システムプロンプト漏洩検出）
+- **テストカバレッジ向上**: 各検証モジュールに専用テストケース追加
+
+**Phase 11.5（PR #50, 2025-10-28）: GPT-4o統合とデフォルトモデル変更**
+- **GPT-4oストリーミング対応**: Server-Sent Events（SSE）による段階的応答表示
+- **バックエンドプロキシパターン**: フロントエンドからOpenAI API直接呼び出しを禁止、セキュリティ強化
+- **デフォルトモデル変更**: TinySwallow → GPT-4o（最新知識・高精度レビュー優先）
+- **ユーザー状態別制御**: ゲスト時はTinySwallow固定、ログイン時は選択可能
+
+**Phase 13（PR #52, 2025-10-30）: オフライン対応**
+- **ネットワーク状態検知**: `useOnlineStatus` hookによるリアルタイム監視
+- **自動モデル切替**: GPT-4o選択中にオフライン検出 → TinySwallowに自動切替 + Toast通知
+- **条件付きDB保存**: オンライン時のみDB保存、オフライン時はメモリ保持（ページリロードで消える）
 
 ## アーキテクチャ
 
@@ -97,9 +126,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **TinySwallow-1.5B（オンデバイス）**:
 - ブラウザ上で動作（WebAssembly via WebLLM）
 - オフライン対応、APIコストゼロ
-- IndexedDBによるモデル永続化（約1.5GB）
+- WebLLMによるモデルキャッシュ（ブラウザ標準機能）
 - ストリーミング生成対応
 - 用途: 機密コード、オフライン環境、頻繁なレビュー
+
+**⚠️ MVP版での実装**:
+- IndexedDBは使用しない（WebLLMの内部キャッシュのみ）
+- オフライン時のデータ保存なし（メモリのみ、ページリロードで消える）
+- LocalStorageによるオフライン同期は将来の拡張機能（Phase 20以降）
 
 **GPT-4o（クラウド）**:
 - ユーザー自身のAPIキー経由でアクセス
@@ -220,6 +254,17 @@ ELSE IF ログイン状態 AND APIキー登録済み:
 | 6 | ログイン | オフライン | GPT-4o | ❌ | ❌ | ❌ 未実装 |
 
 **データ保存戦略（MVP版）**:
+
+**ストレージ利用状況（MVP版）**:
+| ストレージ種別 | 用途 | MVP版実装 | 備考 |
+|------------|------|---------|------|
+| **PostgreSQL** | セッション・メッセージ永続化 | ✅ 実装済み | ログインユーザー（オンライン）のみ |
+| **SessionStorage** | 一時データ保持 | ❌ 未使用 | 将来の拡張候補（Phase 20+） |
+| **LocalStorage** | オフライン一時保存 | ❌ 未使用 | 将来の拡張候補（Phase 20+） |
+| **IndexedDB** | 構造化データ保存 | ❌ 未使用 | WebLLMの内部キャッシュのみ利用 |
+| **メモリ** | Reactコンポーネント状態 | ✅ 実装済み | ゲスト・オフライン時のレビュー結果保持 |
+
+**ユーザー種別ごとのデータ保存**:
 - **ゲストユーザー**: データ保存なし（ページリロードで消えてOK、プライバシー重視）
 - **ログインユーザー（オンライン）**: DB保存のみ（サーバー永続化、複数デバイス同期）
 - **ログインユーザー（オフライン）**: データ保存なし（メモリのみ、ページリロードで消える）
@@ -325,139 +370,21 @@ export default async function NewPage() {
 - **柔軟なマーカー検出**: `#{1,4}\s*MARKER\s*#{1,4}` パターンで多様な出力形式に対応
 - **コードブロック自動除去**: ` ```javascript ... ``` ` から純粋なコードのみ抽出
 
-**実装パターン（`lib/services/streamParser.ts`）**:
+**実装場所**: `frontend/lib/services/streamParser.ts`
 
-```typescript
-/**
- * 柔軟なマーカー検出（#の数、スペースの有無に対応）
- * 例: ###CONTENT_START###, ## CONTENT_START ##, #### CONTENT_START ####
- */
-private findMarkerPosition(text: string, marker: string): number {
-  const pattern = new RegExp(`#{1,4}\\s*${marker}\\s*#{1,4}`);
-  const match = text.match(pattern);
-  return match && match.index !== undefined ? match.index : -1;
-}
+**📖 詳細な実装パターン、プロンプトエンジニアリング戦略、トラブルシューティングは以下を参照**:
+- [implementation-guide.md](docs/implementation-guide.md) - StreamParserセクション
+- 位置ベースパース、マーカー検出ロジック、コードブロック除去の実装例
+- レビューモード/チャットモードのプロンプト設計
+- WebLLM API制約と回避方法
+- デバッグ方法とよくあるエラー対処法
 
-/**
- * 位置ベースでコンテンツを抽出（正規表現のキャプチャグループより確実）
- */
-public parseComplete(response: string): {
-  content: string;
-  code?: string;
-  isComplete: boolean;
-} {
-  const contentStartPos = this.findMarkerPosition(response, 'CONTENT_START');
-  const contentEndPos = this.findMarkerPosition(response, 'CONTENT_END');
-
-  if (contentStartPos !== -1 && contentEndPos !== -1) {
-    const markerLength = this.getMarkerLength(
-      response.substring(contentStartPos),
-      'CONTENT_START'
-    );
-    const actualStart = contentStartPos + markerLength;
-    content = response.substring(actualStart, contentEndPos).trim();
-  }
-
-  // CODE部分も同様に抽出し、コードブロック記号を除去
-  if (codeStartPos !== -1 && codeEndPos !== -1) {
-    // ... 位置ベース抽出 ...
-    code = this.removeCodeBlockMarkers(code);
-  }
-
-  return { content, code, isComplete: true };
-}
-
-/**
- * コードブロック記号（```）の自動除去
- */
-private removeCodeBlockMarkers(code: string): string {
-  let cleaned = code.replace(/^```[a-z]*\n/i, '');  // 先頭の```言語名を除去
-  cleaned = cleaned.replace(/\n```\s*$/, '');       // 末尾の```を除去
-  return cleaned.trim();
-}
-```
-
-**プロンプトエンジニアリング戦略**:
-
-**レビューモード**: 構造化出力（固定フォーマット必須）
-```typescript
-【出力形式】
-以下の形式で出力してください:
-
-### CONTENT_START ###
-## 📋 分析概要
-（コード全体の簡潔な評価）
-
-## ❌ 問題点
-- （箇条書き）
-
-## ✅ 改善提案
-- （箇条書き）
-
-## 🌟 良い点
-- （箇条書き）
-### CONTENT_END ###
-
-### CODE_START ###
-（改善後のコード全文）
-### CODE_END ###
-```
-
-**チャットモード**: ガイドライン方式（ユーザー指示を最優先）
-```typescript
-【出力形式のガイドライン】
-以下の形式を使用することで、回答が適切に表示されます:
-
-### CONTENT_START ###
-（ユーザーの質問に即した回答。質問の指示（行数、形式など）に必ず従ってください。）
-### CONTENT_END ###
-
-（改善後のコードを提示する場合のみ、以下を追加）
-### CODE_START ###
-（Original Codeの改善後のコード全文）
-### CODE_END ###
-
-【重要なルール】
-1. ユーザーの質問の指示（「5行で」「3つのポイントで」など）を最優先で守ること
-2. 改善後のコードがない場合は、CODE部分を省略してCONTENT部分のみ出力すること
-```
-
-**WebLLM API制約**:
-```typescript
-// ❌ 間違い: assistantロールのprefillingメッセージを含む
-const messagesForAI = [
-  { role: 'user', content: prompt },
-  { role: 'assistant', content: '### CONTENT_START ###' }, // エラー発生
-];
-
-// ✅ 正しい: 最後のメッセージは必ずuser/toolロール
-const messagesForAI = [
-  { role: 'user' as const, content: prompt },
-];
-// WebLLMは最後のメッセージがuserまたはtoolロールである必要がある
-```
-
-**トラブルシューティング**:
-
-| 問題 | 原因 | 解決策 |
-|-----|------|--------|
-| `MessageOrderError: Last message should be from 'user' or 'tool'` | assistantロールのprefillingメッセージが最後 | prefillingメッセージを削除 |
-| CODEセクションがパースされない | マーカー検出パターンの不一致 | 柔軟な正規表現 `#{1,4}\s*MARKER\s*#{1,4}` を使用 |
-| コードに ` ``` ` が含まれる | コードブロック記号の除去漏れ | `removeCodeBlockMarkers()` を適用 |
-| チャットモードで指示を無視 | 固定フォーマット要求が強すぎる | 「ガイドライン」方式に変更し、ユーザー指示を最優先 |
-
-**デバッグ方法**:
-```typescript
-// streamParser.ts にはデバッグログが実装済み
-console.log('🔍 [StreamParser] parseComplete called');
-console.log('📍 CONTENT_START position:', contentStartPos);
-console.log('✂️ Content extracted length:', content.length);
-
-// 本番環境では条件付きログに変更可能
-if (process.env.NODE_ENV === 'development') {
-  console.log('Debug info...');
-}
-```
+**重要なポイント**:
+- マーカー検出は柔軟な正規表現 `#{1,4}\s*MARKER\s*#{1,4}` で実装
+- 位置ベースパースで確実な抽出を実現（正規表現キャプチャグループより安全）
+- コードブロック記号（` ``` `）は自動除去
+- レビューモードは固定フォーマット、チャットモードはガイドライン方式
+- WebLLM APIの制約: 最後のメッセージは必ず `user` または `tool` ロール（`assistant` ロールNG）
 
 ## 入力制限
 
@@ -1269,24 +1196,26 @@ kill -9 <PID>
 
 ### 現在の最優先タスク
 
-**Phase 11: TinySwallow統合（Issue #24）** - 次のタスク
+**Phase 19: MVP完成・統合確認（Issue #32）** - 最終フェーズ
 
-**Phase 10完了内容（PR #48）**:
-- ✅ 言語自動判定機能（detectLanguage.ts - 6言語対応）
-- ✅ レビュースタイル選択機能（ReviewStyleSelector.tsx - review/explain切替）
-- ✅ CustomSelectパターン統一（ModelSelector、ReviewStyleSelector）
-- ✅ コード削減: 311行（42%削減）
-  - ModelSelector: 309 → 54行（82%削減）
-  - ReviewStyleSelector: 85 → 34行（60%削減）
-- ✅ モバイルUX最適化（サイドバーデフォルト閉、入力フォーム高さ調整）
-- ⏸️ 差分比較機能は将来開発に移行（MVP版では未実装）
+**残りタスク**:
+- 最終統合テスト（E2E、セキュリティ、パフォーマンス）
+- ドキュメント最終レビュー（README、各種仕様書）
+- デプロイ準備（環境変数、Dockerイメージ）
+- MVP完成宣言
 
-**Phase 9完了内容（PR #47）**:
-- ✅ Theme Typography統合（41コンポーネント対応）
-- ✅ モデル選択機能（TinySwallow / GPT-4o）
-- ✅ ネットワーク状態管理
-- ✅ ルート管理の一元化（`lib/constants.ts`）
-- ✅ ログアウト時の遷移先修正（/login → /new）
+**最近の完了フェーズ**:
+- ✅ **Phase 17（PR #57）**: バックエンド整理とセキュリティ強化
+  - プロンプト定数化（`app/constants/prompts.py`）
+  - 検証ロジック分離（input_validator、prompt_injection_detector、output_filter）
+- ✅ **Phase 15-16**: テスト実装・統合テスト完了
+- ✅ **Phase 13-14**: オフライン対応・エラーハンドリング完了
+  - オフライン自動モデル切替（GPT-4o → TinySwallow + Toast通知）
+- ✅ **Phase 12**: データ永続化完了（DB保存のみ、LocalStorage未使用）
+- ✅ **Phase 11.5**: GPT-4o統合完了（SSE、バックエンドプロキシ）
+- ✅ **Phase 11**: TinySwallow統合完了（WebLLM、IndexedDB未使用）
+- ✅ **Phase 10**: 言語自動判定、レビュースタイル選択、モバイルUX最適化
+- ✅ **Phase 9**: Theme Typography統合、モデル選択、ルート管理一元化
 
 **⚠️ 実装時の注意**:
 - `mockups/`ディレクトリのHTMLモックアップを厳密に参照
@@ -1295,7 +1224,7 @@ kill -9 <PID>
 - Styled Componentsは説明的なネーミング、sxは単一プロパティのみ
 - ページ遷移は必ず`ROUTES`定数を使用
 
-詳細は [GitHub Issue #24](https://github.com/kiccho-hub/code-review-demo/issues/24) を参照してください。
+詳細は [GitHub Issue #32](https://github.com/kiccho-hub/code-review-demo/issues/32) を参照してください。
 
 ---
 

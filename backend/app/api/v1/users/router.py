@@ -41,8 +41,12 @@ async def create_user(
             - 500: データベースエラー
     """
     try:
-        # メールアドレスで既存ユーザーを検索
-        result = await db.execute(select(User).where(User.email == user_data.email))
+        # メールアドレスで既存ユーザーを検索（ソフトデリート済みを除外）
+        result = await db.execute(
+            select(User).where(
+                and_(User.email == user_data.email, User.deleted_at.is_(None))
+            )
+        )
         existing_user = result.scalar_one_or_none()
 
         if existing_user:
@@ -105,8 +109,10 @@ async def update_user(
                 detail="You can only update your own user information",
             )
 
-        # ユーザーを取得
-        result = await db.execute(select(User).where(User.id == user_id))
+        # ユーザーを取得（ソフトデリート済みを除外）
+        result = await db.execute(
+            select(User).where(and_(User.id == user_id, User.deleted_at.is_(None)))
+        )
         user = result.scalar_one_or_none()
 
         if not user:
@@ -152,7 +158,10 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)) -> UserResp
         HTTPException: ユーザーが見つからない場合
     """
     try:
-        result = await db.execute(select(User).where(User.id == user_id))
+        # ユーザーを取得（ソフトデリート済みを除外）
+        result = await db.execute(
+            select(User).where(and_(User.id == user_id, User.deleted_at.is_(None)))
+        )
         user = result.scalar_one_or_none()
 
         if not user:

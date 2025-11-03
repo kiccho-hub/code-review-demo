@@ -13,7 +13,7 @@ coverage
 .nyc_output
 
 # Next.js build output
-.next
+# .next (コメントアウト: prebuilt Dockerfileで必要)
 out
 dist
 

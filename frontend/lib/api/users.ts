@@ -75,24 +75,15 @@ export const createUser = async (
   data: UserCreateRequest
 ): Promise<UserResponse> => {
   try {
-    // デバッグログ（開発環境のみ）
-    if (process.env.NODE_ENV === 'development') {
-      console.log('[API] Creating user:', {
-        email: data.email,
-        name: data.name,
-      });
-    }
-
     // 認証不要のユーザー登録エンドポイントを使用（OAuth認証時のみ）
-    const response = await apiClient.post<UserResponse>(
-      '/users/register',
-      data
-    );
+    // NextAuth.js callbacks（サーバーサイド）から直接バックエンドを呼び出す
+    // NEXT_PUBLIC_API_URL環境変数により、バックエンドに直接アクセス
+    const response = await apiClient.post<UserResponse>('/api/v1/users/', data);
     return response.data;
   } catch (error) {
     const axiosError = error as AxiosError;
 
-    console.error('[API ERROR] Failed to create user:', error);
+    console.error('[API] ユーザー登録に失敗しました');
 
     // ネットワークエラー（レスポンスなし）
     if (!axiosError.response) {

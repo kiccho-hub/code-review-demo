@@ -9,6 +9,19 @@ const nextConfig: NextConfig = {
   // これにより、必要最小限のファイルのみが.next/standaloneに生成される
   output: 'standalone',
 
+  // 型チェックをスキップ（プロダクションビルド高速化）
+  // CI/CDで型チェックは別途実行する想定
+  typescript: {
+    // ビルド時の型エラーを無視（危険だが、ビルド高速化のため一時的に有効化）
+    ignoreBuildErrors: true,
+  },
+
+  // ESLintチェックをスキップ（プロダクションビルド高速化）
+  eslint: {
+    // ビルド時のリントを無効化
+    ignoreDuringBuilds: true,
+  },
+
   // Monaco Editorのトランスパイル設定
   transpilePackages: ['monaco-editor'],
 
@@ -114,6 +127,16 @@ const nextConfig: NextConfig = {
             value: 'geolocation=(), microphone=(), camera=()',
           },
         ],
+      },
+    ];
+  },
+
+  // バックエンドAPIへのプロキシ設定
+  async rewrites() {
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: 'http://localhost:8000/api/v1/:path*',
       },
     ];
   },

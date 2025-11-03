@@ -20,9 +20,11 @@ import { getToken } from 'next-auth/jwt';
  */
 const csrfMiddleware = createCsrfMiddleware({
   cookie: {
-    name: '__Host-csrf-token', // プレフィックス付きCookie名（HTTPS必須）
+    name: 'csrf-token', // __Host-プレフィックスを削除（Cloud Runでの問題回避）
     secure: process.env.NODE_ENV === 'production', // 本番環境ではHTTPSのみ
+    sameSite: 'lax', // SameSite設定を明示的に追加
   },
+  excludePathPrefixes: ['/api/auth'], // NextAuthのルートをCSRF検証から除外
 });
 
 /**

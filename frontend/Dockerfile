@@ -30,6 +30,9 @@ COPY . .
 # テレメトリを無効化（プライバシー保護）
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Node.jsのメモリ制限を増やす（Monaco Editorなど大きなライブラリ対応）
+ENV NODE_OPTIONS="--max-old-space-size=4096"
+
 # Next.jsをビルド
 # standaloneモードで最小限のファイルセットを生成
 RUN npm run build

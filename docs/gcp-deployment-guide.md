@@ -3,7 +3,8 @@
 ## 目次
 
 - [はじめに](#はじめに)
-- [Part 1: 事前準備（30分）](#part-1-事前準備30分)
+- [📍 進捗トラッカー](#進捗トラッカー)
+- [Part 1: 事前準備（40-50分）](#part-1-事前準備40-50分)
 - [Part 2: Google OAuth設定（20分）](#part-2-google-oauth設定20分)
 - [Part 3: Dockerイメージ作成（30分）](#part-3-dockerイメージ作成30分)
 - [Part 4: Cloud SQL設定（30分）](#part-4-cloud-sql設定30分)
@@ -36,6 +37,17 @@ GCPアカウントをまだ持っていない方でも、ゼロから本番環�
 - **2回目以降**: 2-3時間
 - **経験者**: 1-2時間
 
+**Part別の所要時間**:
+- Part 1（事前準備）: 40-50分
+- Part 2（Google OAuth）: 20分
+- Part 3（Docker）: 30分
+- Part 4（Cloud SQL）: 30分
+- Part 5（Secret Manager & KMS）: 20分
+- Part 6（Cloud Build）: 20分
+- Part 7（Cloud Run）: 40分
+- Part 8（マイグレーション）: 15分
+- Part 9（動作確認）: 15分
+
 ### 💰 費用について
 
 - **無料トライアル期間（90日間）**: $300クレジット内で無料
@@ -52,7 +64,54 @@ GCPアカウントをまだ持っていない方でも、ゼロから本番環�
 
 ---
 
-## Part 1: 事前準備（30分）
+## 📍 進捗トラッカー
+
+**現在の進捗状況をチェックしてください**：
+
+```
+Part 1: 事前準備（40-50分）                 [ ] 完了
+├─ 1.1 GCPアカウント作成                    [ ] 完了
+├─ 1.2 gcloud CLIインストール               [ ] 完了
+├─ 1.3 プロジェクト作成と初期設定           [ ] 完了
+│  ├─ gcloud init実行                      [ ] 完了
+│  ├─ プロジェクト作成                      [ ] 完了
+│  ├─ リージョン/ゾーン設定                 [ ] 完了
+│  ├─ 請求アカウントリンク                  [ ] 完了
+│  └─ API有効化                            [ ] 完了
+└─ 1.4 必要なツールの確認                   [ ] 完了
+
+Part 2: Google OAuth設定（20分）            [ ] 未着手
+Part 3: Dockerイメージ作成（30分）          [ ] 未着手
+Part 4: Cloud SQL設定（30分）               [ ] 未着手
+Part 5: Secret Manager & KMS設定（20分）    [ ] 未着手
+Part 6: Cloud Buildでイメージビルド（20分） [ ] 未着手
+Part 7: Cloud Runデプロイ（40分）           [ ] 未着手
+Part 8: データベースマイグレーション（15分）[ ] 未着手
+Part 9: 動作確認（15分）                    [ ] 未着手
+Part 10: トラブルシューティング             参照用
+```
+
+> 💡 **ヒント**: 各Partのチェックボックスに`x`を入れて進捗を管理してください（例: `[x] 完了`）
+
+---
+
+  PROJECT_ID="sacred-sol-475115-e2"
+  PROJECT_NUMBER="110956766371"
+  REGION="asia-northeast1"
+  ZONE="asia-northeast1-a"
+  BILLING_ACCOUNT_ID="0133CB-EFC001-D13A8A"
+
+## Part 1: 事前準備（40-50分）
+
+> ⚠️ **重要: 既にGCPを使用している場合**
+>
+> GCPの無料トライアル（$300クレジット）は**アカウントごとに1回のみ**です。
+> 既に別のプロジェクトで無料トライアルを使用している場合、新規プロジェクトでは適用されません。
+>
+> **既存プロジェクトがある場合**:
+> - `gcloud init` で「[1] existing-project-name」を選択
+> - 既存プロジェクトを使用することを推奨
+> - 新規プロジェクトを作成した場合、本手順書の「付録A: プロジェクト切り替え手順」を参照
 
 ### 1.1 GCPアカウント作成（10分）
 
@@ -148,14 +207,26 @@ curl -O https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-
 # 解凍
 tar -xf google-cloud-cli-darwin-arm.tar.gz
 
-# インストール
+# インストール（対話式）
 ./google-cloud-sdk/install.sh
 ```
 
-**共通設定**:
+**インストール中の質問**:
+```
+Modify profile to update your $PATH and enable shell command completion? (Y/n)?
+```
+→ **Y** を入力（推奨）
+
+インストールが中断された場合やPATHが設定されない場合は、以下を手動で実行：
+
 ```bash
-# パスの設定を有効化（質問にはYと答える）
-source ~/.zshrc  # または ~/.bash_profile
+# ~/.zshrc にPATHを手動追加
+echo 'export PATH="$HOME/google-cloud-sdk/bin:$PATH"' >> ~/.zshrc
+echo 'source ~/google-cloud-sdk/path.zsh.inc' >> ~/.zshrc
+echo 'source ~/google-cloud-sdk/completion.zsh.inc' >> ~/.zshrc
+
+# 設定を反映（新しいターミナルを開くか以下を実行）
+source ~/.zshrc
 ```
 
 #### Linux (Ubuntu/Debian) の場合
@@ -191,7 +262,7 @@ core 2024.01.01
 gcloud 545.0.0
 ```
 
-### 1.3 プロジェクト作成と初期設定（5分）
+### 1.3 プロジェクト作成と初期設定（10分）
 
 #### ステップ1: gcloud初期化
 
@@ -199,46 +270,129 @@ gcloud 545.0.0
 gcloud init
 ```
 
-**対話形式の設定**:
-```
-You must log in to continue. Would you like to log in (Y/n)? Y
-```
-→ ブラウザが開くので、Googleアカウントでログイン
+**実際の対話フロー**:
 
-#### ステップ2: プロジェクト作成
+**1. サインインの確認**
+```
+You must sign in to continue. Would you like to sign in (Y/n)?
+```
+→ **Y** を入力してEnter
+
+**2. ブラウザでGoogleアカウントにログイン**
+- 自動的にブラウザが開きます
+- お使いのGoogleアカウント（Gmail等）でログイン
+- 「Google Cloud SDK」の権限許可画面で「許可」をクリック
+- ターミナルに戻ります
+
+**3. プロジェクトの選択**
+```
+Pick cloud project to use:
+ [1] existing-project-name
+ [2] Enter a project ID
+ [3] Create a new project
+Please enter numeric choice or text value (must exactly match list item):
+```
+→ **3** を入力（新規プロジェクトを作成）
+
+**4. プロジェクトIDの入力**
+```
+Enter a Project ID. Note that a Project ID CANNOT be changed later.
+Project IDs must be 6-30 characters (lowercase ASCII, digits, or
+hyphens) in length and start with a lowercase letter.
+```
+→ プロジェクトIDを入力（例: `code-review-demo-12345`）
+
+> 📝 **プロジェクトID命名規則**:
+> - **6〜30文字**
+> - **小文字の英字で始まる**
+> - **小文字、数字、ハイフンのみ使用可能**
+> - **グローバルで一意**（他の誰とも重複しない）
+> - **変更不可**（後から変更できません）
+>
+> **推奨例**:
+> - `code-review-demo-12345`
+> - `your-name-code-review-demo`
+> - `code-review-demo-YYYYMMDD`
+
+**5. プロジェクト作成完了**
+```
+Your current project has been set to: [code-review-demo-12345].
+```
+
+✅ この時点でプロジェクトが作成され、デフォルトプロジェクトとして設定されました。
+
+#### ステップ2: リージョンとゾーンの設定
+
+gcloud init ではリージョン/ゾーンが設定されないため、手動で設定します：
 
 ```bash
-# プロジェクトIDを設定（グローバルで一意である必要があります）
-PROJECT_ID="code-review-demo-$(date +%s)"
+# デフォルトリージョンを東京（asia-northeast1）に設定
+gcloud config set compute/region asia-northeast1
 
-# プロジェクト作成
-gcloud projects create $PROJECT_ID --name="Code Review Demo"
+# デフォルトゾーンを設定
+gcloud config set compute/zone asia-northeast1-a
 
-# プロジェクトを設定
-gcloud config set project $PROJECT_ID
+# 設定確認
+gcloud config list
 ```
 
-> 📝 **メモ**:
-> - `PROJECT_ID`は**グローバルで一意**である必要があります
-> - 例: `code-review-demo-1234567890`
-> - 後で使用するので、この値をメモしておいてください
+**期待される出力**:
+```
+[compute]
+region = asia-northeast1
+zone = asia-northeast1-a
+[core]
+account = your-email@gmail.com
+project = code-review-demo-12345
+```
 
 #### ステップ3: 請求アカウントのリンク
 
+**1. 請求アカウントIDを確認**
 ```bash
-# 請求アカウントIDを確認
 gcloud billing accounts list
-
-# 出力例：
-# ACCOUNT_ID            NAME                OPEN  MASTER_ACCOUNT_ID
-# 01XXXX-XXXXXX-XXXXXX  My Billing Account  True
-
-# プロジェクトに請求アカウントをリンク
-gcloud billing projects link $PROJECT_ID \
-  --billing-account=01XXXX-XXXXXX-XXXXXX
 ```
 
+**出力例**:
+```
+ACCOUNT_ID            NAME              OPEN  MASTER_ACCOUNT_ID
+0133CB-EFC001-D13A8A  請求先アカウント  True
+```
+
+**2. プロジェクトに請求アカウントをリンク**
+
+プロジェクトIDと請求アカウントIDを確認してから実行：
+
+```bash
+# プロジェクトIDを確認（メモした値を使用）
+gcloud config get-value project
+
+# 請求アカウントをリンク（YOUR_ACCOUNT_IDを上記の出力で置き換える）
+gcloud billing projects link code-review-demo-12345 \
+  --billing-account=0133CB-EFC001-D13A8A
+```
+
+> ⚠️ **重要**:
+> - `code-review-demo-12345` は実際のプロジェクトIDに置き換えてください
+> - `0133CB-EFC001-D13A8A` は実際の請求アカウントIDに置き換えてください
+
+**3. リンク確認**
+```bash
+gcloud billing projects describe code-review-demo-12345
+```
+
+**期待される出力**:
+```
+billingAccountName: billingAccounts/0133CB-EFC001-D13A8A
+billingEnabled: true
+projectId: code-review-demo-12345
+```
+
+✅ `billingEnabled: true` になっていればOKです。
+
 #### ステップ4: 必要なAPIの有効化
+
+以下のAPIを有効化します（プロジェクトIDは自動的に現在設定されているものが使用されます）：
 
 ```bash
 # 必要なGCP APIをまとめて有効化
@@ -252,12 +406,31 @@ gcloud services enable \
   artifactregistry.googleapis.com
 ```
 
-> ⏳ **待機**: このコマンドは2-3分かかります
+> ⏳ **待機**: このコマンドは2-3分かかります。各APIが順次有効化されます。
+
+**期待される出力**:
+```
+Operation "operations/..." finished successfully.
+```
 
 **有効化されたサービスの確認**:
 ```bash
-gcloud services list --enabled
+gcloud services list --enabled --project=code-review-demo-12345
 ```
+
+**期待される出力例**:
+```
+NAME                              TITLE
+artifactregistry.googleapis.com   Artifact Registry API
+cloudbuild.googleapis.com         Cloud Build API
+cloudkms.googleapis.com           Cloud Key Management Service (KMS) API
+compute.googleapis.com            Compute Engine API
+run.googleapis.com                Cloud Run Admin API
+secretmanager.googleapis.com      Secret Manager API
+sqladmin.googleapis.com           Cloud SQL Admin API
+```
+
+✅ 上記7つのAPIが表示されていればOKです。
 
 ### 1.4 必要なツールの確認
 
@@ -295,11 +468,35 @@ pip3 --version
 
 ### 🎯 Part 1 完了チェックリスト
 
-- ✅ GCPアカウントを作成し、$300クレジットを取得した
-- ✅ gcloud CLIをインストールし、`gcloud --version`で確認した
-- ✅ プロジェクトを作成し、`PROJECT_ID`をメモした
-- ✅ 必要なAPIを有効化した
-- ✅ Docker、Node.js、Pythonがインストールされている
+**必須項目**:
+- [ ] **1.1** GCPアカウントを作成し、$300クレジットを取得した
+- [ ] **1.2** gcloud CLIをインストールし、`gcloud --version`で確認した
+  - [ ] Apple Silicon の場合、PATH手動設定を完了した
+- [ ] **1.3** `gcloud init` を実行し、以下を完了した：
+  - [ ] Googleアカウントでサインイン
+  - [ ] 新規プロジェクトを作成（例: code-review-demo-12345）
+  - [ ] プロジェクトIDをメモした（後で使用します）
+  - [ ] リージョンを `asia-northeast1` に設定
+  - [ ] ゾーンを `asia-northeast1-a` に設定
+  - [ ] 請求アカウントをプロジェクトにリンク（`billingEnabled: true` 確認）
+  - [ ] 必要なAPI（7個）を有効化した
+- [ ] **1.4** 以下のツールがインストールされている：
+  - [ ] Docker（`docker --version`）
+  - [ ] Node.js 18+（`node --version`）
+  - [ ] Python 3.11+（`python3 --version`）
+
+**設定確認コマンド**:
+```bash
+# すべての設定を一度に確認
+gcloud config list
+gcloud billing projects describe $(gcloud config get-value project)
+gcloud services list --enabled | grep -E '(cloudbuild|run|sqladmin|secretmanager|cloudkms|compute|artifactregistry)'
+docker --version
+node --version
+python3 --version
+```
+
+すべてのチェック項目が完了したら、**Part 2: Google OAuth設定**に進んでください。
 
 ---
 
@@ -1437,6 +1634,155 @@ database_password: [Secret Managerに保存済み]
 問題が発生した場合:
 - GitHubリポジトリでIssueを作成: https://github.com/kiccho-hub/code-review-demo/issues
 - Google Cloud サポート: https://cloud.google.com/support
+
+---
+
+## 付録A: プロジェクト切り替え手順
+
+新規プロジェクトを作成した後、既存プロジェクトを使用する必要がある場合の手順です。
+
+### 状況
+
+- ❌ 新規プロジェクト（例: code-review-demo-12345）を作成してしまった
+- ✅ 既存プロジェクト（例: sacred-sol-475115-e2）が存在し、無料トライアルを使用済み
+- 🎯 既存プロジェクトに切り替えたい
+
+### 手順1: 新規プロジェクトの削除
+
+```bash
+# 新規プロジェクトを削除
+gcloud projects delete code-review-demo-12345
+
+# 削除確認（Enter "code-review-demo-12345" to continue と表示されます）
+# プロジェクトIDを入力してEnter
+
+# 削除確認
+gcloud projects list
+```
+
+**期待される出力**:
+```
+PROJECT_ID              NAME                PROJECT_NUMBER
+sacred-sol-475115-e2    My First Project    110956766371
+```
+
+> 📝 **メモ**: 削除したプロジェクトは30日間保持され、その間は復元可能です。
+> 30日経過後、完全に削除されます。
+
+### 手順2: 既存プロジェクトへの切り替え
+
+```bash
+# デフォルトプロジェクトを既存プロジェクトに変更
+gcloud config set project sacred-sol-475115-e2
+
+# リージョン/ゾーン設定
+gcloud config set compute/region asia-northeast1
+gcloud config set compute/zone asia-northeast1-a
+
+# 設定確認
+gcloud config list
+```
+
+**期待される出力**:
+```
+[compute]
+region = asia-northeast1
+zone = asia-northeast1-a
+[core]
+account = your-email@gmail.com
+project = sacred-sol-475115-e2
+```
+
+### 手順3: 請求アカウントの確認
+
+```bash
+# 既存プロジェクトの請求状態確認
+gcloud billing projects describe sacred-sol-475115-e2
+```
+
+**出力例**:
+```
+billingAccountName: billingAccounts/0133CB-EFC001-D13A8A
+billingEnabled: true
+projectId: sacred-sol-475115-e2
+```
+
+✅ `billingEnabled: true` であればOK。既に請求アカウントがリンクされています。
+
+❌ `billingEnabled: false` の場合、以下を実行：
+```bash
+# 請求アカウントIDを確認
+gcloud billing accounts list
+
+# 請求アカウントをリンク
+gcloud billing projects link sacred-sol-475115-e2 \
+  --billing-account=YOUR_BILLING_ACCOUNT_ID
+```
+
+### 手順4: 必要なAPIの有効化
+
+```bash
+# 既に有効化されているAPIを確認
+gcloud services list --enabled --project=sacred-sol-475115-e2
+
+# 必要なAPIを有効化
+gcloud services enable \
+  cloudbuild.googleapis.com \
+  run.googleapis.com \
+  sqladmin.googleapis.com \
+  secretmanager.googleapis.com \
+  cloudkms.googleapis.com \
+  compute.googleapis.com \
+  artifactregistry.googleapis.com \
+  --project=sacred-sol-475115-e2
+
+# 有効化確認
+gcloud services list --enabled --project=sacred-sol-475115-e2 | \
+  grep -E '(cloudbuild|run|sqladmin|secretmanager|cloudkms|compute|artifactregistry)'
+```
+
+**期待される出力**:
+```
+artifactregistry.googleapis.com   Artifact Registry API
+cloudbuild.googleapis.com         Cloud Build API
+cloudkms.googleapis.com           Cloud Key Management Service (KMS) API
+compute.googleapis.com            Compute Engine API
+run.googleapis.com                Cloud Run Admin API
+secretmanager.googleapis.com      Secret Manager API
+sqladmin.googleapis.com           Cloud SQL Admin API
+```
+
+### 手順5: 環境変数の更新（手順書全体で使用）
+
+**本手順書全体で、以下の値を使用してください**:
+
+```bash
+# プロジェクトID
+PROJECT_ID="sacred-sol-475115-e2"
+
+# プロジェクト番号
+PROJECT_NUMBER="110956766371"
+
+# リージョン
+REGION="asia-northeast1"
+
+# ゾーン
+ZONE="asia-northeast1-a"
+```
+
+> 💡 **ヒント**: これらの値はコピー＆ペーストで使用できます。
+> 手順書内の `code-review-demo-12345` を `sacred-sol-475115-e2` に読み替えてください。
+
+### ✅ 切り替え完了チェックリスト
+
+- [ ] 新規プロジェクト（code-review-demo-12345）を削除した
+- [ ] デフォルトプロジェクトを既存プロジェクト（sacred-sol-475115-e2）に変更した
+- [ ] リージョン/ゾーンを設定した（asia-northeast1/asia-northeast1-a）
+- [ ] 請求アカウントがリンクされている（billingEnabled: true）
+- [ ] 必要なAPI（7個）が有効化されている
+- [ ] `gcloud config list` で設定を確認した
+
+すべて完了したら、**Part 2: Google OAuth設定**に進んでください。
 
 ---
 

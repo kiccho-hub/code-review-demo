@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
 from app.api.v1 import api_router
+from app.core.config import settings
 from app.core.exception_handlers import rate_limit_handler
 from app.core.rate_limiter import limiter
 
@@ -24,10 +25,10 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# CORS設定（開発環境用）
+# CORS設定（環境変数から読み込み、カンマ区切りで複数指定可能）
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=settings.get_cors_origins_list(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

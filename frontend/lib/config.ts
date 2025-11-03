@@ -5,19 +5,10 @@
 
 export const config = {
   /**
-   * バックエンドAPIのベースURL
-   * 本番環境では環境変数で上書き
+   * バックエンドAPIのベースURL（サーバーサイド専用）
+   * クライアントサイドには公開されない
    */
-  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
-
-  /**
-   * バックエンドAPIのベースURL（非公開用、SSR専用）
-   * NEXT_PUBLIC_BACKEND_URL と NEXT_PUBLIC_API_URL の両方に対応
-   */
-  backendUrl:
-    process.env.NEXT_PUBLIC_BACKEND_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    'http://localhost:8000',
+  backendUrl: process.env.BACKEND_API_URL || 'http://localhost:8000',
 
   /**
    * 実行環境（development / production / test）

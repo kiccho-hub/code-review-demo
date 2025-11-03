@@ -36,26 +36,13 @@ RUN useradd -m -u 1001 appuser && \
 # 非rootユーザーに切り替え
 USER appuser
 
-# アプリケーションポート
-EXPOSE 8000
-
-# ヘルスチェック設定（Cloud Runが定期的にチェック）
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:8000/health')" || exit 1
+# アプリケーションポート（Cloud Runデフォルト）
+EXPOSE 8080
 
 # 環境変数の設定（デフォルト値）
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
+ENV PORT=8080
 
-# 起動スクリプトを作成
-RUN echo '#!/bin/sh\n\
-echo "Starting application..."\n\
-echo "Running database migrations..."\n\
-alembic upgrade head\n\
-echo "Migrations completed."\n\
-echo "Starting FastAPI server..."\n\
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1\n\
-' > /app/start.sh && chmod +x /app/start.sh
-
-# アプリケーション起動
-CMD ["/app/start.sh"]
+# アプリケーション起動（uvicornを直接実行）
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

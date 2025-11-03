@@ -1,0 +1,38 @@
+# ===========================
+# Pre-built Dockerfile for Next.js 15
+# ビルド済みのstandaloneファイルを使用（高速デプロイ用）
+# ===========================
+
+FROM node:18-alpine
+
+WORKDIR /app
+
+# 本番環境設定
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# セキュリティのため非rootユーザーを作成
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+# publicフォルダをコピー（静的ファイル）
+COPY --chown=nextjs:nodejs public ./public
+
+# Standaloneサーバーとその依存関係をコピー
+# 既にビルド済みの.next/standaloneをコピー
+COPY --chown=nextjs:nodejs .next/standalone ./
+COPY --chown=nextjs:nodejs .next/static ./.next/static
+
+# 非rootユーザーに切り替え
+USER nextjs
+
+# ポート設定
+EXPOSE 3000
+
+# Next.jsサーバーの設定
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+# Next.jsサーバーを起動
+# standaloneモードではserver.jsを直接実行
+CMD ["node", "server.js"]

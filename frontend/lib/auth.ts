@@ -39,7 +39,7 @@ async function getOrCreateBackendUser(
 
   // ユーザーが存在しない場合、新規作成
   if (!backendUser) {
-    console.log('[AUTH] Creating new user in backend');
+    console.log('[AUTH] ユーザー登録処理を開始');
 
     backendUser = await createUser({
       email,
@@ -319,6 +319,6 @@ export const authOptions: NextAuthOptions = {
     },
   },
 
-  // デバッグモード: 開発環境でのみ有効化
-  debug: process.env.NODE_ENV === 'development',
+  // デバッグモード: 無効化（ログ出力を最小化）
+  debug: false,
 };

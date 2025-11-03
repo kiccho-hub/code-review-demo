@@ -65,8 +65,8 @@ User → Frontend → Backend(Proxy) → OpenAI API
 | 2 | ゲスト | オフライン | TinySwallow | ❌ | ❌ | ✅ データ保存なし |
 | 3 | ログイン | オンライン | TinySwallow | ✅ 非同期 | ❌ | ✅ DB保存のみ |
 | 4 | ログイン | オンライン | GPT-4o | ✅ 同期 | ❌ | ✅ DB保存のみ |
-| 5 | ログイン | オフライン | TinySwallow | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
-| 6 | ログイン | オフライン | GPT-4o | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
+| 5 | ログイン | オフライン | TinySwallow | ❌ | ❌ | ❌ 未実装 |
+| 6 | ログイン | オフライン | GPT-4o | ❌ | ❌ | ❌ 未実装 |
 
 ---
 
@@ -74,20 +74,7 @@ User → Frontend → Backend(Proxy) → OpenAI API
 
 ### 1. ゲスト × オンライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant S as SessionStorage
-
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行
-    T-->>F: レビュー結果（ストリーミング）
-    F-->>U: 結果表示
-    F->>S: 履歴保存（セッション限定）
-```
+![フロー](docs/assets/images/geust-online-review-flow.png)
 
 **特徴**:
 - DB保存なし（ゲストユーザー）
@@ -98,122 +85,53 @@ sequenceDiagram
 
 ### 2. ゲスト × オフライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant S as SessionStorage
-
-    Note over F: オフラインモード検知
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行（ローカル）
-    T-->>F: レビュー結果
-    F-->>U: 結果表示
-    F->>S: 履歴保存（セッション限定）
-    Note over F: GPT-4o選択不可（グレーアウト）
-```
+![フロー](docs/assets/images/geust-offline-review-flow.png)
 
 ---
 
 ### 3. ログイン × オンライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant I as IndexedDB
-    participant B as Backend
-    participant D as Database
+![フロー](docs/assets/images/login-online-tiny-swallow-review-flow.png)
 
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行
-    T-->>F: レビュー結果（ストリーミング）
-    F-->>U: 結果表示
-    F->>I: ローカル保存（即座）
-
-    Note over F,B: 非同期処理
-    F->>B: レビュー結果送信（バックグラウンド）
-    B->>B: データ検証
-    B->>D: chat_sessions作成/更新
-    B->>D: messages保存
-    B-->>F: 保存完了通知
-    F->>I: sync_status更新
-```
 
 **特徴**:
 - レビュー即座に表示（UX優先）
-- バックグラウンドでDB保存
-- 保存失敗してもユーザー体験に影響なし
+- 初回セッション: SessionとMessages作成 → /history/[id]に遷移してレビュー続行
+- 2回目以降: 既存SessionにMessages追加のみ
+- IndexedDBは使用しない（MVP版では未実装）
 
 ---
 
 ### 4. ログイン × オンライン × GPT-4o
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant I as IndexedDB
-    participant B as Backend
-    participant K as KMS
-    participant O as OpenAI API
-    participant D as Database
+![フロー](docs/assets/images/login-online-chat-gpt-review-flow.png)
 
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>B: レビューリクエスト
-    B->>B: JWT検証
-    B->>D: APIキー取得（暗号化済み）
-    B->>K: 復号化
-    K-->>B: 平文APIキー
-    B->>O: ChatCompletion（ストリーミング）
-
-    loop ストリーミング
-        O-->>B: チャンク
-        B-->>F: SSE/WebSocket
-        F-->>U: リアルタイム表示
-        F->>I: チャンク保存
-    end
-
-    B->>D: セッション・メッセージ保存
-    B-->>F: 完了通知
-    F->>I: sync_status更新
-
-    Note over B: APIキーをメモリから削除
-```
 
 **特徴**:
 - バックエンドプロキシ経由（セキュリティ）
+- プロンプトインジェクション検証（NG時は処理中断）
 - ストリーミング対応
-- リアルタイムDB保存
+- ストリーミング完了後、フロントエンドからDB保存リクエストを送信
+- 初回セッション: SessionとMessages作成 → /history/[id]に遷移してレビュー続行
+- 2回目以降: 既存SessionにMessages追加のみ
+- IndexedDBは使用しない（MVP版では未実装）
 
 ---
 
 ### 5. ログイン × オフライン × TinySwallow
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant I as IndexedDB
-    participant B as Backend
+![フロー](docs/assets/images/login-offline-tiny-swallow-review-flow.png)
 
-    Note over F: オフラインモード検知
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行（ローカル）
-    T-->>F: レビュー結果
-    F-->>U: 結果表示
-    F->>I: ローカル保存（is_synced: false）
+**特徴（MVP版）**:
+- オフライン時のレビュー実行（TinySwallowのみ）
+- データ保存なし（メモリのみ、ページリロードで消える）
 
-    Note over F: オンライン復帰時（MVP外）
-    F--xB: 同期処理（将来実装）
-```
+**特徴（将来実装 - MVP外）**:
+- オフライン時にLocalStorageへ一時保存
+- オンライン復帰を自動検知し「セッションを保存」ボタンをUI表示
+- ユーザーがボタンをクリックするとDB保存（Session + Messages）
+- 保存後に/history/[session_id]へ遷移してレビュー続行
+- LocalStorageから保存済みデータを削除
 
 ---
 
@@ -227,25 +145,7 @@ sequenceDiagram
 - DB保存: ❌（オフラインのため不可）
 - ローカル保存: ✅ IndexedDB
 
-```mermaid
-sequenceDiagram
-    participant U as ユーザー
-    participant F as Frontend
-    participant T as TinySwallow(WASM)
-    participant I as IndexedDB
-
-    Note over F: オフラインモード検知
-    Note over F: GPT-4o選択状態を検出
-    F->>F: TinySwallowに自動切り替え
-    F-->>U: Toast通知表示（5秒間）
-    Note over U,F: "オフラインのため、モデルを<br/>TinySwallowに切り替えました。"
-    U->>F: コード入力
-    F->>F: 入力検証
-    F->>T: 推論実行
-    T-->>F: レビュー結果（ストリーミング）
-    F-->>U: 結果表示
-    F->>I: 履歴保存（ローカルのみ）
-```
+![フロー](docs/assets/images/login-offline-chat-gpt-review-flow.png)
 
 ---
 
@@ -257,11 +157,11 @@ sequenceDiagram
 |------------|------------|------|---------|
 | **ゲスト** | データ保存なし | ページリロードで消えてOK | ✅ 実装済み |
 | **ログイン（オンライン）** | DB保存のみ | サーバー永続化、複数デバイス同期 | ✅ 実装予定 |
-| **ログイン（オフライン）** | 保存なし | オンライン復帰後に新規保存 | ⏸️ 将来実装（LocalStorage） |
+| **ログイン（オフライン）** | データ保存なし | メモリのみ、ページリロードで消える | ❌ 未実装 |
 
 ### 将来の拡張（MVP外）
 
-**オフライン対応の強化**:
+**オフライン対応の強化（Phase 20以降で実装予定）**:
 - ログインユーザーがオフライン時にLocalStorageに一時保存
 - オンライン復帰時に自動的にDBへ同期
 - 同期待ちキューの実装

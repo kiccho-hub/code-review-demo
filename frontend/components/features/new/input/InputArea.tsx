@@ -70,6 +70,7 @@ const InputArea = ({
           hasApiKey={hasApiKey}
           isOnline={isOnline}
           isTinySwallowAvailable={isTinySwallowAvailable}
+          isInitializing={isInitializing}
           selectedModel={selectedModel}
           onModelChange={onModelChange}
           perspective={perspective}

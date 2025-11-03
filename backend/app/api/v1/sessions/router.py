@@ -220,6 +220,7 @@ async def create_session(
             )
 
         # 新規セッションを作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         new_session = ChatSession(
             user_id=session_data.user_id,
             title=session_data.title,
@@ -273,31 +274,34 @@ async def create_review_session(
     """
     try:
         # 1. Session作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         new_session = ChatSession(
             user_id=current_user.id,
-            title=request.title,  # ユーザー質問の先頭50文字
-            language=request.assistant_message.language,  # assistantメッセージから
-            model=request.assistant_message.model_name,  # assistantメッセージから
+            title=request.title,
+            language=request.assistant_message.language,
+            model=request.assistant_message.model_name,
         )
         db.add(new_session)
         await db.flush()  # IDを取得するためflush
 
         # 2. userメッセージ作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         user_message = Message(
             chat_session_id=new_session.id,
             role="user",
-            content=request.user_message.content,  # 質問のみ
-            code=request.user_message.code,  # originalCode
+            content=request.user_message.content,
+            code=request.user_message.code,
             language=request.user_message.language,
         )
         db.add(user_message)
 
         # 3. assistantメッセージ作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         assistant_message = Message(
             chat_session_id=new_session.id,
             role="assistant",
-            content=request.assistant_message.content,  # Markdownレスポンス
-            code=request.assistant_message.code,  # improvedCode
+            content=request.assistant_message.content,
+            code=request.assistant_message.code,
             language=request.assistant_message.language,
             model_name=request.assistant_message.model_name,
         )
@@ -380,11 +384,11 @@ async def update_session(
         # 部分更新: Noneでないフィールドのみ更新
         # SQLAlchemy ORMは実行時に適切な型変換を行う
         if session_data.title is not None:
-            session.title = session_data.title  # type: ignore
+            session.title = session_data.title
         if session_data.language is not None:
-            session.language = session_data.language  # type: ignore
+            session.language = session_data.language
         if session_data.model is not None:
-            session.model = session_data.model  # type: ignore
+            session.model = session_data.model
 
         await db.commit()
         await db.refresh(session)
@@ -455,6 +459,7 @@ async def append_messages(
             )
 
         # 2. userメッセージ作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         user_message = Message(
             chat_session_id=session.id,
             role="user",
@@ -465,6 +470,7 @@ async def append_messages(
         db.add(user_message)
 
         # 3. assistantメッセージ作成
+        # SQLAlchemy ORMは実行時に適切な型変換を行う
         assistant_message = Message(
             chat_session_id=session.id,
             role="assistant",
@@ -477,9 +483,9 @@ async def append_messages(
 
         # 4. Sessionのmodel/language更新（最新assistantメッセージと同期）
         # SQLAlchemy ORMは実行時に適切な型変換を行う
-        session.model = request.assistant_message.model_name  # type: ignore
+        session.model = request.assistant_message.model_name
         if request.assistant_message.language:
-            session.language = request.assistant_message.language  # type: ignore
+            session.language = request.assistant_message.language
 
         # コミット
         await db.commit()
@@ -565,7 +571,7 @@ async def delete_session(
 
         # セッションをソフトデリート
         # SQLAlchemy ORMは実行時に適切な型変換を行う
-        session.deleted_at = now  # type: ignore
+        session.deleted_at = now
         print(f"[DELETE SESSION] Soft-deleting session: {session_id}")
 
         # 紐づくメッセージもカスケードでソフトデリート

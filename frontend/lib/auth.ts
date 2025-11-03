@@ -209,7 +209,15 @@ export const authOptions: NextAuthOptions = {
     },
 
     async session({ session, token }) {
-      // エラーがある場合はセッションを無効化（nullを返す）
+      // ゲストユーザー（未認証）の場合はセッション情報が存在しないため、
+      // token.userIdが存在しない場合はnullを返す（エラーログなし）
+      if (!token.userId) {
+        // ゲストユーザーの場合は静かにnullを返す
+        // biome-ignore lint/suspicious/noExplicitAny: NextAuth.js requires returning null for guest users
+        return null as any;
+      }
+
+      // エラーがある場合はセッションを無効化（認証済みユーザーのみ）
       if (token.error) {
         console.error(
           '[AUTH ERROR] Session creation failed due to token error:',
@@ -228,9 +236,8 @@ export const authOptions: NextAuthOptions = {
         return null as any;
       }
 
-      // セッションオブジェクトにユーザー情報を追加（nullチェック強化）
-      // ゲストユーザー（未認証）の場合、tokenにuserIdが存在しない可能性がある
-      if (session.user && token.userId) {
+      // セッションオブジェクトにユーザー情報を追加
+      if (session.user) {
         session.user.id = token.userId as string; // UUID
         session.user.email = token.email as string;
         session.user.name = token.name as string;

@@ -3,10 +3,11 @@ Message model representing individual messages in chat sessions.
 """
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, Text
+from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.models.base import Base
@@ -32,31 +33,44 @@ class Message(Base):
 
     __tablename__ = "messages"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    chat_session_id = Column(
+    # SQLAlchemy 2.0スタイルの型アノテーション（型チェッカー対応）
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    chat_session_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("chat_sessions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    role = Column(String(20), nullable=False)  # 'user' or 'assistant'
-    content = Column(Text, nullable=False)
-    code = Column(Text, nullable=True)  # user: originalCode / assistant: improvedCode
-    language = Column(String(50), nullable=True)  # 各メッセージの言語
-    review_perspective = Column(
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False
+    )  # 'user' or 'assistant'
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )  # user: originalCode / assistant: improvedCode
+    language: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )  # 各メッセージの言語
+    review_perspective: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )  # レビュー観点（Phase 13で実装）
-    model_name = Column(String(50), nullable=True)  # 'TinySwallow-1.5B' or 'GPT-4o'
-    created_at = Column(
+    model_name: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )  # 'TinySwallow-1.5B' or 'GPT-4o'
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
     )
-    deleted_at = Column(DateTime(timezone=True), nullable=True)  # Soft delete
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )  # Soft delete
 
     # Relationships
     chat_session = relationship("ChatSession", back_populates="messages")

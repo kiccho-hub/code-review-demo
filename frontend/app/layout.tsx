@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { getServerSession } from 'next-auth';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
+import { authOptions } from '@/lib/auth';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -22,16 +24,21 @@ export function generateViewport() {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // サーバーサイドでセッションを取得してSessionProviderに渡す
+  // これにより、クライアント側での不要なセッション取得を防ぎ、
+  // ゲストユーザーの場合のエラーを回避する
+  const session = await getServerSession(authOptions);
+
   return (
     <html lang="ja">
       <body>
         <ServiceWorkerRegistration />
-        <Providers>{children}</Providers>
+        <Providers session={session}>{children}</Providers>
       </body>
     </html>
   );

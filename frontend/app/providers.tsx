@@ -8,6 +8,7 @@
 import { CacheProvider } from '@emotion/react';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
+import type { Session } from 'next-auth';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
@@ -23,15 +24,22 @@ import { settingsTheme } from '@/lib/theme/settingsTheme';
  * Emotionキャッシュを適切に設定している
  *
  * @param children - 子コンポーネント
+ * @param session - サーバーサイドで取得したセッション情報（ゲストの場合はnull）
  */
-export const Providers = ({ children }: { children: ReactNode }) => {
+export const Providers = ({
+  children,
+  session,
+}: {
+  children: ReactNode;
+  session: Session | null;
+}) => {
   // Emotionキャッシュを初回レンダリング時のみ生成
   const emotionCache = useMemo(() => createEmotionCache(), []);
 
   return (
     <CacheProvider value={emotionCache}>
       <ToastProvider>
-        <SessionProvider>
+        <SessionProvider session={session}>
           <ThemeProvider theme={settingsTheme}>
             <CssBaseline />
             {children}

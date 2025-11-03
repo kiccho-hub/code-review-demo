@@ -493,6 +493,22 @@ const CodeReviewClient = ({
     prevIsOnlineRef.current = isOnline;
   }, [isOnline, showToast]);
 
+  // オフライン時のGPT-4o→TinySwallow自動切り替え（Phase 13）
+  useEffect(() => {
+    // GPT-4o選択中 かつ オフライン検知
+    if (selectedModel === MODEL_NAMES.GPT4O && !isOnline) {
+      // 自動的にTinySwallowに切り替え
+      setSelectedModel(MODEL_NAMES.TINYSWALLOW);
+
+      // Toast通知表示（5秒間）
+      showToast(
+        'オフラインのため、モデルをTinySwallowに切り替えました。',
+        'info',
+        { autoHideDuration: 5000 }
+      );
+    }
+  }, [selectedModel, isOnline, showToast]);
+
   // クリーンアップ
   useEffect(() => {
     return () => {
@@ -547,6 +563,7 @@ const CodeReviewClient = ({
                   hasApiKey={hasApiKey}
                   isOnline={isOnline}
                   isTinySwallowAvailable={canExecuteReview}
+                  isInitializing={isInitializing}
                   selectedModel={selectedModel}
                   onModelChange={setSelectedModel}
                   perspective={perspective}

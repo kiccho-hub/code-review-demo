@@ -61,7 +61,6 @@
 - ユーザー → チャットセッション: 1対多
 - チャットセッション → メッセージ: 1対多
 - チャットセッション → コード: 1対多
-- ユーザー → カスタムレビュー観点: 1対多
 
 **RDBが最適な理由**:
 - このような明確なリレーションシップはRDBで自然に表現可能
@@ -75,7 +74,6 @@
 ```mermaid
 erDiagram
     users ||--o{ chat_sessions : has
-    users ||--o{ user_custom_perspectives : has
     chat_sessions ||--o{ messages : contains
 
     users {
@@ -114,16 +112,6 @@ erDiagram
         timestamp deleted_at
     }
 
-    user_custom_perspectives {
-        uuid id PK
-        uuid user_id FK
-        varchar title
-        text prompt
-        integer display_order
-        boolean is_active
-        timestamp created_at
-        timestamp updated_at
-    }
 ```
 
 **注記**:
@@ -228,26 +216,6 @@ erDiagram
 
 ---
 
-#### user_custom_perspectivesテーブル（新規）
-
-| カラム名 | データ型 | NULL可否 | 説明 |
-|---------|---------|---------|------|
-| `id` | UUID | PK | 主キー |
-| `user_id` | UUID | FK, NOT NULL | ユーザーID |
-| `title` | VARCHAR(10) | NOT NULL | 観点名（最大10文字） |
-| `prompt` | TEXT | NOT NULL | カスタムプロンプト（最大1000文字） |
-| `display_order` | INTEGER | DEFAULT 0 | 表示順 |
-| `is_active` | BOOLEAN | DEFAULT true | 有効フラグ |
-| `created_at` | TIMESTAMP | NOT NULL | 作成日時 |
-| `updated_at` | TIMESTAMP | NOT NULL | 更新日時 |
-
-**制約**:
-- `(user_id, title)`の組み合わせは一意（UNIQUE制約）
-- ユーザー削除時はCASCADE削除
-- 1ユーザーあたり最大3個まで（アプリケーション層で制御）
-
----
-
 ## 🔍 インデックス戦略
 
 ### 基本方針
@@ -273,10 +241,6 @@ erDiagram
 - `idx_messages_session_role` (chat_session_id, role) - ユーザー/AIメッセージの絞り込み
 - `idx_messages_deleted_at` (deleted_at) - ソフトデリート除外クエリ高速化
 - `idx_messages_created_at` (created_at) - 時系列ソート高速化
-
-**user_custom_perspectivesテーブル**:
-- `idx_custom_perspectives_user_id` (user_id) - FK、ユーザー別観点取得
-- `idx_custom_perspectives_user_active` (user_id, is_active, display_order) - 有効な観点の順序取得
 
 ---
 

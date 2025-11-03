@@ -216,14 +216,14 @@ ELSE IF ログイン状態 AND APIキー登録済み:
 | 2 | ゲスト | オフライン | TinySwallow | ❌ | ❌ | ✅ データ保存なし |
 | 3 | ログイン | オンライン | TinySwallow | ✅ 非同期 | ❌ | ✅ DB保存のみ |
 | 4 | ログイン | オンライン | GPT-4o | ✅ 同期 | ❌ | ✅ DB保存のみ |
-| 5 | ログイン | オフライン | TinySwallow | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
-| 6 | ログイン | オフライン | GPT-4o | ❌ | ⏸️ 将来実装（LocalStorage） | ❌ 未実装 |
+| 5 | ログイン | オフライン | TinySwallow | ❌ | ❌ | ❌ 未実装 |
+| 6 | ログイン | オフライン | GPT-4o | ❌ | ❌ | ❌ 未実装 |
 
 **データ保存戦略（MVP版）**:
 - **ゲストユーザー**: データ保存なし（ページリロードで消えてOK、プライバシー重視）
 - **ログインユーザー（オンライン）**: DB保存のみ（サーバー永続化、複数デバイス同期）
-- **ログインユーザー（オフライン）**: 保存なし（オンライン復帰後に新規保存）
-- **将来の拡張（⏸️ MVP外）**: オフライン時LocalStorage一時保存 → オンライン復帰時DB同期
+- **ログインユーザー（オフライン）**: データ保存なし（メモリのみ、ページリロードで消える）
+- **将来の拡張（⏸️ MVP外）**: オフライン時LocalStorage一時保存 → オンライン復帰時DB同期（Phase 20以降で実装予定）
 
 ### 7. プロンプトインジェクション対策
 
@@ -551,8 +551,7 @@ signIn('google', { callbackUrl: ROUTES.NEW });
 - [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
 - [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
 - [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、E2Eテスト
-- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング）
-- [docs/development-guide.md](docs/development-guide.md) - セットアップ、開発フロー（未実装）
+- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング、セットアップ、開発フロー）
 
 ## 📚 実装ガイド参照システム
 

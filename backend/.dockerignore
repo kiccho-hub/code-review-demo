@@ -1,0 +1,105 @@
+# ===========================
+# Docker build時に除外するファイル
+# ===========================
+
+# Python関連
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.coverage.*
+htmlcov
+*.cover
+*.log
+*.egg-info
+*.egg
+dist
+build
+*.whl
+
+# Virtual Environment
+venv
+env
+ENV
+.venv
+.env.local
+virtualenv
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-workspace
+*.sublime-project
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+README.md
+docs
+*.md
+
+# Docker files
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.yaml
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+.circleci
+
+# Testing
+tests
+test_*.py
+*_test.py
+conftest.py
+pytest.ini
+.hypothesis
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+tmp
+temp
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+
+# Alembic local files（本番は新規作成）
+alembic.ini.local
+alembic.ini.example
+
+# OS specific
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride

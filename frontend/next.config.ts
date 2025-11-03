@@ -5,6 +5,10 @@ const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin');
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  // Docker/Cloud Run デプロイ用にstandaloneモードを有効化
+  // これにより、必要最小限のファイルのみが.next/standaloneに生成される
+  output: 'standalone',
+
   // Monaco Editorのトランスパイル設定
   transpilePackages: ['monaco-editor'],
 

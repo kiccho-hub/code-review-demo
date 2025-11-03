@@ -190,7 +190,7 @@
 - TinySwallowとGPT-4oの両方でサポート
 
 **差分表示・適用機能**:
-- Monaco Editor Diff Viewerで改善前後のコードを並べて比較表示
+- Monaco Editor Diff Viewerで改善前後のコードを並べて比較表示（Monaco Diff EditorはMVPではスキップ）
 - 差分ハイライトで追加・削除・変更箇所を視覚的に確認
 - コピーボタンで改善コードをクリップボードにコピー可能
 

@@ -14,8 +14,12 @@ from app.models.chat_session import ChatSession
 from app.models.message import Message
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
+from app.services.encryption_factory import EncryptionFactory
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+# 環境に応じた暗号化サービスを取得
+encryption_service = EncryptionFactory.get_encryption_service()
 
 
 @router.post("/", response_model=UserResponse)
@@ -147,12 +151,14 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)) -> UserResp
     """
     ユーザー情報を取得する。
 
+    APIキーが存在する場合は復号化してマスク表示する。
+
     Args:
         user_id: ユーザーID（UUID文字列）
         db: データベースセッション
 
     Returns:
-        ユーザー情報
+        ユーザー情報（APIキーはマスク済み）
 
     Raises:
         HTTPException: ユーザーが見つからない場合
@@ -169,7 +175,28 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)) -> UserResp
                 status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
             )
 
-        return user
+        # APIキーが存在する場合は復号化してマスク表示
+        masked_key = None
+        if user.openai_api_key_encrypted:
+            try:
+                decrypted_key = await encryption_service.decrypt(
+                    user.openai_api_key_encrypted
+                )
+                masked_key = f"sk-...{decrypted_key[-4:]}"
+            except Exception:
+                # 復号化失敗時（暗号化方式変更時等）はNoneを返す
+                masked_key = None
+
+        # UserResponseを返す際にマスク済みキーを設定
+        return UserResponse(
+            id=user.id,
+            email=user.email,
+            name=user.name,
+            image=user.image,
+            openai_api_key_encrypted=masked_key,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+        )
 
     except HTTPException:
         raise

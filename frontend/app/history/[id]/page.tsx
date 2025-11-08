@@ -8,7 +8,7 @@ import {
   getUserServer,
 } from '@/lib/api/server';
 import { authOptions } from '@/lib/auth';
-import { ROUTES } from '@/lib/constants';
+import { MODEL_NAMES, ROUTES, type ModelName } from '@/lib/constants';
 
 /**
  * 過去のレビュー詳細ページ（Server Component）
@@ -98,6 +98,18 @@ const HistoryDetailPage = async ({
     hasApiKey = !!user?.openai_api_key_encrypted;
   }
 
+  // 最新のモデルを取得（セッションに保存されている）
+  // バックエンドの値: 'tinyswallow' | 'gpt-4o' | null
+  const sessionModel = reviewSession.model;
+  let initialSelectedModel: ModelName = MODEL_NAMES.TINYSWALLOW; // デフォルト
+
+  if (sessionModel === 'gpt-4o') {
+    initialSelectedModel = MODEL_NAMES.GPT4O;
+  } else if (sessionModel === 'tinyswallow') {
+    initialSelectedModel = MODEL_NAMES.TINYSWALLOW;
+  }
+  // null or 不明な値の場合はデフォルト（TinySwallow）を使用
+
   // サイドバー用の履歴データを取得（認証済みの場合のみ、最新10件）
   const recentSessions = session?.user?.id
     ? await getSessionsServer({ limit: 10 })
@@ -112,6 +124,7 @@ const HistoryDetailPage = async ({
       initialMessages={initialMessages}
       initialOriginalCode={initialOriginalCode}
       initialImprovedCode={initialImprovedCode}
+      initialSelectedModel={initialSelectedModel}
       recentSessions={recentSessions}
     />
   );

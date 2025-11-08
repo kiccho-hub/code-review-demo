@@ -13,10 +13,14 @@ from app.schemas.api_key import (
     ApiKeyStatusResponse,
     ApiKeyUpdateRequest,
 )
+from app.services.encryption_factory import EncryptionFactory
 from app.services.openai_service import OpenAIService
 
 router = APIRouter(prefix="/api-keys", tags=["api-keys"])
 logger = logging.getLogger(__name__)
+
+# 環境に応じた暗号化サービスを取得
+encryption_service = EncryptionFactory.get_encryption_service()
 
 
 def mask_api_key(api_key: str) -> str:
@@ -60,17 +64,27 @@ async def get_api_key_status(
         )
 
     # APIキーが登録されているか確認
-    api_key_value = user.openai_api_key_encrypted
-    is_registered = bool(api_key_value is not None and api_key_value != "")
+    encrypted_key = user.openai_api_key_encrypted
+    is_registered = bool(encrypted_key is not None and encrypted_key != "")
 
     logger.info(
         f"[API KEY STATUS] User {user.id}: "
-        f"api_key_value={'EXISTS' if api_key_value else 'NULL'}, "
+        f"api_key_value={'EXISTS' if encrypted_key else 'NULL'}, "
         f"is_registered={is_registered}"
     )
 
-    # 登録済みの場合はマスク表示
-    masked_key = mask_api_key(str(api_key_value)) if is_registered else None
+    # 登録済みの場合は復号化してマスク表示
+    masked_key = None
+    if is_registered:
+        try:
+            decrypted_key = await encryption_service.decrypt(encrypted_key)
+            masked_key = f"sk-...{decrypted_key[-4:]}"
+        except Exception as e:
+            logger.warning(
+                f"[API KEY STATUS] Failed to decrypt API key for user {user.id}: {e}"
+            )
+            # 復号化失敗時（暗号化方式変更時など）はNoneを返す
+            masked_key = None
 
     logger.info(
         f"[API KEY STATUS] Returning: is_registered={is_registered}, masked_key={masked_key}"
@@ -87,6 +101,9 @@ async def register_api_key(
 ):
     """
     新規APIキーを登録
+
+    本番環境: KMSで暗号化してDB保存
+    ローカル環境: 平文でDB保存
 
     Args:
         request: APIキー登録リクエスト
@@ -124,8 +141,11 @@ async def register_api_key(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
-    # 3. 平文でDBに保存（MVP版）
-    user.openai_api_key_encrypted = request.api_key
+    # 3. 環境に応じて暗号化（本番: KMS、ローカル: 平文）
+    encrypted_key = await encryption_service.encrypt(request.api_key)
+
+    # 4. DB保存
+    user.openai_api_key_encrypted = encrypted_key
 
     try:
         await db.commit()
@@ -140,8 +160,8 @@ async def register_api_key(
             detail="APIキーの保存に失敗しました",
         ) from e
 
-    # 4. マスク表示で返却
-    masked_key = mask_api_key(request.api_key)
+    # 5. マスク表示用に元のキーを使用
+    masked_key = f"sk-...{request.api_key[-4:]}"
 
     # ログにはユーザーIDとマスク済みキーのみ記録
     logger.info(f"API key registered for user_id={user.id}, masked_key={masked_key}")
@@ -157,6 +177,9 @@ async def update_api_key(
 ):
     """
     既存のAPIキーを更新
+
+    本番環境: KMSで暗号化してDB保存
+    ローカル環境: 平文でDB保存
 
     Args:
         request: APIキー更新リクエスト
@@ -187,8 +210,11 @@ async def update_api_key(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
-    # 3. 平文でDBに更新（MVP版）
-    user.openai_api_key_encrypted = request.api_key
+    # 3. 環境に応じて暗号化（本番: KMS、ローカル: 平文）
+    encrypted_key = await encryption_service.encrypt(request.api_key)
+
+    # 4. DB更新
+    user.openai_api_key_encrypted = encrypted_key
 
     try:
         await db.commit()
@@ -203,8 +229,8 @@ async def update_api_key(
             detail="APIキーの更新に失敗しました",
         ) from e
 
-    # 4. マスク表示で返却
-    masked_key = mask_api_key(request.api_key)
+    # 5. マスク表示用に元のキーを使用
+    masked_key = f"sk-...{request.api_key[-4:]}"
 
     # ログにはユーザーIDとマスク済みキーのみ記録
     logger.info(f"API key updated for user_id={user.id}, masked_key={masked_key}")

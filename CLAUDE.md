@@ -360,6 +360,39 @@ export default async function NewPage() {
 }
 ```
 
+### 履歴ページでの初期状態復元パターン
+```typescript
+// app/history/[id]/page.tsx (Server Component)
+// セッション情報からモデルを復元し、CodeReviewClientに渡す
+const reviewSession = await getSessionWithMessagesServer(sessionId);
+
+// バックエンドの値（'tinyswallow' | 'gpt-4o' | null）をModelName型にマッピング
+const sessionModel = reviewSession.model;
+let initialSelectedModel: ModelName = MODEL_NAMES.TINYSWALLOW;
+
+if (sessionModel === 'gpt-4o') {
+  initialSelectedModel = MODEL_NAMES.GPT4O;
+} else if (sessionModel === 'tinyswallow') {
+  initialSelectedModel = MODEL_NAMES.TINYSWALLOW;
+}
+
+return (
+  <CodeReviewClient
+    session={session}
+    hasApiKey={hasApiKey}
+    initialMessages={initialMessages}
+    initialSelectedModel={initialSelectedModel} // ← 過去の選択モデルを復元
+    recentSessions={recentSessions}
+  />
+);
+```
+
+**重要なポイント**:
+- Chat_Sessions.modelカラムには最新のレビュー実行時のモデル名が保存される
+- 履歴ページでは過去のセッション情報から初期選択モデルを復元
+- バックエンドの値（小文字スネークケース）をフロントエンドの型（ModelName）に安全にマッピング
+- 新規レビューページでは`initialSelectedModel`を渡さず、デフォルト値（TinySwallow）を使用
+
 ### ストリーミングレスポンスパース（StreamParser）
 
 **アーキテクチャ**: AIのストリーミングレスポンスを段階的にパースし、レビュー本文とコードを分離する。
@@ -1167,6 +1200,484 @@ lsof -i :5432  # PostgreSQL
 # プロセス終了
 kill -9 <PID>
 ```
+
+---
+
+## 🚀 本番環境ビルド・デプロイ
+
+このセクションでは、GCP Cloud Runへの本番環境デプロイ方法を説明します。
+
+### 📋 デプロイ前の必須確認事項
+
+**1. 環境要件**:
+- GCPプロジェクト作成済み
+- Cloud SQL（PostgreSQL 15）起動済み
+- Secret Manager設定済み（db-password, google-client-id, google-client-secret, nextauth-secret）
+- Artifact Registry作成済み（`asia-northeast1-docker.pkg.dev/{PROJECT_ID}/code-review-demo`）
+- gcloud CLI認証済み
+
+**2. 環境変数準備**:
+```bash
+export PROJECT_ID="your-gcp-project-id"
+export REGION="asia-northeast1"
+export CLOUD_SQL_CONNECTION_NAME="your-connection-name"  # 例: project:region:instance
+```
+
+### 🐳 Dockerビルドとプッシュ
+
+**重要**: Cloud RunはAMD64アーキテクチャを要求するため、ARM Mac（M1/M2/M3）では`--platform linux/amd64`フラグが必須です。
+
+#### フロントエンド（Next.js）
+
+```bash
+cd frontend
+
+# 1. マルチステージビルド（最適化済み）
+docker build --platform linux/amd64 \
+  -t asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-frontend:latest \
+  .
+
+# 2. Artifact Registryにプッシュ
+docker push asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-frontend:latest
+```
+
+**Dockerfileの構成**（`frontend/Dockerfile`）:
+- **Stage 1（deps）**: 依存関係インストール（npm ci）
+- **Stage 2（builder）**: Next.js standaloneビルド
+- **Stage 3（runner）**: 最小ランタイム（Node.js Alpine、non-rootユーザー）
+
+**最適化ポイント**:
+- `.dockerignore`で`node_modules`、`.next`を除外
+- Multi-stage buildで最終イメージサイズを削減（約150MB）
+- 非rootユーザー（nextjs:nodejs）でセキュリティ強化
+
+#### バックエンド（FastAPI）
+
+```bash
+cd backend
+
+# 1. FastAPIコンテナビルド
+docker build --platform linux/amd64 \
+  -t asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-backend:latest \
+  .
+
+# 2. Artifact Registryにプッシュ
+docker push asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-backend:latest
+```
+
+**Dockerfileの構成**（`backend/Dockerfile`）:
+- ベースイメージ: Python 3.11-slim
+- Alembicマイグレーション対応
+- Uvicorn ASGI サーバー（ポート8080）
+- docker-entrypoint.sh経由で起動
+
+**docker-entrypoint.sh**（`backend/scripts/docker-entrypoint.sh`）:
+```bash
+#!/bin/bash
+set -e
+
+# 注: マイグレーションは別途手動実行（コールドスタート最適化のため）
+# alembic upgrade head
+
+# Uvicorn起動（ポート8080、全インターフェイスバインド）
+exec uvicorn app.main:app --host 0.0.0.0 --port 8080
+```
+
+### 📦 Cloud Runデプロイ（service.yaml必須）
+
+**重要**: フロントエンドとバックエンドの両方で`service.yaml`を使用してデプロイします。
+
+#### フロントエンド
+
+**service.yaml方式**（`frontend/service.yaml`）:
+
+```bash
+cd frontend
+
+# service.yamlを使ってデプロイ
+gcloud run services replace service.yaml --region=asia-northeast1
+```
+
+**service.yamlの主要設定**（`frontend/service.yaml`）:
+```yaml
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: code-review-frontend
+  labels:
+    cloud.googleapis.com/location: asia-northeast1
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '10'
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 1200
+      serviceAccountName: {PROJECT_NUMBER}-compute@developer.gserviceaccount.com
+
+      containers:
+        - image: asia-northeast1-docker.pkg.dev/{PROJECT_ID}/code-review-demo/code-review-frontend:latest
+          ports:
+            - name: http1
+              containerPort: 3000
+
+          env:
+            - name: NEXTAUTH_URL
+              value: 'https://code-review-frontend-{PROJECT_NUMBER}.asia-northeast1.run.app'
+            - name: BACKEND_API_URL
+              value: 'https://code-review-backend-{PROJECT_NUMBER}.asia-northeast1.run.app'
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nextauth-secret
+                  key: latest
+            - name: GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: google-client-id
+                  key: latest
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: google-client-secret
+                  key: latest
+
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+
+  traffic:
+    - percent: 100
+      latestRevision: true
+```
+
+#### バックエンド
+
+**service.yaml方式**（`backend/service.yaml`）:
+
+```bash
+cd backend
+
+# service.yamlを使ってデプロイ
+gcloud run services replace service.yaml --region=asia-northeast1
+```
+
+**service.yamlの主要設定**（`backend/service.yaml`）:
+```yaml
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: code-review-backend
+  labels:
+    cloud.googleapis.com/location: asia-northeast1
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/ingress-status: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '10'
+        # Cloud SQL接続設定
+        run.googleapis.com/cloudsql-instances: {PROJECT_ID}:asia-northeast1:codereviewer-db
+        # コールドスタート最適化
+        run.googleapis.com/startup-cpu-boost: 'true'
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: {PROJECT_NUMBER}-compute@developer.gserviceaccount.com
+
+      containers:
+        - image: asia-northeast1-docker.pkg.dev/{PROJECT_ID}/code-review-demo/code-review-backend:latest
+          ports:
+            - name: http1
+              containerPort: 8080
+
+          env:
+            # Cloud SQL接続設定
+            - name: CLOUD_SQL_CONNECTION_NAME
+              value: {PROJECT_ID}:asia-northeast1:codereviewer-db
+            - name: DB_USER
+              value: codereviewer
+            - name: DB_HOST
+              value: /cloudsql/{PROJECT_ID}:asia-northeast1:codereviewer-db
+            - name: DB_PORT
+              value: '5432'
+            - name: DB_NAME
+              value: codereviewer_db
+
+            # アプリケーション設定
+            - name: APP_NAME
+              value: Code Review Backend
+            - name: CORS_ORIGINS
+              value: https://code-review-frontend-{PROJECT_NUMBER}.asia-northeast1.run.app
+            - name: ENVIRONMENT
+              value: production
+
+            # Secret Manager参照
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: db-password
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: nextauth-secret
+
+            # KMS設定（APIキー暗号化用）
+            - name: GCP_PROJECT_ID
+              value: {PROJECT_ID}
+            - name: GCP_LOCATION
+              value: asia-northeast1
+            - name: KMS_KEY_RING_NAME
+              value: code-review-keyring
+            - name: KMS_CRYPTO_KEY_NAME
+              value: apikey-encryption-key
+
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+
+          # コールドスタート対策
+          startupProbe:
+            timeoutSeconds: 240
+            periodSeconds: 240
+            failureThreshold: 1
+            tcpSocket:
+              port: 8080
+
+  traffic:
+    - percent: 100
+      latestRevision: true
+```
+
+**主要な設定**:
+- **startup-cpu-boost**: コールドスタート時にCPUブースト（起動高速化）
+- **startupProbe**: 初回起動時の待機時間を最大240秒に設定
+- **minScale削除**: デフォルト0（完全スケールダウン可能）
+
+**環境変数の管理方針**:
+- **Secret Manager**: 機密情報（DB_PASSWORD、NEXTAUTH_SECRET、Google OAuth認証情報）
+- **直接指定**: 非機密情報（URL、DB接続情報、アプリ名）
+
+**Cloud SQL接続**:
+- `run.googleapis.com/cloudsql-instances`アノテーションでCloud SQL Proxyを有効化
+- UNIXソケット経由で接続（`DB_HOST=/cloudsql/{CONNECTION_NAME}`）
+- サービスアカウントに`roles/cloudsql.client`権限が必要
+
+### 🔄 データベースマイグレーション（本番環境）
+
+**重要**: コールドスタート最適化のため、マイグレーションはコンテナ起動時ではなく**デプロイ前に手動実行**します。
+
+#### ローカルからCloud SQLへマイグレーション
+
+**1. Cloud SQL Proxyセットアップ**:
+```bash
+# Cloud SQL Proxyダウンロード（初回のみ）
+curl -o cloud-sql-proxy https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.8.0/cloud-sql-proxy.darwin.arm64
+chmod +x cloud-sql-proxy
+
+# ポート5433でプロキシ起動（ローカルPostgreSQLとポート競合回避）
+./cloud-sql-proxy --port 5433 ${CLOUD_SQL_CONNECTION_NAME} &
+```
+
+**2. Alembic実行**:
+```bash
+cd backend
+
+# 環境変数設定（DB_PASSWORDはSecret Managerから取得）
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+export DB_HOST=127.0.0.1
+export DB_PORT=5433
+export DB_USER=codereviewer
+export DB_NAME=codereviewer_db
+
+# マイグレーション実行
+./scripts/run_migration.sh
+
+# または直接Alembic実行
+# alembic upgrade head
+```
+
+**3. Cloud SQL Proxy終了**:
+```bash
+pkill cloud-sql-proxy
+```
+
+### 🔐 Secret Manager管理
+
+**シークレットの作成**:
+```bash
+# DB パスワード
+echo -n "your-db-password" | gcloud secrets create db-password --data-file=-
+
+# NextAuth Secret
+openssl rand -base64 32 | gcloud secrets create nextauth-secret --data-file=-
+
+# Google OAuth
+echo -n "your-google-client-id" | gcloud secrets create google-client-id --data-file=-
+echo -n "your-google-client-secret" | gcloud secrets create google-client-secret --data-file=-
+```
+
+**シークレットの更新**:
+```bash
+# 新しいバージョンを追加
+echo -n "new-value" | gcloud secrets versions add secret-name --data-file=-
+
+# Cloud Runは自動的に最新バージョン（:latest）を参照
+```
+
+**IAM権限設定**:
+```bash
+# Cloud RunサービスアカウントにSecret Managerアクセス権限を付与
+gcloud projects add-iam-policy-binding ${PROJECT_ID} \
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --role="roles/secretmanager.secretAccessor"
+```
+
+### ⚡ デプロイワークフロー（推奨手順）
+
+**方法1: 自動デプロイスクリプト使用**（推奨）
+
+```bash
+# フロントエンドデプロイ（Cloud Build + service.yaml）
+cd frontend
+./scripts/deploy_frontend.sh
+
+# バックエンドデプロイ（Cloud Build + service.yaml + マイグレーション）
+cd ../backend
+./scripts/deploy_backend.sh
+```
+
+**方法2: 手動デプロイ**
+
+```bash
+# 1. mainブランチを最新化
+git checkout main
+git pull origin main
+
+# 2. フロントエンドビルド・デプロイ
+cd frontend
+docker build --platform linux/amd64 -t asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-frontend:latest .
+docker push asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-frontend:latest
+gcloud run services replace service.yaml --region=asia-northeast1
+
+# 3. バックエンドビルド・デプロイ
+cd ../backend
+docker build --platform linux/amd64 -t asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-backend:latest .
+docker push asia-northeast1-docker.pkg.dev/${PROJECT_ID}/code-review-demo/code-review-backend:latest
+gcloud run services replace service.yaml --region=asia-northeast1
+
+# 4. DBマイグレーション（必要な場合）
+./scripts/run_migration.sh
+
+# 5. 動作確認
+curl https://code-review-frontend-{PROJECT_NUMBER}.asia-northeast1.run.app/
+curl https://code-review-backend-{PROJECT_NUMBER}.asia-northeast1.run.app/health
+```
+
+**デプロイスクリプトの利点**:
+- Cloud Buildを使用して高速ビルド（e2-highcpu-8マシン）
+- service.yamlを自動適用
+- マイグレーション自動実行（バックエンドのみ）
+- エラーハンドリング完備
+
+### 🔧 トラブルシューティング
+
+#### 1. アーキテクチャミスマッチエラー
+
+**エラー**: `exec format error` または `standard_init_linux.go: exec user process caused: exec format error`
+
+**原因**: ARM Mac（M1/M2/M3）でビルドしたイメージをAMD64のCloud Runで実行しようとしている
+
+**解決策**: 必ず`--platform linux/amd64`フラグを付けてビルド
+```bash
+docker build --platform linux/amd64 -t image-name .
+```
+
+#### 2. Cloud SQL接続エラー
+
+**エラー**: `could not connect to server: Connection refused`
+
+**確認事項**:
+- Cloud SQL Proxyの設定が正しいか（`--add-cloudsql-instances`）
+- DB_HOSTが`/cloudsql/{CONNECTION_NAME}`になっているか
+- サービスアカウントにCloud SQL Client権限があるか
+
+**解決策**:
+```bash
+# サービスアカウントに権限付与
+gcloud projects add-iam-policy-binding ${PROJECT_ID} \
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --role="roles/cloudsql.client"
+```
+
+#### 3. メモリ不足エラー
+
+**エラー**: `Memory limit exceeded`
+
+**解決策**: メモリ制限を増やす
+```bash
+gcloud run services update code-review-frontend --memory=1Gi --region=${REGION}
+```
+
+#### 4. コールドスタートが遅い
+
+**原因**: Alembicマイグレーションがコンテナ起動時に実行されている
+
+**解決策**: docker-entrypoint.shからマイグレーション実行を削除し、デプロイ前に手動実行（既に実装済み）
+
+#### 5. OAuth認証エラー
+
+**エラー**: `redirect_uri_mismatch`
+
+**確認事項**:
+- Google Cloud ConsoleのOAuth同意画面で承認済みのリダイレクトURIに`https://your-frontend-url.run.app/api/auth/callback/google`が登録されているか
+- フロントエンドの`NEXTAUTH_URL`環境変数が正しいか
+
+#### 6. CORS エラー
+
+**エラー**: `Access to fetch at 'https://backend-url' from origin 'https://frontend-url' has been blocked by CORS policy`
+
+**解決策**: バックエンドの`CORS_ORIGINS`環境変数にフロントエンドURLを追加
+```bash
+gcloud run services update code-review-backend \
+  --update-env-vars="CORS_ORIGINS=https://code-review-frontend-xxx.run.app" \
+  --region=${REGION}
+```
+
+### 📚 詳細ドキュメント参照
+
+**包括的な情報**:
+- [docs/gcp-deployment-guide.md](docs/gcp-deployment-guide.md) - 1600行超の完全ガイド
+  - GCPプロジェクト初期セットアップ
+  - Cloud SQL詳細設定
+  - Secret Manager運用
+  - Terraform準備
+  - 30+ トラブルシューティング項目
+
+**クイックリファレンス**:
+- [deploy.md](deploy.md) - よく使うコマンド一覧
+
+**Dockerファイル**:
+- `frontend/Dockerfile` - Next.js multi-stage build
+- `backend/Dockerfile` - FastAPI container
+- `backend/scripts/docker-entrypoint.sh` - Uvicorn起動スクリプト
+
+**デプロイ設定（service.yaml）**:
+- `frontend/service.yaml` - フロントエンドCloud Run設定
+- `backend/service.yaml` - バックエンドCloud Run設定（Cloud SQL、KMS含む）
+
+**デプロイスクリプト**:
+- `frontend/scripts/deploy_frontend.sh` - フロントエンド自動デプロイ
+- `backend/scripts/deploy_backend.sh` - バックエンド自動デプロイ + マイグレーション
+- `backend/scripts/run_migration.sh` - データベースマイグレーション単独実行
 
 ---
 

@@ -24,6 +24,9 @@ slowapi==0.1.9
 # OpenAI
 openai==1.3.5
 
+# Google Cloud (KMS for API key encryption)
+google-cloud-kms==3.7.0
+
 # Testing
 pytest==7.4.3
 pytest-asyncio==0.21.1

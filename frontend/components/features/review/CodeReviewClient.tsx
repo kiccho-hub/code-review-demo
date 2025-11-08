@@ -21,16 +21,11 @@ import {
   OfflineBanner,
   TinySwallowDownloadBanner,
 } from '@/components/features/new';
-import { TinySwallowDownloadModal } from '@/components/features/new/downloader';
 import { ChatMessages } from '@/components/features/new/chat';
+import { TinySwallowDownloadModal } from '@/components/features/new/downloader';
 import { InputArea } from '@/components/features/new/input';
 import { ReviewControls } from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
-import {
-  ImprovedCodeEditor,
-  LoadingIndicator,
-  OriginalCodeEditor,
-} from './editor';
 import Sidebar from '@/components/layout/Sidebar';
 import {
   type ReviewResult,
@@ -56,6 +51,11 @@ import {
   preloadLanguageDetectionModel,
 } from '@/lib/utils/detectLanguage';
 import type { Message } from '@/types/message';
+import {
+  ImprovedCodeEditor,
+  LoadingIndicator,
+  OriginalCodeEditor,
+} from './editor';
 
 interface CodeReviewClientProps {
   session: Session | null;
@@ -64,6 +64,7 @@ interface CodeReviewClientProps {
   initialOriginalCode?: string; // Phase 12: 履歴ページでの初期コード
   initialImprovedCode?: string; // Phase 12: 履歴ページでの改善後コード
   recentSessions?: ChatSessionResponse[]; // Phase 12: サーバーサイドで取得した履歴データ
+  initialSelectedModel?: ModelName; // 初期選択モデル（履歴ページで使用）
 }
 
 const CodeReviewClient = ({
@@ -73,6 +74,7 @@ const CodeReviewClient = ({
   initialOriginalCode = '',
   initialImprovedCode = '',
   recentSessions = [],
+  initialSelectedModel = MODEL_NAMES.TINYSWALLOW,
 }: CodeReviewClientProps) => {
   // Router設定
   const router = useRouter();
@@ -93,9 +95,9 @@ const CodeReviewClient = ({
   const [displayMode, setDisplayMode] = useState<'full-screen' | 'chat'>(
     'chat'
   );
-  // 全ユーザーのデフォルトをTinySwallowに統一
+  // 初期選択モデル: 履歴ページでは過去のモデル、新規ページではTinySwallow
   const [selectedModel, setSelectedModel] = useState<ModelName>(
-    MODEL_NAMES.TINYSWALLOW
+    initialSelectedModel
   );
   const [perspective, setPerspective] = useState<ReviewPerspective>('overall');
   const [language, setLanguage] = useState(''); // 初期値は未選択

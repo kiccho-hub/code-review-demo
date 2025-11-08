@@ -32,7 +32,7 @@ COPY . .
 # セキュリティのため非rootユーザーを作成
 # エントリーポイントスクリプトに実行権限を付与してから所有権を変更
 RUN useradd -m -u 1001 appuser && \
-    chmod +x docker-entrypoint.sh && \
+    chmod +x scripts/docker-entrypoint.sh && \
     chown -R appuser:appuser /app
 
 # 非rootユーザーに切り替え
@@ -48,4 +48,4 @@ ENV PORT=8080
 
 # エントリーポイントスクリプトを使用してアプリケーション起動
 # 絶対パスとbashを明示的に指定（Cloud Run互換性のため）
-ENTRYPOINT ["/bin/bash", "/app/docker-entrypoint.sh"]
+ENTRYPOINT ["/bin/bash", "/app/scripts/docker-entrypoint.sh"]

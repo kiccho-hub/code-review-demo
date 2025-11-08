@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     # デバッグモード（ENVIRONMENTに基づいて自動設定）
     DEBUG: bool = False
 
+    # GCP/KMS設定（本番環境のみ使用）
+    GCP_PROJECT_ID: str = Field(default="", description="GCPプロジェクトID")
+    GCP_LOCATION: str = Field(default="asia-northeast1", description="GCPロケーション")
+    KMS_KEY_RING_NAME: str = Field(default="", description="KMSキーリング名")
+    KMS_CRYPTO_KEY_NAME: str = Field(default="", description="KMS暗号化キー名")
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

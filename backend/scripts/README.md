@@ -1,56 +1,146 @@
 # Backend Scripts
 
-## run_migration.sh
+このディレクトリには、バックエンドのデプロイとデータベースマイグレーション用のスクリプトが含まれています。
 
-データベースマイグレーション専用スクリプト。Cloud SQL Proxy経由で本番データベースにマイグレーションを実行します。
+## 📜 スクリプト一覧
 
-### 前提条件
+### docker-entrypoint.sh
 
-1. Cloud SQL Proxyが起動していること
-2. Python仮想環境がセットアップされていること
-3. Alembicマイグレーションファイルが最新であること
+**用途**: Dockerコンテナ起動時のエントリーポイント（Cloud Run用）
 
-### 使用方法
+**使用方法**: Dockerfileから自動的に呼び出されます（手動実行不要）
 
+**動作**:
+1. 環境変数の確認・表示（デバッグ用）
+2. Cloud SQL Unix Socket接続の確認
+3. FastAPIサーバー起動（Uvicorn）
+
+**特徴**:
+- マイグレーションは実行しない（デプロイ時に別途実行）
+- ポート8080でリッスン（Cloud Runデフォルト）
+- アクセスログ有効化
+
+---
+
+### deploy_backend.sh
+
+**用途**: バックエンドの完全デプロイ（マイグレーション → ビルド → デプロイ）
+
+**使用方法**:
 ```bash
-# 1. Cloud SQL Proxyを起動（別ターミナル）
+cd backend
+./scripts/deploy_backend.sh
+```
+
+**動作**:
+1. データベースマイグレーション実行（`run_migration.sh`を呼び出し）
+2. Dockerイメージビルド（Cloud Build、e2-highcpu-8マシン）
+3. Cloud Runデプロイ（`service.yaml`使用）
+
+**特徴**:
+- エラー時は自動的に中止（マイグレーション失敗→デプロイ中止）
+- Cloud Buildによる高速ビルド
+- service.yaml方式で環境変数を一元管理
+
+---
+
+### run_migration.sh
+
+**用途**: データベースマイグレーション専用
+
+**前提条件**:
+1. Cloud SQL Proxyが起動していること（ポート5433）
+2. `DB_PASSWORD`環境変数が設定されていること
+3. Python仮想環境がセットアップされていること
+
+**使用方法**:
+```bash
+# DB_PASSWORDをSecret Managerから取得
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+
+# Cloud SQL Proxy起動（別ターミナル）
 /tmp/cloud-sql-proxy sacred-sol-475115-e2:asia-northeast1:codereviewer-db --port 5433 --gcloud-auth
 
-# 2. マイグレーションスクリプトを実行
-cd /Users/yuki-mac/claude-code/code-review-demo/backend
+# マイグレーション実行
+cd backend
 ./scripts/run_migration.sh
 ```
 
-### スクリプトの動作
+**動作**:
+1. `DB_PASSWORD`環境変数の存在確認
+2. Cloud SQL Proxyの起動確認（ポート5433）
+3. Python仮想環境のアクティベート
+4. 現在のマイグレーション状態を確認
+5. 最新版でない場合、`alembic upgrade head`を実行
+6. マイグレーション後の状態を表示
 
-1. Cloud SQL Proxyの起動確認（ポート5433）
-2. Python仮想環境のアクティベート
-3. 現在のマイグレーション状態を確認
-4. 最新版でない場合、`alembic upgrade head`を実行
-5. マイグレーション後の状態を表示
+**セキュリティ**:
+- DB_PASSWORDはスクリプト内にハードコードせず、環境変数から取得
+- Secret Managerから安全に取得することを推奨
 
-### エラーハンドリング
+---
 
-- Cloud SQL Proxyが起動していない場合、エラーメッセージと起動コマンドを表示して終了
-- マイグレーションが失敗した場合、終了コード1で終了
-- データベースが既に最新版の場合、スキップして終了コード0で正常終了
+### run_migration_cloud_sql.sh
 
-### デプロイフローでの使用
+**用途**: Cloud SQL Proxyの自動起動を含むマイグレーション
 
-このスクリプトは`deploy.sh`から自動的に呼び出されます：
-
+**使用方法**:
 ```bash
-./deploy.sh
-# ↓
-# 1. Cloud SQL Proxy起動確認
-# 2. run_migration.sh実行（マイグレーション）
-# 3. Dockerイメージビルド
-# 4. Cloud Runデプロイ
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+cd backend
+./scripts/run_migration_cloud_sql.sh
 ```
 
-マイグレーションが失敗した場合、デプロイは中止されます。
+**動作**:
+- Cloud SQL Proxyが起動していない場合は自動起動
+- マイグレーション実行
+- 完了後、Cloud SQL Proxyを自動停止（このスクリプトで起動した場合のみ）
 
-### 重要な変更点（Phase 17）
+---
+
+### verify_cloud_sql_tables.sh
+
+**用途**: Cloud SQLデータベースのテーブル確認
+
+**使用方法**:
+```bash
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+cd backend
+./scripts/verify_cloud_sql_tables.sh
+```
+
+**動作**:
+- Cloud SQL Proxyを起動（必要な場合）
+- psqlでデータベースに接続
+- テーブル一覧を表示
+
+---
+
+## 🚀 推奨デプロイフロー
+
+**通常のデプロイ**:
+```bash
+cd backend
+./scripts/deploy_backend.sh
+```
+
+**マイグレーションのみ**:
+```bash
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+cd backend
+./scripts/run_migration.sh
+```
+
+**テーブル確認**:
+```bash
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+cd backend
+./scripts/verify_cloud_sql_tables.sh
+```
+
+---
+
+## ⚠️ 重要な変更点（Phase 17）
 
 **以前**: docker-entrypoint.shでコールドスタート時に毎回マイグレーションをチェック・実行
 - コールドスタート時間が長い（15-30秒）
@@ -60,3 +150,15 @@ cd /Users/yuki-mac/claude-code/code-review-demo/backend
 - コールドスタート時間が短縮（3-5秒）
 - マイグレーションとアプリケーション起動を分離
 - デプロイの安全性向上（マイグレーション失敗時はデプロイ中止）
+
+---
+
+## 🔐 セキュリティ注意事項
+
+**DB_PASSWORD管理**:
+- スクリプト内にDB_PASSWORDをハードコードしないこと
+- 必ずSecret Managerから取得して環境変数に設定
+- スクリプト実行前に以下を実行:
+  ```bash
+  export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password)
+  ```

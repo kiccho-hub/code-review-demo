@@ -17,7 +17,7 @@ interface ErrorProps {
 // biome-ignore lint/suspicious/noShadowRestrictedNames: Next.js error.tsx convention
 const Error = ({ error, reset }: ErrorProps) => {
   useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NEXT_PUBLIC_NODE_ENV === 'development') {
       console.error('🔥 [Error Boundary] Error caught:', error);
     }
   }, [error]);
@@ -38,7 +38,7 @@ const Error = ({ error, reset }: ErrorProps) => {
           ページを再読み込みするか、ホームに戻ってお試しください。
         </ErrorDescription>
 
-        {process.env.NODE_ENV === 'development' && error.message && (
+        {process.env.NEXT_PUBLIC_NODE_ENV === 'development' && error.message && (
           <ErrorDetails>
             <ErrorDetailsTitle>エラー詳細（開発環境のみ）</ErrorDetailsTitle>
             <ErrorDetailsContent>{error.message}</ErrorDetailsContent>

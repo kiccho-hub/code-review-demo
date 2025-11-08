@@ -13,7 +13,7 @@ export const config = {
   /**
    * 実行環境（development / production / test）
    */
-  environment: process.env.NODE_ENV || 'development',
+  environment: process.env.NEXT_PUBLIC_NODE_ENV || 'development',
 
   /**
    * NextAuth.js設定

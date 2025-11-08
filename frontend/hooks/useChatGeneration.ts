@@ -705,9 +705,6 @@ async function generateWithGPT4o(
     const { done, value } = await reader.read();
 
     if (done) {
-      if (isDevelopment) {
-        console.log('[GPT-4o] Stream completed');
-      }
       break;
     }
 
@@ -727,9 +724,6 @@ async function generateWithGPT4o(
 
       // ストリーム終了シグナル
       if (data === '[DONE]') {
-        if (isDevelopment) {
-          console.log('[GPT-4o] Received [DONE] signal');
-        }
         return fullResponse;
       }
 

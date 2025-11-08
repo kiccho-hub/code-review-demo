@@ -37,14 +37,6 @@ const apiClient = axios.create({
   timeout: 30000, // 30秒
 });
 
-// デバッグログ（開発環境のみ）
-// if (process.env.NODE_ENV === 'development') {
-//   const isServer = typeof window === 'undefined';
-//   console.log(
-//     `[API Client] Initialized with baseURL: ${getBaseURL()} (${isServer ? 'Server' : 'Client'} side)`
-//   );
-// }
-
 // レスポンスインターセプター（エラーハンドリング）
 apiClient.interceptors.response.use(
   (response) => response,

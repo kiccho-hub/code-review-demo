@@ -131,16 +131,6 @@ const IconWrapper = styled(Box)(({ theme }) => ({
   background: 'linear-gradient(135deg, #3B82F6, #8B5CF6)',
   color: 'white',
   boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.3)',
-  animation: 'float 3s ease-in-out infinite',
-
-  '@keyframes float': {
-    '0%, 100%': {
-      transform: 'translateY(0)',
-    },
-    '50%': {
-      transform: 'translateY(-10px)',
-    },
-  },
 
   [theme.breakpoints.down('sm')]: {
     width: '64px',

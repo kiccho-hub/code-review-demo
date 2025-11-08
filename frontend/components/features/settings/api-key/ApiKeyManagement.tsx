@@ -202,7 +202,6 @@ const ApiKeyManagement = ({ initialStatus }: ApiKeyManagementProps) => {
             <ApiKeyForm
               onSubmit={async (apiKey: string) => {
                 // TODO: Implement API key save logic
-                console.log('Saving API key:', apiKey);
                 await handleEditSuccess();
               }}
               onCancel={handleCloseEditDialog}

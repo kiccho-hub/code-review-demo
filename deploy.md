@@ -249,7 +249,6 @@ RUN npm run build
 | CORS_ORIGINS | CORS許可オリジン | Cloud Run環境変数 | ❌ | `https://code-review-frontend-351043102261.asia-northeast1.run.app` |
 | ENVIRONMENT | 実行環境 | Cloud Run環境変数 | ❌ | `production` |
 | **フロントエンド環境変数** |||||
-| NEXT_PUBLIC_API_URL | バックエンドAPI URL | Cloud Run環境変数 | ❌ | `https://code-review-backend-351043102261.asia-northeast1.run.app` |
 | NEXTAUTH_URL | NextAuth基本URL | Cloud Run環境変数 | ❌ | `https://code-review-frontend-351043102261.asia-northeast1.run.app` |
 | NEXTAUTH_SECRET | JWT生成用シークレット | **Secret Manager** | ✅ `nextauth-secret` | `fja3h4fkjeflajrfoasdsad1234567890` |
 | GOOGLE_CLIENT_ID | Google OAuth ID | **Secret Manager** | ✅ `google-client-id` | ⚠️ **手動設定必要** |
@@ -359,15 +358,31 @@ class Settings(BaseSettings):
 #### 問題
 ```
 terminated: Application failed to start: failed to load /usr/local/bin/uvicorn: exec format error
+terminated: Application failed to start: failed to load /bin/bash: exec format error
 ```
 
 #### 原因
 Mac（ARM64）でビルドしたDockerイメージがCloud Run（AMD64）で実行できない
 
 #### 解決策
+
+**方法1: docker build with --platform（推奨）**
 ```bash
 # ビルド時に必ず--platform linux/amd64を指定
 docker build --platform linux/amd64 -t <image-name> .
+```
+
+**方法2: docker buildx（マルチプラットフォームビルド）**
+```bash
+# buildxを使用（より確実）
+docker buildx build --platform linux/amd64 -t <image-name> . --load
+```
+
+**検証方法**:
+```bash
+# イメージのアーキテクチャを確認
+docker inspect <image-name> | grep -i architecture
+# 出力: "Architecture": "amd64" であること
 ```
 
 ### 2. Port Mismatch
@@ -534,7 +549,112 @@ ModuleNotFoundError: No module named 'pydantic_settings'
 pydantic-settings==2.1.0
 ```
 
-### 10. Frontend Docker Build超過時間（ARM Mac環境）
+### 10. Database Migration not Running（2025-11-04追加）
+
+#### 問題
+```
+500 Internal Server Error on POST /api/v1/users/
+Cloud Run logs: relation "users" does not exist
+```
+
+#### 原因
+- Cloud Runデプロイ時にAlembicマイグレーションが実行されていない
+- データベースにテーブルが作成されていない状態でアプリケーションが起動
+
+#### 解決策（docker-entrypoint.shによる自動マイグレーション）
+
+**ステップ1: docker-entrypoint.shを作成**
+
+`backend/docker-entrypoint.sh`:
+```bash
+#!/bin/bash
+set -e
+
+echo "==================================="
+echo "Starting Code Review Backend"
+echo "==================================="
+
+# Alembicマイグレーションを実行（リトライ機能付き）
+echo "Running Alembic migrations..."
+MAX_RETRIES=30
+RETRY_COUNT=0
+
+while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+    if alembic upgrade head 2>&1; then
+        echo "✅ Migrations complete!"
+        break
+    else
+        RETRY_COUNT=$((RETRY_COUNT + 1))
+        if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
+            echo "❌ Failed to run migrations after $MAX_RETRIES attempts"
+            exit 1
+        fi
+        echo "⏳ Attempt $RETRY_COUNT/$MAX_RETRIES: Database not ready yet, waiting 2 seconds..."
+        sleep 2
+    fi
+done
+
+# Uvicornサーバーを起動
+echo "Starting Uvicorn server on port ${PORT:-8080}..."
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8080}"
+```
+
+**ステップ2: Dockerfileを修正**
+
+`backend/Dockerfile`:
+```dockerfile
+# アプリケーションコードをコピー
+COPY . .
+
+# セキュリティのため非rootユーザーを作成
+# エントリーポイントスクリプトに実行権限を付与してから所有権を変更
+RUN useradd -m -u 1001 appuser && \
+    chmod +x docker-entrypoint.sh && \
+    chown -R appuser:appuser /app
+
+# 非rootユーザーに切り替え
+USER appuser
+
+# アプリケーションポート（Cloud Runデフォルト）
+EXPOSE 8080
+
+# 環境変数の設定（デフォルト値）
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PORT=8080
+
+# エントリーポイントスクリプトを使用してアプリケーション起動
+# 絶対パスとbashを明示的に指定（Cloud Run互換性のため）
+ENTRYPOINT ["/bin/bash", "/app/docker-entrypoint.sh"]
+```
+
+**重要なポイント**:
+1. **リトライ機能**: Cloud SQLの起動待ちに対応（最大30回、2秒間隔）
+2. **exec使用**: `exec uvicorn`でPID 1を正しく引き継ぎ、シグナル処理を適切に行う
+3. **絶対パス**: `ENTRYPOINT ["/bin/bash", "/app/docker-entrypoint.sh"]`でCloud Run互換性を確保
+4. **chmod実行順序**: `chmod +x docker-entrypoint.sh`を`USER appuser`の前に実行
+
+**動作確認**:
+```bash
+# Cloud Runログで確認
+gcloud logging read 'resource.type="cloud_run_revision" resource.labels.service_name="code-review-backend"' --limit=20 --format="value(textPayload)"
+
+# 期待されるログ出力:
+# ===================================
+# Starting Code Review Backend
+# ===================================
+# Running Alembic migrations...
+# INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+# INFO  [alembic.runtime.migration] Will assume transactional DDL.
+# INFO  [alembic.runtime.migration] Running upgrade  -> e1261ab658aa, Create users, chat_sessions, messages tables
+# ...（全マイグレーション実行）...
+# ✅ Migrations complete!
+# Starting Uvicorn server on port 8080...
+# INFO:     Started server process [1]
+# INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+```
+
+### 11. Frontend Docker Build超過時間（ARM Mac環境）
 
 #### 問題
 - M1/M2 MacでのDockerビルドが17分以上かかる
@@ -1030,7 +1150,6 @@ gcloud run deploy code-review-frontend \
   --region asia-northeast1 \
   --platform managed \
   --allow-unauthenticated \
-  --set-env-vars NEXT_PUBLIC_API_URL="https://code-review-backend-351043102261.asia-northeast1.run.app" \
   --set-env-vars NEXTAUTH_URL="https://code-review-frontend-351043102261.asia-northeast1.run.app" \
   --set-secrets NEXTAUTH_SECRET=nextauth-secret:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest \
   --memory 512Mi \
@@ -1141,6 +1260,365 @@ gcloud run services describe code-review-frontend \
 
 ---
 
+## 12. カスタムドメイン設定（オプション）
+
+### 概要
+デフォルトのCloud Run URL（例: `https://code-review-frontend-gch4wwx7ra-an.a.run.app`）を、よりわかりやすいカスタムドメイン（例: `https://code-review.example.com`）に変更できます。
+
+### 前提条件
+- 独自ドメインを所有していること（Google Domains、Cloudflare、お名前.comなどで購入）
+- ドメインのDNS設定を変更できること
+
+### 設定手順
+
+#### ステップ1: 必要なAPIの有効化
+```bash
+gcloud services enable domains.googleapis.com
+```
+
+#### ステップ2: ドメイン所有権の確認
+```bash
+# 例: example.com を使用する場合
+gcloud domains verify example.com
+```
+
+このコマンドを実行すると、Google Search Consoleでドメイン所有権を確認する手順が表示されます。
+
+#### ステップ3: カスタムドメインをCloud Runサービスにマッピング
+
+**フロントエンド用**:
+```bash
+gcloud run services update code-review-frontend \
+  --region=asia-northeast1 \
+  --add-custom-domain=code-review.example.com
+```
+
+**バックエンド用（オプション）**:
+```bash
+gcloud run services update code-review-backend \
+  --region=asia-northeast1 \
+  --add-custom-domain=api.example.com
+```
+
+#### ステップ4: DNS設定
+
+コマンド実行後、以下のようなDNSレコード設定情報が表示されます：
+
+```
+Please add the following DNS records to your domain:
+
+NAME                    TYPE    DATA
+code-review.example.com CNAME   ghs.googlehosted.com.
+```
+
+**ドメインレジストラのDNS設定画面で以下を追加**:
+
+| タイプ | 名前 | 値 |
+|--------|------|-----|
+| CNAME | code-review | ghs.googlehosted.com |
+
+**注意**: DNS設定の反映には5分〜24時間かかる場合があります。
+
+#### ステップ5: SSL証明書の自動取得
+
+DNS設定が反映されると、GoogleがSSL証明書を自動的に取得します。
+
+進捗確認:
+```bash
+gcloud run services describe code-review-frontend --region=asia-northeast1 --format=json | jq '.status.address.url'
+```
+
+#### ステップ6: OAuth設定の更新
+
+カスタムドメインが有効になったら、Google Cloud ConsoleのOAuth設定を更新：
+
+**承認済みのリダイレクトURI**:
+```
+https://code-review.example.com/api/auth/callback/google
+```
+
+**承認済みの JavaScript 生成元**:
+```
+https://code-review.example.com
+```
+
+#### ステップ7: 環境変数の更新
+
+```bash
+gcloud run deploy code-review-frontend \
+  --image asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-frontend:latest \
+  --region asia-northeast1 \
+  --set-env-vars NEXTAUTH_URL="https://code-review.example.com" \
+  --set-secrets NEXTAUTH_SECRET=nextauth-secret:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest
+```
+
+### トラブルシューティング
+
+| 問題 | 原因 | 解決策 |
+|------|------|--------|
+| DNS設定が反映されない | DNS伝播に時間がかかる | 24時間待つ、または`dig code-review.example.com`で確認 |
+| SSL証明書エラー | DNS設定が未完了 | DNS設定を確認し、数時間待つ |
+| 404 Not Found | カスタムドメインマッピング失敗 | `gcloud run domain-mappings list`で確認 |
+
+### 無料の代替案
+
+独自ドメインを購入したくない場合の選択肢：
+
+1. **URL短縮サービス**（Bitly、TinyURL）
+   - Cloud Run URLを短縮URLに変換
+   - 例: `https://bit.ly/code-review-demo`
+
+2. **Cloudflare Workers**（無料プラン）
+   - サブドメイン `yourname.workers.dev` が無料で使用可能
+   - リダイレクト設定でCloud Runにプロキシ
+
+3. **GitHub Pages リダイレクト**
+   - `yourname.github.io/code-review` からリダイレクト
+
+---
+
+## 13. データベースマイグレーション動作仕様
+
+### 概要
+
+このプロジェクトでは、**Alembic**を使用してデータベーススキーマのバージョン管理とマイグレーションを実施しています。Cloud Runデプロイ時には、コンテナ起動時に自動的にマイグレーションが実行されます。
+
+### マイグレーション実行タイミング
+
+#### 自動実行（Cloud Run）
+
+**実行タイミング**: コンテナが起動するたび（新規デプロイ、スケールアウト、再起動時）
+
+**実行フロー**:
+```bash
+1. Cloud Runコンテナ起動
+   ↓
+2. docker-entrypoint.sh実行
+   ↓
+3. alembic upgrade head（マイグレーション適用）
+   ↓
+4. Uvicornサーバー起動
+```
+
+**実装場所**: `backend/docker-entrypoint.sh`（30回リトライ、2秒間隔）
+
+**ログ出力例**:
+```
+===================================
+Starting Code Review Backend
+===================================
+Running Alembic migrations...
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> e1261ab658aa, create users chat_sessions messages
+INFO  [alembic.runtime.migration] Running upgrade e1261ab658aa -> cca2cd39f645, add openai_api_key_encrypted column
+...（全マイグレーション実行）...
+✅ Migrations complete!
+Starting Uvicorn server on port 8080...
+```
+
+#### 手動実行（ローカル開発）
+
+```bash
+cd backend
+
+# 現在のマイグレーションバージョン確認
+alembic current
+
+# 最新版にアップグレード
+alembic upgrade head
+
+# 1つ前にロールバック
+alembic downgrade -1
+
+# マイグレーション履歴確認
+alembic history
+```
+
+### Alembicのバージョン管理仕組み
+
+#### alembic_versionテーブル
+
+Alembicは`alembic_version`テーブルで適用済みマイグレーションを追跡します：
+
+```sql
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL PRIMARY KEY
+);
+```
+
+**動作例**:
+```sql
+-- 現在適用されているバージョン
+SELECT * FROM alembic_version;
+
+ version_num
+--------------
+ 7e191df7bd90  -- 最新マイグレーションID
+```
+
+#### 重複実行の防止
+
+**質問**: すでにマイグレーションが適用されている場合、再実行されない？
+
+**回答**: **はい、再実行されません**
+
+Alembicは以下のロジックで重複実行を防ぎます：
+
+1. `alembic upgrade head`実行時、`alembic_version`テーブルをチェック
+2. 現在のバージョン（例: `7e191df7bd90`）を確認
+3. 未適用のマイグレーションのみ実行
+4. すでに適用済みの場合は何もせず終了
+
+**ログ出力（すでに最新の場合）**:
+```
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+# （何も実行されない）
+```
+
+### データの安全性
+
+#### マイグレーション実行時のデータ保持
+
+**質問**: マイグレーション実行時、既存データは削除されない？
+
+**回答**: **はい、データは削除されません**
+
+Alembicマイグレーションは**スキーマ変更のみ**を実施し、既存データは保持されます。
+
+**安全な操作例**:
+```python
+# backend/alembic/versions/cca2cd39f645_add_openai_api_key_encrypted_column.py
+def upgrade():
+    # カラム追加（既存データはそのまま、新カラムはNULL）
+    op.add_column('users', sa.Column('openai_api_key_encrypted', sa.String(512), nullable=True))
+
+def downgrade():
+    # カラム削除（ロールバック時のみ実行）
+    op.drop_column('users', 'openai_api_key_encrypted')
+```
+
+**注意が必要な操作**:
+- `op.drop_column()`: カラム削除時、そのカラムのデータは失われる
+- `op.drop_table()`: テーブル削除時、全データが失われる
+
+**本番環境でのベストプラクティス**:
+1. マイグレーション実行前に**必ずデータベースバックアップ**を取得
+2. `downgrade`スクリプトで安全にロールバックできることを確認
+3. 重要なカラム削除は段階的に実施（まずNULLABLE化 → データ移行 → 削除）
+
+### 現在のマイグレーションファイル
+
+**マイグレーションチェーン** (`backend/alembic/versions/`):
+
+1. **e1261ab658aa** - `create_users_chat_sessions_messages_.py`
+   - 初期テーブル作成（users, chat_sessions, messages）
+
+2. **cca2cd39f645** - `add_openai_api_key_encrypted_column.py`
+   - usersテーブルに暗号化APIキーカラム追加
+
+3. **d5a3b2c8f123** - `remove_openai_api_key_column.py`
+   - 平文APIキーカラム削除
+
+4. **949252051662** - `phase_12_add_model_language_to_sessions_.py`
+   - chat_sessionsテーブルにmodel_name、languageカラム追加
+
+5. **36392cb7328a** - `add_timestamps_to_messages_and_change_.py`
+   - messagesテーブルにタイムスタンプ追加
+
+6. **7e191df7bd90** - `add_partial_unique_index_for_email.py`（最新）
+   - usersテーブルのemailに部分ユニークインデックス追加
+
+### 使用モジュールバージョン
+
+**Python依存関係** (`backend/requirements.txt`):
+
+```txt
+# ORM
+sqlalchemy[asyncio]==2.0.23
+
+# 非同期PostgreSQLドライバ
+asyncpg==0.29.0
+
+# マイグレーションツール
+alembic==1.13.0
+
+# FastAPIフレームワーク
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+```
+
+**Alembic設定** (`backend/alembic.ini`):
+
+```ini
+[alembic]
+script_location = alembic
+prepend_sys_path = .
+sqlalchemy.url = postgresql+asyncpg://user:password@localhost/db
+
+[loggers]
+keys = root,sqlalchemy,alembic
+
+[handlers]
+keys = console
+
+[formatters]
+keys = generic
+```
+
+### トラブルシューティング
+
+#### マイグレーションがスキップされる
+
+**症状**: `alembic upgrade head`を実行しても何も起こらない
+
+**原因**: すでに最新バージョンが適用されている
+
+**確認方法**:
+```bash
+# 現在のバージョン確認
+alembic current
+
+# 期待される最新バージョンと比較
+alembic history | head -n 5
+```
+
+#### マイグレーション失敗時の対処
+
+**症状**: マイグレーション実行中にエラー
+
+**対処法**:
+```bash
+# 現在のバージョン確認
+alembic current
+
+# 1つ前にロールバック
+alembic downgrade -1
+
+# マイグレーションファイルを修正後、再実行
+alembic upgrade head
+```
+
+#### Cloud Runでマイグレーション失敗
+
+**症状**: コンテナ起動時にマイグレーションエラー
+
+**ログ確認**:
+```bash
+gcloud run services logs read code-review-backend \
+  --region=asia-northeast1 \
+  --limit=50 \
+  | grep -A 10 "Running Alembic migrations"
+```
+
+**主な原因**:
+1. Cloud SQL接続エラー → `CLOUD_SQL_CONNECTION_NAME`を確認
+2. マイグレーションファイルの構文エラー → ローカルで`alembic upgrade head`テスト
+3. データベース権限不足 → DBユーザーの権限確認
+
+---
+
 **作成日**: 2025-11-03
-**最終更新**: 2025-11-04（環境変数管理の整理、OAuth 400エラー対処法追加）
-**バージョン**: 1.3
+**最終更新**: 2025-11-05（DBマイグレーション動作仕様追加）
+**バージョン**: 1.5

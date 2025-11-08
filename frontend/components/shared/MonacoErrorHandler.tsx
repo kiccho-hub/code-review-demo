@@ -23,10 +23,6 @@ export const MonacoErrorHandler = () => {
         errorMessage.includes('vs/editor')
       ) {
         // デバッグ用：どのエラーが無視されているか確認
-        console.log('🔍 [MonacoErrorHandler] Suppressed error:', {
-          message: errorMessage,
-          source: errorSource,
-        });
 
         // エラーを静かに処理（コンソールに表示しない）
         event.preventDefault();

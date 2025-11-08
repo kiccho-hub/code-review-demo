@@ -20,7 +20,4 @@ if (typeof window !== 'undefined') {
   // loaderにローカルのmonaco-editorを使用するよう指示
   loader.config({ monaco });
 
-  console.log(
-    '✅ [Monaco Config] Configured to use local monaco-editor bundle'
-  );
 }

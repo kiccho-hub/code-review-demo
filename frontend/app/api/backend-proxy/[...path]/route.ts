@@ -35,10 +35,6 @@ async function handleRequest(
   const queryString = request.nextUrl.searchParams.toString();
   const targetUrl = `${config.backendUrl}/api/${targetPath}${queryString ? `?${queryString}` : ''}`;
 
-  // デバッグログ
-  console.log(`[PROXY] ${request.method} /api/backend-proxy/${targetPath}`);
-  console.log(`[PROXY] Target URL: ${targetUrl}`);
-
   try {
     // 1. NextAuth.jsのJWEトークンをCookieから取得してデコード
     const token = await getToken({
@@ -72,7 +68,18 @@ async function handleRequest(
     // 3. リクエストボディを取得（POST/PUTの場合）
     let body = null;
     if (request.method === 'POST' || request.method === 'PUT') {
-      body = await request.json();
+      const text = await request.text();
+      if (text) {
+        try {
+          body = JSON.parse(text);
+        } catch (error) {
+          console.error('[PROXY ERROR] Failed to parse request body:', error);
+          return NextResponse.json(
+            { detail: 'Invalid JSON in request body' },
+            { status: 400 }
+          );
+        }
+      }
     }
 
     // 4. バックエンドAPIを呼び出し（JWTをAuthorizationヘッダーに付与）
@@ -86,10 +93,6 @@ async function handleRequest(
       headers,
       body: body ? JSON.stringify(body) : undefined,
     });
-
-    console.log(
-      `[PROXY] Backend response status: ${backendResponse.status} ${backendResponse.statusText}`
-    );
 
     // 5. バックエンドのレスポンスをフロントエンドに返却
     // SSEストリーミングレスポンス（text/event-stream）の場合はそのまま転送

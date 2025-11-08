@@ -30,7 +30,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY . .
 
 # セキュリティのため非rootユーザーを作成
+# エントリーポイントスクリプトに実行権限を付与してから所有権を変更
 RUN useradd -m -u 1001 appuser && \
+    chmod +x docker-entrypoint.sh && \
     chown -R appuser:appuser /app
 
 # 非rootユーザーに切り替え
@@ -44,5 +46,6 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PORT=8080
 
-# アプリケーション起動（uvicornを直接実行）
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+# エントリーポイントスクリプトを使用してアプリケーション起動
+# 絶対パスとbashを明示的に指定（Cloud Run互換性のため）
+ENTRYPOINT ["/bin/bash", "/app/docker-entrypoint.sh"]

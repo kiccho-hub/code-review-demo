@@ -110,9 +110,6 @@ export const generateWithGPT4o = async (
       const { done, value } = await reader.read();
 
       if (done) {
-        if (isDevelopment) {
-          console.log('[GPT-4o] Stream completed');
-        }
         onComplete();
         break;
       }
@@ -133,9 +130,6 @@ export const generateWithGPT4o = async (
 
         // ストリーム終了シグナル
         if (data === '[DONE]') {
-          if (isDevelopment) {
-            console.log('[GPT-4o] Received [DONE] signal');
-          }
           onComplete();
           return;
         }

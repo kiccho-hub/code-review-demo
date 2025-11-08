@@ -27,10 +27,8 @@ loader.config({ monaco });
 // SSR時のモジュール解決エラーを回避し、クライアントサイドでのみMonaco Editorを読み込む
 const Editor = dynamic(
   () => {
-    console.log('🔍 [Monaco] Starting dynamic import...');
     return import('@monaco-editor/react')
       .then((module) => {
-        console.log('🔍 [Monaco] Dynamic import completed successfully');
         return module;
       })
       .catch((error) => {
@@ -66,7 +64,6 @@ const Editor = dynamic(
   {
     ssr: false,
     loading: () => {
-      console.log('🔍 [Monaco] Loading component displayed');
       return (
         <Box
           sx={{
@@ -109,9 +106,6 @@ const CodeEditor = ({
   // Worker設定はapp/layout.tsxで`@/lib/monaco-workers`をインポートすることで
   // アプリケーション起動時にグローバルに設定済み
   const handleEditorWillMount = (_monaco: Monaco) => {
-    console.log(
-      '🔧 [Monaco] Editor will mount (Worker configured globally via monaco-workers.ts)'
-    );
   };
 
   const handleEditorDidMount = (
@@ -119,16 +113,6 @@ const CodeEditor = ({
     _monaco: Monaco
   ) => {
     editorRef.current = editor;
-    console.log('✅ [Monaco] Editor mounted successfully');
-
-    // 文字数制限のバリデーション
-    editor.onDidChangeModelContent(() => {
-      // 切り捨て処理中は無限ループ防止のためスキップ
-      if (isTruncatingRef.current) {
-        return;
-      }
-
-      const content = editor.getValue();
       if (content.length > maxLength) {
         // 切り捨てフラグをON
         isTruncatingRef.current = true;

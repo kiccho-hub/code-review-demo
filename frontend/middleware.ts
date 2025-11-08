@@ -21,10 +21,13 @@ import { getToken } from 'next-auth/jwt';
 const csrfMiddleware = createCsrfMiddleware({
   cookie: {
     name: 'csrf-token', // __Host-プレフィックスを削除（Cloud Runでの問題回避）
-    secure: process.env.NODE_ENV === 'production', // 本番環境ではHTTPSのみ
+    secure: process.env.NEXT_PUBLIC_NODE_ENV === 'production', // 本番環境ではHTTPSのみ
     sameSite: 'lax', // SameSite設定を明示的に追加
   },
-  excludePathPrefixes: ['/api/auth'], // NextAuthのルートをCSRF検証から除外
+  excludePathPrefixes: [
+    '/api/auth', // NextAuthのルートをCSRF検証から除外
+    '/api/backend-proxy', // バックエンドプロキシをCSRF検証から除外
+  ],
 });
 
 /**
@@ -45,9 +48,16 @@ export async function middleware(request: NextRequest) {
   );
 
   if (isProtectedPath) {
+    // getToken()を使用して認証状態を確認
+    // Cookie名を明示的に指定して正しくトークンを取得
     const token = await getToken({
       req: request,
       secret: process.env.NEXTAUTH_SECRET,
+      // 本番環境のCookie名を明示的に指定（__Secure-プレフィックス対応）
+      cookieName:
+        process.env.NEXT_PUBLIC_NODE_ENV === 'production'
+          ? '__Secure-next-auth.session-token'
+          : 'next-auth.session-token',
     });
 
     // トークンがない場合はログインページにリダイレクト
@@ -60,7 +70,7 @@ export async function middleware(request: NextRequest) {
 
   // 2. CSRF保護
   // 開発環境ではCSRF検証をスキップ（ローカル開発の効率化）
-  const skipCsrf = process.env.NODE_ENV === 'development';
+  const skipCsrf = process.env.NEXT_PUBLIC_NODE_ENV === 'development';
 
   // GETリクエストはCSRF検証をスキップ（GETは状態変更を伴わないため）
   const isGetRequest = request.method === 'GET';

@@ -1,13 +1,23 @@
-export default function Home() {
+import HeroSection from '@/components/features/home/HeroSection';
+import FeaturesSection from '@/components/features/home/FeaturesSection';
+import HowToSection from '@/components/features/home/HowToSection';
+import DualLLMSection from '@/components/features/home/DualLLMSection';
+import CTASection from '@/components/features/home/CTASection';
+import Footer from '@/components/features/home/Footer';
+
+/**
+ * ホームページ（ランディングページ）
+ * アプリケーションの特徴と使い方を説明
+ */
+export default function HomePage() {
   return (
-    <main style={{ padding: '2rem' }}>
-      <h1>Code Review Demo - 開発環境セットアップ完了</h1>
-      <p>Phase 1: 開発環境セットアップが完了しました。</p>
-      <ul>
-        <li>Next.js 15.5.4</li>
-        <li>React 19.2.0</li>
-        <li>TypeScript 5.9.3</li>
-      </ul>
+    <main>
+      <HeroSection />
+      <FeaturesSection />
+      <HowToSection />
+      <DualLLMSection />
+      <CTASection />
+      <Footer />
     </main>
   );
 }

@@ -33,6 +33,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Node.jsのメモリ制限を増やす（Monaco Editorなど大きなライブラリ対応）
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
+# ビルド時に埋め込む環境変数（NEXT_PUBLIC_ プレフィックス）
+# Cloud Buildからビルド引数として渡される値を使用
+ARG NEXT_PUBLIC_NODE_ENV=production
+ENV NEXT_PUBLIC_NODE_ENV=${NEXT_PUBLIC_NODE_ENV}
+
 # Next.jsをビルド
 # standaloneモードで最小限のファイルセットを生成
 RUN npm run build

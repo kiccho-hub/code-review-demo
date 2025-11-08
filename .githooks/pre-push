@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# mainブランチへの直接プッシュを防止
+
+while read local_ref local_sha remote_ref remote_sha
+do
+  if [[ $remote_ref == refs/heads/main ]]
+  then
+    current_branch=$(git symbolic-ref HEAD | sed -e 's,.*/\(.*\),\1,')
+    if [[ $current_branch == main ]]
+    then
+      echo ""
+      echo "❌ エラー: mainブランチへの直接プッシュは禁止されています"
+      echo ""
+      echo "📋 Git運用ルール:"
+      echo "  1. 必ずブランチを切って作業してください"
+      echo "  2. Pull Requestを作成してください"
+      echo "  3. レビュー後にマージしてください"
+      echo ""
+      echo "💡 正しい手順:"
+      echo "  git checkout -b feature/your-feature-name"
+      echo "  git add ."
+      echo "  git commit -m 'your message'"
+      echo "  git push -u origin feature/your-feature-name"
+      echo "  gh pr create"
+      echo ""
+      exit 1
+    fi
+  fi
+done
+
+exit 0

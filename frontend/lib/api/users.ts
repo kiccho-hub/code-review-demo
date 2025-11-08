@@ -90,13 +90,6 @@ export const createUser = async (
   } catch (error) {
     const axiosError = error as AxiosError;
 
-    console.error('[API] ユーザー登録に失敗しました', {
-      url: axiosError.config?.url,
-      method: axiosError.config?.method,
-      status: axiosError.response?.status,
-      message: axiosError.message,
-    });
-
     // ネットワークエラー（レスポンスなし）
     if (!axiosError.response) {
       const networkError = getNetworkErrorMessage();

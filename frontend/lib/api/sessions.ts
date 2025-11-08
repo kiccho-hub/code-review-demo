@@ -176,11 +176,6 @@ export const deleteSession = async (sessionId: string): Promise<void> => {
   } catch (error) {
     const axiosError = error as AxiosError;
 
-    console.error(
-      `[DELETE SESSION] Failed to delete session: ${sessionId}`,
-      error
-    );
-
     // ネットワークエラー（レスポンスなし）
     if (!axiosError.response) {
       const networkError = getNetworkErrorMessage();

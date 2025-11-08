@@ -19,5 +19,4 @@ import * as monaco from 'monaco-editor';
 if (typeof window !== 'undefined') {
   // loaderにローカルのmonaco-editorを使用するよう指示
   loader.config({ monaco });
-
 }

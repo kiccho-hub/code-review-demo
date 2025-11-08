@@ -59,9 +59,6 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
     // リフレッシュトークンがない場合はエラー
     if (!token.refreshToken) {
-      console.error(
-        "[AUTH ERROR] No refresh token available - offline access not granted",
-      );
       throw new Error("No refresh token available");
     }
 
@@ -85,10 +82,6 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     const refreshedTokens = await response.json();
 
     if (!response.ok) {
-      // セキュリティ: トークンエラー詳細は本番環境でログ出力しない
-      console.error(
-        "[AUTH ERROR] Token refresh failed - re-authentication required",
-      );
       throw new Error("Token refresh failed");
     }
 
@@ -100,9 +93,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
     };
-  } catch (error) {
-    console.error("[AUTH ERROR] Token refresh failed - session will expire");
-
+  } catch (_error) {
     // エラー状態をトークンに保存
     // セッションコールバックでこのエラーを検出し、再認証を促す
     return {
@@ -171,18 +162,7 @@ export const authOptions: NextAuthOptions = {
           // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
           token.hasApiKey = !!backendUser.openai_api_key_encrypted;
-        } catch (error: unknown) {
-          const err = error as {
-            message: string;
-            response?: { data?: unknown; status?: number };
-            code?: string;
-          };
-          console.error("[AUTH ERROR] Failed during user registration:", {
-            error: err.message,
-            status: err.response?.status,
-            code: err.code,
-          });
-
+        } catch (_error: unknown) {
           token.error = "AuthenticationFailed";
           return token;
         }
@@ -211,18 +191,6 @@ export const authOptions: NextAuthOptions = {
 
       // エラーがある場合はセッションを無効化（認証済みユーザーのみ）
       if (token.error) {
-        console.error(
-          "[AUTH ERROR] Session creation failed due to token error:",
-          token.error,
-        );
-
-        // リフレッシュトークンエラーの場合は特別に処理
-        if (token.error === "RefreshAccessTokenError") {
-          console.error(
-            "[AUTH] Refresh token failed - session expired, forcing re-authentication",
-          );
-        }
-
         // nullを返すとセッションが作成されず、ユーザーはログインページにリダイレクトされる
         // biome-ignore lint/suspicious/noExplicitAny: NextAuth.js requires returning null to invalidate session
         return null as any;
@@ -256,19 +224,16 @@ export const authOptions: NextAuthOptions = {
       try {
         // Google OAuthの基本検証
         if (!user.email) {
-          console.error("[AUTH ERROR] No email provided from OAuth");
           return false;
         }
 
         // アカウントタイプの検証（Google OAuth専用）
         if (account?.provider !== "google") {
-          console.error("[AUTH ERROR] Invalid provider");
           return false;
         }
 
         return true;
-      } catch (error) {
-        console.error("[AUTH ERROR] Sign-in callback failed");
+      } catch (_error) {
         return false;
       }
     },

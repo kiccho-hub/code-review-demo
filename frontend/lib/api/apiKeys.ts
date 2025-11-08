@@ -71,15 +71,6 @@ export const registerApiKey = async (
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 
@@ -111,15 +102,6 @@ export const updateApiKey = async (
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 
@@ -145,15 +127,6 @@ export const deleteApiKey = async (): Promise<void> => {
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 };

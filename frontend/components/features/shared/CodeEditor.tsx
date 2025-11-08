@@ -31,8 +31,7 @@ const Editor = dynamic(
       .then((module) => {
         return module;
       })
-      .catch((error) => {
-        console.error('❌ [Monaco] Failed to load editor:', error);
+      .catch((_error) => {
         // エラー時はフォールバックコンポーネントを返す
         return {
           default: () => (
@@ -105,8 +104,7 @@ const CodeEditor = ({
   // Monaco Editorのマウント前処理
   // Worker設定はapp/layout.tsxで`@/lib/monaco-workers`をインポートすることで
   // アプリケーション起動時にグローバルに設定済み
-  const handleEditorWillMount = (_monaco: Monaco) => {
-  };
+  const handleEditorWillMount = (_monaco: Monaco) => {};
 
   const handleEditorDidMount = (
     editor: editor.IStandaloneCodeEditor,

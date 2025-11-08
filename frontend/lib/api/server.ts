@@ -50,8 +50,7 @@ async function createAuthHeaders(): Promise<Record<string, string>> {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${jwtToken}`,
     };
-  } catch (error) {
-    console.error('[SSR AUTH] Failed to create auth headers:', error);
+  } catch (_error) {
     return {
       'Content-Type': 'application/json',
     };
@@ -87,13 +86,11 @@ export const getApiKeyStatusServer =
       }
 
       if (!response.ok) {
-        console.error('Failed to fetch API key status:', response.status);
         return null;
       }
 
       return await response.json();
-    } catch (error) {
-      console.error('Error fetching API key status:', error);
+    } catch (_error) {
       return null;
     }
   };
@@ -125,16 +122,12 @@ export const getUserServer = async (
     });
 
     if (!response.ok) {
-      console.error(
-        `[SSR] Failed to fetch user data: ${response.status} ${response.statusText}`
-      );
       return null;
     }
 
     const data = await response.json();
     return data;
-  } catch (error) {
-    console.error('[SSR] Error fetching user data:', error);
+  } catch (_error) {
     return null;
   }
 };
@@ -213,16 +206,12 @@ export const getSessionsServer = async (
     });
 
     if (!response.ok) {
-      console.error(
-        `[HISTORY] Failed to fetch sessions: ${response.status} ${response.statusText}`
-      );
       return [];
     }
 
     const data = await response.json();
     return data;
-  } catch (error) {
-    console.error('[HISTORY] Network error fetching sessions:', error);
+  } catch (_error) {
     return [];
   }
 };

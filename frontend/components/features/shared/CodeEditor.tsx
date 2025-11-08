@@ -111,6 +111,10 @@ const CodeEditor = ({
     _monaco: Monaco
   ) => {
     editorRef.current = editor;
+
+    // ペーストイベントリスナーを登録
+    editor.onDidPaste(() => {
+      const content = editor.getValue();
       if (content.length > maxLength) {
         // 切り捨てフラグをON
         isTruncatingRef.current = true;

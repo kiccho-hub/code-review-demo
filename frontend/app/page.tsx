@@ -1,9 +1,11 @@
-import HeroSection from '@/components/features/home/HeroSection';
-import FeaturesSection from '@/components/features/home/FeaturesSection';
-import HowToSection from '@/components/features/home/HowToSection';
-import DualLLMSection from '@/components/features/home/DualLLMSection';
-import CTASection from '@/components/features/home/CTASection';
-import Footer from '@/components/features/home/Footer';
+import {
+  CTASection,
+  DualLLMSection,
+  FeaturesSection,
+  Footer,
+  HeroSection,
+  HowToSection,
+} from '@/components/features/home';
 
 /**
  * ホームページ（ランディングページ）

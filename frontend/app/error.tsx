@@ -38,12 +38,13 @@ const Error = ({ error, reset }: ErrorProps) => {
           ページを再読み込みするか、ホームに戻ってお試しください。
         </ErrorDescription>
 
-        {process.env.NEXT_PUBLIC_NODE_ENV === 'development' && error.message && (
-          <ErrorDetails>
-            <ErrorDetailsTitle>エラー詳細（開発環境のみ）</ErrorDetailsTitle>
-            <ErrorDetailsContent>{error.message}</ErrorDetailsContent>
-          </ErrorDetails>
-        )}
+        {process.env.NEXT_PUBLIC_NODE_ENV === 'development' &&
+          error.message && (
+            <ErrorDetails>
+              <ErrorDetailsTitle>エラー詳細（開発環境のみ）</ErrorDetailsTitle>
+              <ErrorDetailsContent>{error.message}</ErrorDetailsContent>
+            </ErrorDetails>
+          )}
 
         <ButtonGroup>
           <RetryButton variant="contained" onClick={reset}>

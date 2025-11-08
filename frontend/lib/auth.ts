@@ -1,8 +1,8 @@
-import type { NextAuthOptions } from "next-auth";
-import type { JWT } from "next-auth/jwt";
-import GoogleProvider from "next-auth/providers/google";
-import { createUser, getUser } from "@/lib/api/users";
-import { ROUTES } from "@/lib/constants";
+import type { NextAuthOptions } from 'next-auth';
+import type { JWT } from 'next-auth/jwt';
+import GoogleProvider from 'next-auth/providers/google';
+import { createUser, getUser } from '@/lib/api/users';
+import { ROUTES } from '@/lib/constants';
 
 /**
  * バックエンドでユーザーを作成または取得するヘルパー関数
@@ -17,7 +17,7 @@ async function getOrCreateBackendUser(
   userId: string | undefined,
   email: string,
   name: string,
-  image: string | null | undefined,
+  image: string | null | undefined
 ) {
   let backendUser = null;
 
@@ -59,30 +59,30 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
     // リフレッシュトークンがない場合はエラー
     if (!token.refreshToken) {
-      throw new Error("No refresh token available");
+      throw new Error('No refresh token available');
     }
 
     // Google OAuth2のトークンリフレッシュエンドポイント
-    const url = new URL("https://oauth2.googleapis.com/token");
-    url.searchParams.append("client_id", process.env.GOOGLE_CLIENT_ID || "");
+    const url = new URL('https://oauth2.googleapis.com/token');
+    url.searchParams.append('client_id', process.env.GOOGLE_CLIENT_ID || '');
     url.searchParams.append(
-      "client_secret",
-      process.env.GOOGLE_CLIENT_SECRET || "",
+      'client_secret',
+      process.env.GOOGLE_CLIENT_SECRET || ''
     );
-    url.searchParams.append("grant_type", "refresh_token");
-    url.searchParams.append("refresh_token", token.refreshToken as string);
+    url.searchParams.append('grant_type', 'refresh_token');
+    url.searchParams.append('refresh_token', token.refreshToken as string);
 
     const response = await fetch(url.toString(), {
       headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
+        'Content-Type': 'application/x-www-form-urlencoded',
       },
-      method: "POST",
+      method: 'POST',
     });
 
     const refreshedTokens = await response.json();
 
     if (!response.ok) {
-      throw new Error("Token refresh failed");
+      throw new Error('Token refresh failed');
     }
 
     // 新しいアクセストークンと有効期限を返す
@@ -98,7 +98,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     // セッションコールバックでこのエラーを検出し、再認証を促す
     return {
       ...token,
-      error: "RefreshAccessTokenError",
+      error: 'RefreshAccessTokenError',
     };
   }
 }
@@ -106,13 +106,13 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
 export const authOptions: NextAuthOptions = {
   providers: [
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      clientId: process.env.GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
       // 重要: offline accessを有効化してリフレッシュトークンを取得
       authorization: {
         params: {
-          access_type: "offline", // リフレッシュトークンを取得
-          prompt: "consent", // 毎回同意画面を表示（リフレッシュトークン再発行のため）
+          access_type: 'offline', // リフレッシュトークンを取得
+          prompt: 'consent', // 毎回同意画面を表示（リフレッシュトークン再発行のため）
         },
       },
     }),
@@ -120,10 +120,10 @@ export const authOptions: NextAuthOptions = {
 
   // JWTシークレット: 本番環境では32文字以上のランダム文字列を使用すること
   // 開発環境ではフォールバック値を使用（セキュリティ警告あり）
-  secret: process.env.NEXTAUTH_SECRET || "dev-secret-key-12345",
+  secret: process.env.NEXTAUTH_SECRET || 'dev-secret-key-12345',
 
   session: {
-    strategy: "jwt",
+    strategy: 'jwt',
     maxAge: 7 * 24 * 60 * 60, // 7日間（リフレッシュトークン有効期限）
   },
 
@@ -154,16 +154,16 @@ export const authOptions: NextAuthOptions = {
         try {
           const backendUser = await getOrCreateBackendUser(
             token.userId as string | undefined,
-            user.email ?? "",
-            user.name ?? "",
-            user.image,
+            user.email ?? '',
+            user.name ?? '',
+            user.image
           );
 
           // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
           token.hasApiKey = !!backendUser.openai_api_key_encrypted;
         } catch (_error: unknown) {
-          token.error = "AuthenticationFailed";
+          token.error = 'AuthenticationFailed';
           return token;
         }
 
@@ -201,7 +201,7 @@ export const authOptions: NextAuthOptions = {
 
       // セッションオブジェクトにユーザー情報を追加
       if (session.user) {
-        session.user.id = (token.userId as string) || ""; // UUIDがない場合は空文字
+        session.user.id = (token.userId as string) || ''; // UUIDがない場合は空文字
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         session.user.image = token.image as string;
@@ -228,7 +228,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // アカウントタイプの検証（Google OAuth専用）
-        if (account?.provider !== "google") {
+        if (account?.provider !== 'google') {
           return false;
         }
 
@@ -245,7 +245,7 @@ export const authOptions: NextAuthOptions = {
       }
 
       // 相対URL
-      if (url.startsWith("/")) {
+      if (url.startsWith('/')) {
         return `${baseUrl}${url}`;
       }
 
@@ -268,19 +268,19 @@ export const authOptions: NextAuthOptions = {
   // - 本番環境: __Secure-next-auth.session-token（HTTPS必須、secure=true）
   // useSecureCookiesを明示的に設定してプレフィックスを強制
   // NEXT_PUBLIC_NODE_ENVで判定（ビルド時に埋め込まれ、確実に反映される）
-  useSecureCookies: process.env.NEXT_PUBLIC_NODE_ENV === "production",
+  useSecureCookies: process.env.NEXT_PUBLIC_NODE_ENV === 'production',
 
   cookies: {
     sessionToken: {
       name:
-        process.env.NEXT_PUBLIC_NODE_ENV === "production"
-          ? "__Secure-next-auth.session-token"
-          : "next-auth.session-token",
+        process.env.NEXT_PUBLIC_NODE_ENV === 'production'
+          ? '__Secure-next-auth.session-token'
+          : 'next-auth.session-token',
       options: {
         httpOnly: true, // XSS対策: JavaScriptからアクセス不可
-        sameSite: "lax", // CSRF対策: クロスサイトリクエストを制限
-        path: "/",
-        secure: process.env.NEXT_PUBLIC_NODE_ENV === "production", // HTTPS必須（本番のみ）
+        sameSite: 'lax', // CSRF対策: クロスサイトリクエストを制限
+        path: '/',
+        secure: process.env.NEXT_PUBLIC_NODE_ENV === 'production', // HTTPS必須（本番のみ）
       },
     },
   },

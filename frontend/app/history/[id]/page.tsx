@@ -115,7 +115,12 @@ const HistoryDetailPage = async ({
     // マッピングを使用して安全に変換
     const mappedModel = BACKEND_TO_FRONTEND_MODEL[sessionModel];
     if (mappedModel) {
-      initialSelectedModel = mappedModel;
+      // APIキー未登録の場合、GPT-4oは選択できないためTinySwallowを強制
+      if (mappedModel === MODEL_NAMES.GPT4O && !hasApiKey) {
+        initialSelectedModel = MODEL_NAMES.TINYSWALLOW;
+      } else {
+        initialSelectedModel = mappedModel;
+      }
     }
   }
   // null or 不明な値の場合はデフォルト（TinySwallow）を使用

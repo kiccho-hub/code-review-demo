@@ -12,7 +12,7 @@ import {
 import CustomSelect, {
   type SelectOption,
 } from '@/components/features/shared/CustomSelect';
-import { TITLE_MAX_LENGTH } from '@/lib/constants';
+import { BACKEND_MODEL_NAMES, TITLE_MAX_LENGTH } from '@/lib/constants';
 
 interface SearchFilterBarProps {
   searchQuery: string;
@@ -39,16 +39,16 @@ const SearchFilterBar = ({
   disabled = false,
 }: SearchFilterBarProps) => {
   // モデルフィルターのオプション
-  // ⚠️ 重要: valueはデータベースに保存されている値と完全一致する必要がある
+  // ⚠️ 重要: valueはバックエンド形式（tinyswallow, gpt-4o）を使用
   const modelOptions: SelectOption[] = [
-    { value: 'all', label: 'すべてのモデル' },
-    { value: 'TinySwallow-1.5B', label: 'TinySwallow-1.5B' },
-    { value: 'GPT-4o', label: 'GPT-4o' },
+    { value: 'all', label: 'すべて' },
+    { value: BACKEND_MODEL_NAMES.TINYSWALLOW, label: 'TinySwallow' },
+    { value: BACKEND_MODEL_NAMES.GPT4O, label: 'GPT-4o' },
   ];
 
   // 言語フィルターのオプション
   const languageOptions: SelectOption[] = [
-    { value: 'all', label: 'すべての言語' },
+    { value: 'all', label: 'すべて' },
     { value: 'javascript', label: 'JavaScript' },
     { value: 'python', label: 'Python' },
     { value: 'typescript', label: 'TypeScript' },
@@ -184,9 +184,11 @@ const SearchIconStyled = styled(SearchIcon)(({ theme }) => ({
 }));
 
 const FilterSelect = styled(Box)(({ theme }) => ({
-  minWidth: '140px',
+  width: '140px', // 固定幅に変更（レイアウト崩れ防止）
+  maxWidth: '140px', // 最大幅も固定
 
   [theme.breakpoints.down('md')]: {
     width: '100%',
+    maxWidth: '100%', // モバイルでは幅100%に拡張
   },
 }));

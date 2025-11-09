@@ -29,7 +29,10 @@ async function handleRequest(
   context: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await context.params;
-  const targetPath = path.join('/');
+
+  // 末尾スラッシュを保持するため、元のパスから取得
+  const originalPath = request.nextUrl.pathname.replace('/api/backend-proxy/', '');
+  const targetPath = originalPath;
 
   // クエリパラメータを元のリクエストから取得して転送
   const queryString = request.nextUrl.searchParams.toString();

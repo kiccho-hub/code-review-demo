@@ -29,6 +29,7 @@ from app.schemas.review_session import (
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
+@router.get("", response_model=list[ChatSessionResponse])
 @router.get("/", response_model=list[ChatSessionResponse])
 async def get_sessions(
     user_id: str | None = Query(

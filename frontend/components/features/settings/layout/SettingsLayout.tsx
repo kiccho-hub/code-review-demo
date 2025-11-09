@@ -19,11 +19,14 @@ import {
   Button as MuiButton,
   styled,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { useEffect, useRef, useState } from 'react';
 import { Header } from '@/components/layout/Header';
+import Sidebar from '@/components/layout/Sidebar';
 import { Alert } from '@/components/ui/Alert';
 import Banner from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -34,7 +37,6 @@ import { deleteUser } from '@/lib/api/users';
 import { ROUTES } from '@/lib/constants';
 import { ApiKeySection } from '../api-key';
 import { ProfileSection } from '../profile';
-import { SettingsSidebar } from './';
 
 interface SettingsLayoutProps {
   user: {
@@ -55,6 +57,11 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
   const { showToast } = useToast();
   const prevOnlineRef = useRef<boolean>(isOnline);
   const router = useRouter();
+
+  // サイドバー開閉状態（デフォルトでオープン、モバイルではクローズ）
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
 
   // SSRから受け取った初期データで状態を初期化
   const [currentApiKeyStatus, setCurrentApiKeyStatus] = useState<{
@@ -152,12 +159,23 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
   return (
     <RootContainer>
       {/* ヘッダー */}
-      <Header user={user} />
+      <Header
+        user={user}
+        showSidebarToggle={true}
+        isSidebarOpen={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+      />
 
       {/* メインレイアウト */}
       <MainLayout>
-        {/* サイドバー */}
-        <SettingsSidebar />
+        {/* サイドバー（Settingsページ専用リンク表示） */}
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+          isAuthenticated={true}
+          recentSessions={[]}
+          showSettingsLinks={true}
+        />
 
         {/* メインコンテンツ */}
         <SettingsContent data-scrollable="true">
@@ -180,17 +198,21 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
             </PageHeader>
 
             {/* プロフィールセクション */}
-            <ProfileSection user={user} />
+            <Box id="profile" sx={{ scrollMarginTop: '80px' }}>
+              <ProfileSection user={user} />
+            </Box>
 
             {/* APIキーセクション */}
-            <ApiKeySection
-              isRegistered={currentApiKeyStatus.is_registered}
-              maskedKey={currentApiKeyStatus.masked_key}
-              isOnline={isOnline}
-              onRegister={handleRegister}
-              onUpdate={handleUpdate}
-              onDelete={handleDelete}
-            />
+            <Box id="api-keys" sx={{ scrollMarginTop: '80px' }}>
+              <ApiKeySection
+                isRegistered={currentApiKeyStatus.is_registered}
+                maskedKey={currentApiKeyStatus.masked_key}
+                isOnline={isOnline}
+                onRegister={handleRegister}
+                onUpdate={handleUpdate}
+                onDelete={handleDelete}
+              />
+            </Box>
 
             {/* ログアウトセクション（モバイルのみ表示） */}
             <MobileLogoutSection>

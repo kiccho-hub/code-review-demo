@@ -136,8 +136,8 @@ const SearchFilterContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
 
   [theme.breakpoints.down('md')]: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
+    flexDirection: 'row', // 横並びに変更（常に横配置）
+    alignItems: 'center',
   },
 }));
 
@@ -188,7 +188,8 @@ const FilterSelect = styled(Box)(({ theme }) => ({
   maxWidth: '140px', // 最大幅も固定
 
   [theme.breakpoints.down('md')]: {
-    width: '100%',
-    maxWidth: '100%', // モバイルでは幅100%に拡張
+    width: '140px', // モバイルでも固定幅を維持（横配置）
+    maxWidth: '140px',
+    flex: '0 0 140px', // フレックスアイテムとして固定幅を強制
   },
 }));

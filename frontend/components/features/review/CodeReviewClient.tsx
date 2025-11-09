@@ -42,7 +42,12 @@ import {
   type ReviewSessionResponse,
 } from '@/lib/api/review-sessions';
 import type { ChatSessionResponse } from '@/lib/api/sessions';
-import { MODEL_NAMES, type ModelName, ROUTES } from '@/lib/constants';
+import {
+  FRONTEND_TO_BACKEND_MODEL,
+  MODEL_NAMES,
+  ROUTES,
+  type ModelName,
+} from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 import { StreamParser } from '@/lib/services/streamParser';
@@ -96,9 +101,8 @@ const CodeReviewClient = ({
     'chat'
   );
   // 初期選択モデル: 履歴ページでは過去のモデル、新規ページではTinySwallow
-  const [selectedModel, setSelectedModel] = useState<ModelName>(
-    initialSelectedModel
-  );
+  const [selectedModel, setSelectedModel] =
+    useState<ModelName>(initialSelectedModel);
   const [perspective, setPerspective] = useState<ReviewPerspective>('overall');
   const [language, setLanguage] = useState(''); // 初期値は未選択
   const [isLanguageManuallySet, setIsLanguageManuallySet] = useState(false); // 手動変更フラグ
@@ -409,6 +413,10 @@ const CodeReviewClient = ({
       const title = userContent.slice(0, 50);
 
       // DB保存のリクエストデータ
+      // 重要: バックエンドはmodel_nameを 'tinyswallow' | 'gpt-4o' 形式で受け取る
+      // フロントエンドの 'TinySwallow-1.5B' | 'GPT-4o' を変換する必要がある
+      const backendModelName = FRONTEND_TO_BACKEND_MODEL[selectedModel];
+
       const messageData = {
         user_message: {
           content: userContent,
@@ -418,7 +426,7 @@ const CodeReviewClient = ({
         assistant_message: {
           content: reviewResult.content, // ← Markdownレスポンス
           code: reviewResult.code || undefined, // ← improvedCode（空文字列の場合はundefined）
-          model_name: selectedModel,
+          model_name: backendModelName, // ← バックエンド形式に変換
           language: language || undefined,
         },
       };

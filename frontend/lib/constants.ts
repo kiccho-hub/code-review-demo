@@ -17,6 +17,37 @@ export const MODEL_NAMES = {
 export type ModelName = (typeof MODEL_NAMES)[keyof typeof MODEL_NAMES];
 
 /**
+ * バックエンド用のモデル名定数
+ * フロントエンドとバックエンドでモデル名の表記が異なるため、マッピングを定義
+ */
+export const BACKEND_MODEL_NAMES = {
+  TINYSWALLOW: 'tinyswallow',
+  GPT4O: 'gpt-4o',
+} as const;
+
+/**
+ * バックエンド用モデル名の型定義
+ */
+export type BackendModelName =
+  (typeof BACKEND_MODEL_NAMES)[keyof typeof BACKEND_MODEL_NAMES];
+
+/**
+ * フロントエンド→バックエンドのモデル名変換マッピング
+ */
+export const FRONTEND_TO_BACKEND_MODEL: Record<ModelName, BackendModelName> = {
+  [MODEL_NAMES.TINYSWALLOW]: BACKEND_MODEL_NAMES.TINYSWALLOW,
+  [MODEL_NAMES.GPT4O]: BACKEND_MODEL_NAMES.GPT4O,
+};
+
+/**
+ * バックエンド→フロントエンドのモデル名変換マッピング
+ */
+export const BACKEND_TO_FRONTEND_MODEL: Record<BackendModelName, ModelName> = {
+  [BACKEND_MODEL_NAMES.TINYSWALLOW]: MODEL_NAMES.TINYSWALLOW,
+  [BACKEND_MODEL_NAMES.GPT4O]: MODEL_NAMES.GPT4O,
+};
+
+/**
  * モデル選択肢の配列
  * UIコンポーネント（ModelSelector等）で使用
  */

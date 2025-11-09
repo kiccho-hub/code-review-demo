@@ -12,7 +12,11 @@ import {
 import CustomSelect, {
   type SelectOption,
 } from '@/components/features/shared/CustomSelect';
-import { BACKEND_MODEL_NAMES, TITLE_MAX_LENGTH } from '@/lib/constants';
+import {
+  BACKEND_MODEL_NAMES,
+  LANGUAGE_OPTIONS,
+  TITLE_MAX_LENGTH,
+} from '@/lib/constants';
 
 interface SearchFilterBarProps {
   searchQuery: string;
@@ -46,14 +50,10 @@ const SearchFilterBar = ({
     { value: BACKEND_MODEL_NAMES.GPT4O, label: 'GPT-4o' },
   ];
 
-  // 言語フィルターのオプション
+  // 言語フィルターのオプション（constants.tsから取得 + 「すべて」を追加）
   const languageOptions: SelectOption[] = [
     { value: 'all', label: 'すべて' },
-    { value: 'javascript', label: 'JavaScript' },
-    { value: 'python', label: 'Python' },
-    { value: 'typescript', label: 'TypeScript' },
-    { value: 'java', label: 'Java' },
-    { value: 'go', label: 'Go' },
+    ...LANGUAGE_OPTIONS,
   ];
 
   return (

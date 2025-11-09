@@ -2,7 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import { ModelSelector } from '@/components/features/new/model';
-import type { ModelName } from '@/lib/constants';
+import { LANGUAGE_OPTIONS, type ModelName } from '@/lib/constants';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 import CustomSelect from './CustomSelect';
 
@@ -57,20 +57,6 @@ const ReviewControls = ({
     { value: 'readability', label: '可読性' },
   ];
 
-  // 言語オプション
-  const languageOptions = [
-    { value: 'javascript', label: 'JavaScript' },
-    { value: 'typescript', label: 'TypeScript' },
-    { value: 'python', label: 'Python' },
-    { value: 'java', label: 'Java' },
-    { value: 'go', label: 'Go' },
-    { value: 'rust', label: 'Rust' },
-    { value: 'cpp', label: 'C++' },
-    { value: 'csharp', label: 'C#' },
-    { value: 'php', label: 'PHP' },
-    { value: 'ruby', label: 'Ruby' },
-  ];
-
   if (layout === 'grid') {
     // グリッドレイアウト（モバイル用）
     return (
@@ -101,7 +87,7 @@ const ReviewControls = ({
         <GridItem>
           <CustomSelect
             value={language}
-            options={languageOptions}
+            options={[...LANGUAGE_OPTIONS]}
             onChange={onLanguageChange}
             placeholder="未選択"
           />
@@ -139,7 +125,7 @@ const ReviewControls = ({
       <ControlWrapper>
         <CustomSelect
           value={language}
-          options={languageOptions}
+          options={[...LANGUAGE_OPTIONS]}
           onChange={onLanguageChange}
           placeholder="未選択"
         />

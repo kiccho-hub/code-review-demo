@@ -3,9 +3,20 @@ Review Session schemas for atomic operations
 セッション + メッセージのアトミック操作用スキーマ
 """
 from datetime import datetime
+from enum import Enum
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+
+class ModelName(str, Enum):
+    """
+    許可されるLLMモデル名（バックエンド形式のみ）
+    フロントエンド形式（'TinySwallow-1.5B', 'GPT-4o'）は受け付けない
+    """
+
+    TINYSWALLOW = "tinyswallow"
+    GPT4O = "gpt-4o"
 
 
 class MessageData(BaseModel):
@@ -26,7 +37,7 @@ class AssistantMessageData(BaseModel):
     アシスタントメッセージデータ
     - content: AIのMarkdownレスポンス
     - code: improvedCode（改善コードが生成されない場合は空文字列またはNone）
-    - model_name: 使用したLLMモデル（必須）
+    - model_name: 使用したLLMモデル（必須、Enum型でバリデーション）
     - language: プログラミング言語
     """
 
@@ -34,7 +45,9 @@ class AssistantMessageData(BaseModel):
     code: str | None = Field(
         None, description="改善されたコード（生成されない場合はNone）"
     )
-    model_name: str = Field(..., description="使用したLLMモデル")
+    model_name: ModelName = Field(
+        ..., description="使用したLLMモデル（'tinyswallow' または 'gpt-4o' のみ）"
+    )
     language: str | None = Field(None, description="プログラミング言語")
 
 

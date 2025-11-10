@@ -757,14 +757,19 @@ const AppLayout = styled(Box)({
 
 const MainContent = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen',
-})<{ isOpen: boolean }>(({ isOpen }) => ({
+})<{ isOpen: boolean }>(({ theme, isOpen }) => ({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
   height: '100%', // 親の高さいっぱいに
   overflow: 'hidden', // MainContentレベルでのスクロール防止
-  marginLeft: isOpen ? '280px' : '0',
+  marginLeft: '280px', // サイドバー幅分固定（Settingsページと同様）
   transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+
+  // モバイル: サイドバーをオーバーレイ表示するため、マージン不要
+  [theme.breakpoints.down('md')]: {
+    marginLeft: 0,
+  },
 }));
 
 const ControlBar = styled(Box)(({ theme }) => ({

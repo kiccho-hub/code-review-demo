@@ -1,9 +1,7 @@
 'use client';
 
 import { Box, styled, Typography } from '@mui/material';
-import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
 import { LogoIcon, SidebarToggleIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
 
@@ -48,8 +46,6 @@ export const Header = ({
   showDisplayModeToggle = false,
 }: HeaderProps) => {
   const initials = getInitials(user?.name);
-  // 画像読み込みエラー時にイニシャルを表示するためのステート
-  const [imageError, setImageError] = useState(false);
 
   return (
     <HeaderContainer>
@@ -92,21 +88,7 @@ export const Header = ({
 
       <HeaderRight>
         <UserMenu href={ROUTES.SETTINGS}>
-          <UserAvatar>
-            {user?.image && !imageError ? (
-              <Image
-                src={user.image}
-                alt={user.name || 'User'}
-                width={36}
-                height={36}
-                style={{ borderRadius: '50%', objectFit: 'cover' }}
-                onError={() => setImageError(true)}
-                onLoad={() => setImageError(false)}
-              />
-            ) : (
-              initials
-            )}
-          </UserAvatar>
+          <UserAvatar>{initials}</UserAvatar>
           <UserName>{user?.name || 'ゲスト'}</UserName>
         </UserMenu>
       </HeaderRight>
@@ -240,13 +222,11 @@ const UserAvatar = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  ...theme.typography.body2, // theme.typographyを使用（14px）
+  ...theme.typography.body2,
   fontWeight: 600,
   color: 'white',
-  overflow: 'hidden',
+  flexShrink: 0,
 }));
-
-// AvatarImage コンポーネントは削除（next/imageのImageコンポーネントを直接使用）
 
 const UserName = styled(Typography)(({ theme }) => ({
   ...theme.typography.body1, // theme.typographyを使用（16px）

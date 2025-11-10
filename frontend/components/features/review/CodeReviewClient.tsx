@@ -554,7 +554,7 @@ const CodeReviewClient = ({
         />
 
         {/* Main Content */}
-        <MainContent isOpen={isSidebarOpen}>
+        <MainContent>
           {/* Banners */}
           {isAuthenticated && !hasApiKey && <ApiKeyBanner />}
           {!isOnline && <OfflineBanner />}
@@ -731,21 +731,13 @@ const AppLayout = styled(Box)({
   marginTop: '64px', // Headerの高さ
 });
 
-const MainContent = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'isOpen',
-})<{ isOpen: boolean }>(({ theme, isOpen }) => ({
+const MainContent = styled(Box)(({ theme }) => ({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
   height: '100%', // 親の高さいっぱいに
   overflow: 'hidden', // MainContentレベルでのスクロール防止
-  marginLeft: isOpen ? '280px' : 0, // サイドバー開閉に応じてマージン調整
-  transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-
-  // モバイル: サイドバーをオーバーレイ表示するため、マージン不要
-  [theme.breakpoints.down('md')]: {
-    marginLeft: 0,
-  },
+  // サイドバーはz-indexでオーバーレイ表示（marginLeft不要）
 }));
 
 const ControlBar = styled(Box)(({ theme }) => ({

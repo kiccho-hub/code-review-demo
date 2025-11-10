@@ -203,7 +203,7 @@ const SidebarContainer = styled(Box, {
   borderRight: '1px solid #E2E8F0',
   transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
   transition: 'transform 200ms ease-in-out',
-  zIndex: isMobile ? 1240 : 1100, // モバイル: Overlay (1250) の下、デスクトップ: コンテンツの上
+  zIndex: 1240, // 全画面でオーバーレイモード（Header (1300) の下、コンテンツの上）
   display: 'flex',
   flexDirection: 'column',
   overflowY: 'auto',

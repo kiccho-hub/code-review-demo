@@ -165,7 +165,7 @@ const ControlWrapper = styled(Box)(({ theme }) => ({
 const GridContainer = styled(Box)(({ theme }) => ({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
-  gridTemplateRows: '1fr 1fr',
+  gridTemplateRows: 'auto', // コンテンツに応じて自動調整（無駄なスペース削減）
   gap: theme.spacing(1),
 
   // モバイル: 言語選択ドロップダウンを非表示（バックグラウンドで動作継続）

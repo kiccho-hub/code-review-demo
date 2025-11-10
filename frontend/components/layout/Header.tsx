@@ -112,12 +112,17 @@ const HeaderLeft = styled(Box)({
   gap: '16px',
 });
 
-const HeaderCenter = styled(Box)({
+const HeaderCenter = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   flex: 1,
-});
+
+  // モバイル: 非表示
+  [theme.breakpoints.down('md')]: {
+    display: 'none',
+  },
+}));
 
 const SidebarToggleButton = styled('button')({
   width: '40px',

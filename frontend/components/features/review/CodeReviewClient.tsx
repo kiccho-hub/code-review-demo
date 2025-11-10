@@ -662,6 +662,16 @@ const CodeReviewClient = ({
                 <ChatHeader>
                   {/* デスクトップのみ: レビュー結果タイトル */}
                   {!isMobile && <ChatTitle>レビュー結果</ChatTitle>}
+                  {/* モバイルのみ: DisplayModeToggle */}
+                  {isMobile && (
+                    <MobileDisplayModeToggleWrapper>
+                      <DisplayModeToggle
+                        displayMode={displayMode}
+                        onDisplayModeChange={setDisplayMode}
+                        backgroundColor="light"
+                      />
+                    </MobileDisplayModeToggleWrapper>
+                  )}
                 </ChatHeader>
                 <ChatMessagesContainer
                   ref={chatMessagesContainerRef}
@@ -903,6 +913,12 @@ const ChatTitle = styled('span')(({ theme }) => ({
     display: 'none',
   },
 }));
+
+const MobileDisplayModeToggleWrapper = styled(Box)({
+  display: 'flex',
+  justifyContent: 'center',
+  width: '100%',
+});
 
 const ChatMessagesContainer = styled(Box)(({ theme }) => ({
   flex: 1,

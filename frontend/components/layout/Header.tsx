@@ -2,7 +2,8 @@
 
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
-import { LogoIcon, SidebarToggleIcon } from '@/components/ui/icon';
+import { SidebarToggleIcon } from '@/components/ui/icon';
+import { DisplayModeToggle } from '@/components/shared';
 import { ROUTES } from '@/lib/constants';
 
 interface HeaderProps {
@@ -61,28 +62,17 @@ export const Header = ({
         )}
 
         <LogoLink href={ROUTES.NEW}>
-          <LogoIcon />
           <span>AI Code Reviewer</span>
         </LogoLink>
       </HeaderLeft>
 
       {/* Display Mode Toggle（中央配置） */}
-      {showDisplayModeToggle && (
+      {showDisplayModeToggle && onDisplayModeChange && (
         <HeaderCenter>
-          <DisplayModeToggle>
-            <DisplayModeButton
-              className={displayMode === 'full-screen' ? 'active' : ''}
-              onClick={() => onDisplayModeChange?.('full-screen')}
-            >
-              フルスクリーン
-            </DisplayModeButton>
-            <DisplayModeButton
-              className={displayMode === 'chat' ? 'active' : ''}
-              onClick={() => onDisplayModeChange?.('chat')}
-            >
-              Chatモード
-            </DisplayModeButton>
-          </DisplayModeToggle>
+          <DisplayModeToggle
+            displayMode={displayMode}
+            onDisplayModeChange={onDisplayModeChange}
+          />
         </HeaderCenter>
       )}
 
@@ -129,34 +119,6 @@ const HeaderCenter = styled(Box)({
   flex: 1,
 });
 
-const DisplayModeToggle = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  borderRadius: theme.shape.borderRadius,
-  padding: '2px',
-}));
-
-const DisplayModeButton = styled('button')(({ theme }) => ({
-  padding: '6px 12px',
-  background: 'transparent',
-  border: 'none',
-  color: 'rgba(255, 255, 255, 0.7)',
-  cursor: 'pointer',
-  borderRadius: '6px',
-  fontSize: '0.875rem',
-  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-  whiteSpace: 'nowrap',
-
-  '&.active': {
-    background: theme.palette.primary.main,
-    color: 'white',
-  },
-
-  '&:hover:not(.active)': {
-    background: 'rgba(255, 255, 255, 0.15)',
-  },
-}));
-
 const SidebarToggleButton = styled('button')({
   width: '40px',
   height: '40px',
@@ -185,9 +147,6 @@ const LogoLink = styled(Link)(({ theme }) => ({
   fontWeight: 700,
   color: '#60A5FA',
   textDecoration: 'none',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
   transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
   '&:hover': {
     opacity: 0.8,

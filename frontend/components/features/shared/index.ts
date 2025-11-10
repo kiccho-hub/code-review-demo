@@ -4,4 +4,5 @@
 
 export type { SelectOption } from './CustomSelect';
 export { default as CustomSelect } from './CustomSelect';
+export { default as DisplayModeToggle } from '@/components/shared/DisplayModeToggle';
 export { default as ReviewControls } from './ReviewControls';

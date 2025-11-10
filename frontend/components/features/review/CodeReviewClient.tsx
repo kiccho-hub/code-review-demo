@@ -24,7 +24,10 @@ import {
 import { ChatMessages } from '@/components/features/new/chat';
 import { TinySwallowDownloadModal } from '@/components/features/new/downloader';
 import { InputArea } from '@/components/features/new/input';
-import { ReviewControls } from '@/components/features/shared';
+import {
+  DisplayModeToggle,
+  ReviewControls,
+} from '@/components/features/shared';
 import { Header } from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import {
@@ -581,73 +584,38 @@ const CodeReviewClient = ({
                   language={language}
                   onLanguageChange={handleLanguageChange}
                   chatInputValue={chatInputValue}
-                  layout={isMobile ? 'grid' : 'horizontal'}
+                  layout="horizontal"
                 />
-                {isMobile ? (
-                  <GridItem>
-                    <Tooltip
-                      title={
-                        selectedModel === MODEL_NAMES.GPT4O && !isOnline
-                          ? 'オフライン時はGPT-4oを使用できません'
-                          : ''
+                <Tooltip
+                  title={
+                    selectedModel === MODEL_NAMES.GPT4O && !isOnline
+                      ? 'オフライン時はGPT-4oを使用できません'
+                      : ''
+                  }
+                  arrow
+                >
+                  <span>
+                    <SubmitButton
+                      onClick={executeReview}
+                      disabled={
+                        !originalCode.trim() ||
+                        isGenerating ||
+                        (selectedModel === MODEL_NAMES.TINYSWALLOW &&
+                          isInitializing) ||
+                        (selectedModel === MODEL_NAMES.GPT4O && !isOnline)
                       }
-                      arrow
                     >
-                      <span style={{ display: 'block', width: '100%' }}>
-                        <SubmitButtonMobile
-                          onClick={executeReview}
-                          disabled={
-                            !originalCode.trim() ||
-                            isGenerating ||
-                            (selectedModel === MODEL_NAMES.TINYSWALLOW &&
-                              isInitializing) ||
-                            (selectedModel === MODEL_NAMES.GPT4O && !isOnline)
-                          }
-                        >
-                          {isGenerating ? (
-                            <>
-                              <LoadingIndicator size={14} />
-                              生成中...
-                            </>
-                          ) : (
-                            'レビューを実行'
-                          )}
-                        </SubmitButtonMobile>
-                      </span>
-                    </Tooltip>
-                  </GridItem>
-                ) : (
-                  <Tooltip
-                    title={
-                      selectedModel === MODEL_NAMES.GPT4O && !isOnline
-                        ? 'オフライン時はGPT-4oを使用できません'
-                        : ''
-                    }
-                    arrow
-                  >
-                    <span>
-                      <SubmitButton
-                        onClick={executeReview}
-                        disabled={
-                          !originalCode.trim() ||
-                          isGenerating ||
-                          (selectedModel === MODEL_NAMES.TINYSWALLOW &&
-                            isInitializing) ||
-                          (selectedModel === MODEL_NAMES.GPT4O && !isOnline)
-                        }
-                      >
-                        {isGenerating ? (
-                          <>
-                            <LoadingIndicator size={16} />
-                            生成中...
-                          </>
-                        ) : (
-                          'レビューを実行'
-                        )}
-                      </SubmitButton>
-                    </span>
-                  </Tooltip>
-                )}
+                      {isGenerating ? (
+                        <>
+                          <LoadingIndicator size={16} />
+                          生成中...
+                        </>
+                      ) : (
+                        'レビューを実行'
+                      )}
+                    </SubmitButton>
+                  </span>
+                </Tooltip>
               </ControlBarContent>
             </ControlBar>
           )}
@@ -692,7 +660,15 @@ const CodeReviewClient = ({
             {displayMode === 'chat' && (
               <ChatPanel className="chat-panel">
                 <ChatHeader>
+                  {/* デスクトップ: レビュー結果タイトル */}
                   <ChatTitle>レビュー結果</ChatTitle>
+                  {/* モバイル: DisplayModeToggle */}
+                  <MobileDisplayModeToggleWrapper>
+                    <DisplayModeToggle
+                      displayMode={displayMode}
+                      onDisplayModeChange={setDisplayMode}
+                    />
+                  </MobileDisplayModeToggleWrapper>
                 </ChatHeader>
                 <ChatMessagesContainer
                   ref={chatMessagesContainerRef}
@@ -776,6 +752,11 @@ const ControlBar = styled(Box)(({ theme }) => ({
   background: 'white',
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   padding: theme.spacing(1.5, 3),
+
+  // モバイル: パディングを狭める
+  [theme.breakpoints.down('md')]: {
+    padding: theme.spacing(1, 1.5),
+  },
 }));
 
 const ControlBarContent = styled(Box)(({ theme }) => ({
@@ -783,6 +764,12 @@ const ControlBarContent = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(2),
   flexWrap: 'wrap',
+
+  // モバイル: 横並び配置、間隔を狭める
+  [theme.breakpoints.down('md')]: {
+    gap: theme.spacing(1),
+    flexWrap: 'nowrap', // 折り返さない
+  },
 }));
 
 const GridItem = styled(Box)({
@@ -803,6 +790,7 @@ const SubmitButton = styled('button')(({ theme }) => ({
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  whiteSpace: 'nowrap', // テキストを改行しない
 
   '&:hover:not(:disabled)': {
     background: theme.palette.primary.dark,
@@ -812,6 +800,14 @@ const SubmitButton = styled('button')(({ theme }) => ({
   '&:disabled': {
     opacity: 0.5,
     cursor: 'not-allowed',
+  },
+
+  // モバイル: パディングを調整してコンパクトに
+  [theme.breakpoints.down('md')]: {
+    marginLeft: 0,
+    padding: '8px 12px',
+    fontSize: '0.75rem',
+    minWidth: '90px',
   },
 }));
 
@@ -916,6 +912,20 @@ const ChatTitle = styled('span')(({ theme }) => ({
   fontSize: '0.875rem',
   fontWeight: 600,
   color: theme.palette.text.secondary,
+
+  // モバイル: 非表示
+  [theme.breakpoints.down('md')]: {
+    display: 'none',
+  },
+}));
+
+const MobileDisplayModeToggleWrapper = styled(Box)(({ theme }) => ({
+  display: 'none', // デスクトップ: 非表示
+
+  // モバイル: 表示
+  [theme.breakpoints.down('md')]: {
+    display: 'block',
+  },
 }));
 
 const ChatMessagesContainer = styled(Box)(({ theme }) => ({

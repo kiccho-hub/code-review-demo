@@ -84,7 +84,7 @@ const ReviewControls = ({
             disabled={chatInputValue.trim().length > 0}
           />
         </GridItem>
-        <GridItem>
+        <GridItem className="language-select-wrapper">
           <CustomSelect
             value={language}
             options={[...LANGUAGE_OPTIONS]}
@@ -142,15 +142,23 @@ const HorizontalContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(2),
+
+  // モバイル: 言語選択を非表示（バックグラウンドで動作継続）
+  [theme.breakpoints.down('md')]: {
+    gap: theme.spacing(1),
+    '& > :last-child': {
+      display: 'none', // 最後の要素（言語選択）を非表示
+    },
+  },
 }));
 
 const ControlWrapper = styled(Box)(({ theme }) => ({
   flex: 1,
   minWidth: '200px',
 
-  [theme.breakpoints.down('sm')]: {
-    minWidth: 'auto',
-    width: '100%',
+  [theme.breakpoints.down('md')]: {
+    minWidth: '120px', // モバイル: 最小幅を120pxに設定
+    flex: '1 1 auto',
   },
 }));
 
@@ -159,6 +167,13 @@ const GridContainer = styled(Box)(({ theme }) => ({
   gridTemplateColumns: '1fr 1fr',
   gridTemplateRows: '1fr 1fr',
   gap: theme.spacing(1),
+
+  // モバイル: 言語選択ドロップダウンを非表示（バックグラウンドで動作継続）
+  [theme.breakpoints.down('md')]: {
+    '& .language-select-wrapper': {
+      display: 'none',
+    },
+  },
 }));
 
 const GridItem = styled(Box)(({ theme }) => ({

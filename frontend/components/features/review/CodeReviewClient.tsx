@@ -539,7 +539,7 @@ const CodeReviewClient = ({
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         displayMode={displayMode}
         onDisplayModeChange={setDisplayMode}
-        showDisplayModeToggle={!isMobile} // モバイルでは非表示
+        showDisplayModeToggle={true} // モバイルでも常に表示
       />
 
       {/* Main Layout */}
@@ -660,15 +660,8 @@ const CodeReviewClient = ({
             {displayMode === 'chat' && (
               <ChatPanel className="chat-panel">
                 <ChatHeader>
-                  {/* デスクトップ: レビュー結果タイトル */}
-                  <ChatTitle>レビュー結果</ChatTitle>
-                  {/* モバイル: DisplayModeToggle */}
-                  <MobileDisplayModeToggleWrapper>
-                    <DisplayModeToggle
-                      displayMode={displayMode}
-                      onDisplayModeChange={setDisplayMode}
-                    />
-                  </MobileDisplayModeToggleWrapper>
+                  {/* デスクトップのみ: レビュー結果タイトル */}
+                  {!isMobile && <ChatTitle>レビュー結果</ChatTitle>}
                 </ChatHeader>
                 <ChatMessagesContainer
                   ref={chatMessagesContainerRef}
@@ -908,15 +901,6 @@ const ChatTitle = styled('span')(({ theme }) => ({
   // モバイル: 非表示
   [theme.breakpoints.down('md')]: {
     display: 'none',
-  },
-}));
-
-const MobileDisplayModeToggleWrapper = styled(Box)(({ theme }) => ({
-  display: 'none', // デスクトップ: 非表示
-
-  // モバイル: 表示
-  [theme.breakpoints.down('md')]: {
-    display: 'block',
   },
 }));
 

@@ -38,7 +38,7 @@ export default DisplayModeToggle;
 
 const ToggleContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
-  backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  backgroundColor: 'rgba(255, 255, 255, 0.2)',
   borderRadius: theme.shape.borderRadius,
   padding: '2px',
 }));
@@ -47,7 +47,7 @@ const ToggleButton = styled('button')(({ theme }) => ({
   padding: '6px 12px',
   background: 'transparent',
   border: 'none',
-  color: 'rgba(255, 255, 255, 0.7)',
+  color: 'white', // 白色に変更（視認性向上）
   cursor: 'pointer',
   borderRadius: '6px',
   fontSize: '0.875rem',
@@ -55,11 +55,12 @@ const ToggleButton = styled('button')(({ theme }) => ({
   whiteSpace: 'nowrap',
 
   '&.active': {
-    background: theme.palette.primary.main,
-    color: 'white',
+    background: 'white', // アクティブ時は白背景
+    color: theme.palette.primary.main, // テキストは青色
+    fontWeight: 600,
   },
 
   '&:hover:not(.active)': {
-    background: 'rgba(255, 255, 255, 0.15)',
+    background: 'rgba(255, 255, 255, 0.25)',
   },
 }));

@@ -201,7 +201,7 @@ const Overlay = styled(Box)({
   right: 0,
   bottom: 0,
   backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  zIndex: 1199,
+  zIndex: 1250, // Header (1300) > Overlay (1250) > Sidebar (1240)
 });
 
 const SidebarContainer = styled(Box, {
@@ -216,7 +216,7 @@ const SidebarContainer = styled(Box, {
   borderRight: '1px solid #E2E8F0',
   transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
   transition: 'transform 200ms ease-in-out',
-  zIndex: isMobile ? 1200 : 1100,
+  zIndex: isMobile ? 1240 : 1100, // モバイル: Overlay (1250) の下、デスクトップ: コンテンツの上
   display: 'flex',
   flexDirection: 'column',
   overflowY: 'auto',

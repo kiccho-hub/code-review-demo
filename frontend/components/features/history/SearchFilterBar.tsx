@@ -187,9 +187,16 @@ const FilterSelect = styled(Box)(({ theme }) => ({
   width: '140px', // 固定幅に変更（レイアウト崩れ防止）
   maxWidth: '140px', // 最大幅も固定
 
-  [theme.breakpoints.down('md')]: {
-    width: '140px', // モバイルでも固定幅を維持（横配置）
-    maxWidth: '140px',
-    flex: '0 0 140px', // フレックスアイテムとして固定幅を強制
+  // モバイル: 親幅いっぱいに広がる + 高さ37px
+  [theme.breakpoints.down('sm')]: {
+    width: '100%',
+    maxWidth: '100%',
+    flex: '1 1 auto',
+    minWidth: 0, // フレックスアイテムの最小幅制約を解除
+
+    // CustomSelectの高さを37pxに調整
+    '& > div': {
+      height: '37px',
+    },
   },
 }));

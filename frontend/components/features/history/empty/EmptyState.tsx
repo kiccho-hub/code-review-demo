@@ -46,6 +46,11 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
   borderRadius: '16px',
   boxShadow: theme.shadows[1],
+
+  // モバイル: 縦の余白を48pxに縮小
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(6, 3), // 48px 24px
+  },
 }));
 
 const EmptyStateIcon = styled('div')(({ theme }) => ({

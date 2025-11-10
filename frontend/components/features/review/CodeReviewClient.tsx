@@ -739,7 +739,7 @@ const MainContent = styled(Box, {
   flexDirection: 'column',
   height: '100%', // 親の高さいっぱいに
   overflow: 'hidden', // MainContentレベルでのスクロール防止
-  marginLeft: '280px', // サイドバー幅分固定（Settingsページと同様）
+  marginLeft: isOpen ? '280px' : 0, // サイドバー開閉に応じてマージン調整
   transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
 
   // モバイル: サイドバーをオーバーレイ表示するため、マージン不要

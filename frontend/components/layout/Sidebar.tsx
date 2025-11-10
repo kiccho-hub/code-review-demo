@@ -84,9 +84,6 @@ const Sidebar = ({
 
   return (
     <>
-      {/* モバイル用オーバーレイ */}
-      {isMobile && isOpen && <Overlay onClick={onToggle} />}
-
       {/* サイドバー本体 */}
       <SidebarContainer isOpen={isOpen} isMobile={isMobile}>
         {/* ナビゲーションボタン */}
@@ -194,16 +191,6 @@ const Sidebar = ({
 };
 
 // Styled Components
-const Overlay = styled(Box)({
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  zIndex: 1250, // Header (1300) > Overlay (1250) > Sidebar (1240)
-});
-
 const SidebarContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen' && prop !== 'isMobile',
 })<{ isOpen: boolean; isMobile: boolean }>(({ isOpen, isMobile }) => ({

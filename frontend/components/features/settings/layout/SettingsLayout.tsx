@@ -178,7 +178,7 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
         />
 
         {/* メインコンテンツ */}
-        <SettingsContent data-scrollable="true">
+        <SettingsContent isSidebarOpen={isSidebarOpen} data-scrollable="true">
           <SettingsContainer>
             {/* オフラインバナー */}
             {!isOnline && (
@@ -312,12 +312,15 @@ const MainLayout = styled(Box)(({ theme }) => ({
   backgroundColor: theme.palette.grey[50],
 }));
 
-const SettingsContent = styled(Box)(({ theme }) => ({
+const SettingsContent = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'isSidebarOpen',
+})<{ isSidebarOpen: boolean }>(({ theme, isSidebarOpen }) => ({
   flex: 1,
-  marginLeft: '280px', // サイドバー幅分のマージン（fixedサイドバー対応）
+  marginLeft: isSidebarOpen ? '280px' : 0, // サイドバー開閉に応じてマージン調整
   marginTop: '64px', // Headerの高さ分の上部余白（固定ヘッダー対応）
   overflowY: 'auto',
   padding: theme.spacing(4),
+  transition: 'margin-left 0.3s ease',
   [theme.breakpoints.down('md')]: {
     marginLeft: 0, // モバイルではマージン不要
     marginTop: '64px', // モバイルでもHeaderの高さ分

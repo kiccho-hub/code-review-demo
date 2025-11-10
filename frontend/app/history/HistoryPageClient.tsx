@@ -348,9 +348,10 @@ const MainContent = styled(Box, {
   overflow: 'hidden',
   backgroundColor: theme.palette.grey[50],
   transition: 'margin-left 0.3s ease',
-  marginLeft: isSidebarOpen ? '280px' : '0',
+  marginLeft: '280px', // サイドバー幅分固定（開閉はtransformで制御）
 
-  [theme.breakpoints.down('sm')]: {
+  // モバイル: サイドバーをオーバーレイ表示するため、マージン不要
+  [theme.breakpoints.down('md')]: {
     marginLeft: 0,
   },
 }));

@@ -7,7 +7,7 @@ from app.api.v1.reviews.router import router as reviews_router
 from app.api.v1.sessions import router as sessions_router
 from app.api.v1.users import router as users_router
 
-api_router = APIRouter(prefix="/v1")
+api_router = APIRouter(prefix="/v1", redirect_slashes=False)
 
 # ルーター登録
 api_router.include_router(users_router)

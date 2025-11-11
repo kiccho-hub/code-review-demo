@@ -15,10 +15,14 @@ from app.api.v1.reviews.schemas import CodeReviewRequest
 from app.core.database import get_db
 from app.core.rate_limiter import limiter
 from app.models.user import User
+from app.services.encryption_factory import EncryptionFactory
 from app.services.openai_service import build_prompt, stream_openai_response
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+# 環境に応じた暗号化サービスを取得
+encryption_service = EncryptionFactory.get_encryption_service()
 
 
 @router.post("/stream")
@@ -60,13 +64,16 @@ async def create_code_review_stream(
 
     # 3. APIキーの復号化（ローカル: 平文、本番: KMS復号化）
     try:
-        # ローカル環境では平文をそのまま使用
-        api_key = current_user.openai_api_key_encrypted
+        # EncryptionFactoryで環境に応じた復号化を実行
+        api_key = await encryption_service.decrypt(
+            current_user.openai_api_key_encrypted
+        )
+        logger.info("APIキーの復号化に成功しました")
     except Exception as e:
-        logger.error(f"APIキー取得エラー: {str(e)}")
+        logger.error(f"APIキー復号化エラー: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="APIキーの取得に失敗しました",
+            detail="APIキーの復号化に失敗しました",
         ) from e
 
     # 4. OpenAI APIクライアント初期化

@@ -110,9 +110,6 @@ export const generateWithGPT4o = async (
       const { done, value } = await reader.read();
 
       if (done) {
-        if (isDevelopment) {
-          console.log('[GPT-4o] Stream completed');
-        }
         onComplete();
         break;
       }
@@ -133,9 +130,6 @@ export const generateWithGPT4o = async (
 
         // ストリーム終了シグナル
         if (data === '[DONE]') {
-          if (isDevelopment) {
-            console.log('[GPT-4o] Received [DONE] signal');
-          }
           onComplete();
           return;
         }
@@ -145,9 +139,6 @@ export const generateWithGPT4o = async (
 
           // エラーメッセージの場合
           if (parsed.error) {
-            if (isDevelopment) {
-              console.error('[GPT-4o] Server error:', parsed.error);
-            }
             onError(parsed.error);
             return;
           }
@@ -156,15 +147,8 @@ export const generateWithGPT4o = async (
           if (parsed.content) {
             onChunk(parsed.content);
           }
-        } catch (parseError) {
-          if (isDevelopment) {
-            console.error(
-              '[GPT-4o] JSON parse error:',
-              parseError,
-              'Data:',
-              data
-            );
-          }
+        } catch (_parseError) {
+          // JSON解析エラーは無視
         }
       }
     }
@@ -173,10 +157,6 @@ export const generateWithGPT4o = async (
       error instanceof Error
         ? error.message
         : 'GPT-4oの生成中にエラーが発生しました';
-
-    if (isDevelopment) {
-      console.error('[GPT-4o] Generation error:', error);
-    }
 
     onError(errorMessage);
   }

@@ -171,19 +171,10 @@ export const getSession = async (
  * @throws 500: サーバーエラー
  */
 export const deleteSession = async (sessionId: string): Promise<void> => {
-  console.log(`[DELETE SESSION] Attempting to delete session: ${sessionId}`);
-  console.log(`[DELETE SESSION] URL: /backend-proxy/v1/sessions/${sessionId}`);
-
   try {
     await apiClient.delete(`/backend-proxy/v1/sessions/${sessionId}`);
-    console.log(`[DELETE SESSION] Successfully deleted session: ${sessionId}`);
   } catch (error) {
     const axiosError = error as AxiosError;
-
-    console.error(
-      `[DELETE SESSION] Failed to delete session: ${sessionId}`,
-      error
-    );
 
     // ネットワークエラー（レスポンスなし）
     if (!axiosError.response) {

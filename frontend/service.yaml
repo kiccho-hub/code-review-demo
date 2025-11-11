@@ -1,0 +1,94 @@
+# Knative Service YAML for Cloud Run Frontend
+# このファイルで全ての環境変数を一元管理し、定期的な環境変数ミスを防止
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: code-review-frontend
+  labels:
+    cloud.googleapis.com/location: asia-northeast1
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/ingress-status: all
+spec:
+  template:
+    metadata:
+      annotations:
+        # スケーリング設定
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '10'
+        # Cloud SQLなどの接続は不要（フロントエンドはバックエンド経由でアクセス）
+    spec:
+      # コンテナ並行実行数（デフォルト80、最大1000）
+      containerConcurrency: 80
+      # タイムアウト設定（20分 = 1200秒、現在の設定を維持）
+      timeoutSeconds: 1200
+      # サービスアカウント（デフォルトのCompute Engine サービスアカウントを使用）
+      serviceAccountName: 110956766371-compute@developer.gserviceaccount.com
+
+      containers:
+        - # Docker イメージ（Cloud Buildで生成）
+          image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-frontend@sha256:2a733c1a5d7a21c9dd4557876cb2112c2ec9f1468349c22ecfea90bdeff07544
+
+          ports:
+            - name: http1
+              containerPort: 3000
+
+          # 環境変数設定
+          env:
+            # ===== 本番環境識別 =====
+            # Next.jsビルド時に埋め込まれる環境変数（NEXT_PUBLIC_プレフィックス）
+            - name: NEXT_PUBLIC_NODE_ENV
+              value: 'production'
+
+            # ===== NextAuth.js設定 =====
+            # OAuth認証のベースURL（本番環境のCloud Run URL）
+            # ⚠️ 重要: この値が不足するとlocalhostにリダイレクトされる
+            - name: NEXTAUTH_URL
+              value: 'https://code-review-frontend-110956766371.asia-northeast1.run.app'
+
+            # JWT暗号化シークレット（Secret Manager参照）
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nextauth-secret
+                  key: latest
+
+            # ===== Google OAuth 2.0設定 =====
+            # Google Cloud Consoleで発行されたOAuth認証情報
+            - name: GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: google-client-id
+                  key: latest
+
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: google-client-secret
+                  key: latest
+
+            # ===== バックエンドAPI設定 =====
+            # Next.jsサーバーサイドからバックエンドAPIを呼び出す際のURL
+            # クライアントサイドには公開されない（サーバーサイド専用）
+            - name: BACKEND_API_URL
+              value: 'https://code-review-backend-110956766371.asia-northeast1.run.app'
+
+          # スタートアッププローブ（現在の設定を維持）
+          startupProbe:
+            timeoutSeconds: 240
+            periodSeconds: 240
+            failureThreshold: 1
+            tcpSocket:
+              port: 3000
+
+          # リソース制限
+          resources:
+            limits:
+              # CPU: 1vCPU
+              cpu: '1'
+              # メモリ: Monaco Editorなどのため余裕を持たせる
+              memory: 512Mi
+
+  traffic:
+    - percent: 100
+      latestRevision: true

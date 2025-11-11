@@ -7,12 +7,18 @@ echo "========================================="
 # Cloud SQL Proxy経由でマイグレーション実行
 # このスクリプトはローカルから実行される
 
+# 環境変数確認（DB_PASSWORDは外部から渡される）
+if [ -z "$DB_PASSWORD" ]; then
+    echo "❌ Error: DB_PASSWORD environment variable is not set"
+    echo "Please run: export DB_PASSWORD='your-password'"
+    exit 1
+fi
+
 # 環境変数設定
-export DB_USER="codereviewer"
-export DB_PASSWORD="Z+d+cXGMUWYtHLH4vLXH6ud1K8wXbQLltvuPgKtkcWI="
-export DB_HOST="127.0.0.1"
-export DB_PORT="5433"
-export DB_NAME="codereviewer_db"
+export DB_USER="${DB_USER:-codereviewer}"
+export DB_HOST="${DB_HOST:-127.0.0.1}"
+export DB_PORT="${DB_PORT:-5433}"
+export DB_NAME="${DB_NAME:-codereviewer_db}"
 export DATABASE_URL="postgresql+asyncpg://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
 
 # Cloud SQL Proxy起動確認

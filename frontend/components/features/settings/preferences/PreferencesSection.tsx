@@ -35,14 +35,12 @@ const PreferencesSection = () => {
   const [defaultModel, setDefaultModel] = useState('tinyswallow');
 
   const handleSave = () => {
-    console.log('設定を保存:', { defaultLanguage, defaultModel });
     alert('MVP版では設定の保存機能は未実装です');
   };
 
   const handleReset = () => {
     setDefaultLanguage('auto');
     setDefaultModel('tinyswallow');
-    console.log('設定をリセットしました');
   };
 
   return (

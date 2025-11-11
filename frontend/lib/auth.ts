@@ -29,7 +29,6 @@ async function getOrCreateBackendUser(
       const err = error as { response?: { status?: number } };
       // 404エラー: ユーザーがDBから削除された（異常事態）
       if (err.response?.status === 404) {
-        console.warn('[AUTH WARNING] User not found in DB, creating new user');
         backendUser = null;
       } else {
         throw error;
@@ -39,8 +38,6 @@ async function getOrCreateBackendUser(
 
   // ユーザーが存在しない場合、新規作成
   if (!backendUser) {
-    console.log('[AUTH] ユーザー登録処理を開始');
-
     backendUser = await createUser({
       email,
       name,
@@ -62,9 +59,6 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
     // リフレッシュトークンがない場合はエラー
     if (!token.refreshToken) {
-      console.error(
-        '[AUTH ERROR] No refresh token available - offline access not granted'
-      );
       throw new Error('No refresh token available');
     }
 
@@ -88,10 +82,6 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     const refreshedTokens = await response.json();
 
     if (!response.ok) {
-      // セキュリティ: トークンエラー詳細は本番環境でログ出力しない
-      console.error(
-        '[AUTH ERROR] Token refresh failed - re-authentication required'
-      );
       throw new Error('Token refresh failed');
     }
 
@@ -103,9 +93,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
     };
-  } catch (error) {
-    console.error('[AUTH ERROR] Token refresh failed - session will expire');
-
+  } catch (_error) {
     // エラー状態をトークンに保存
     // セッションコールバックでこのエラーを検出し、再認証を促す
     return {
@@ -160,12 +148,7 @@ export const authOptions: NextAuthOptions = {
           ? account.expires_at * 1000
           : Date.now() + 3600 * 1000; // デフォルト1時間
 
-        // リフレッシュトークンが取得できなかった場合は警告
-        if (!account.refresh_token) {
-          console.warn(
-            '[AUTH WARNING] No refresh token received - offline access may not be configured'
-          );
-        }
+        // リフレッシュトークンが取得できなかった場合の処理はエラーハンドリングで対応
 
         // バックエンドでユーザーを作成または取得
         try {
@@ -179,18 +162,7 @@ export const authOptions: NextAuthOptions = {
           // UUIDとAPIキー状態をトークンに保存
           token.userId = backendUser.id;
           token.hasApiKey = !!backendUser.openai_api_key_encrypted;
-        } catch (error: unknown) {
-          const err = error as {
-            message: string;
-            response?: { data?: unknown; status?: number };
-            code?: string;
-          };
-          console.error('[AUTH ERROR] Failed during user registration:', {
-            error: err.message,
-            status: err.response?.status,
-            code: err.code,
-          });
-
+        } catch (_error: unknown) {
           token.error = 'AuthenticationFailed';
           return token;
         }
@@ -209,40 +181,31 @@ export const authOptions: NextAuthOptions = {
     },
 
     async session({ session, token }) {
-      // ゲストユーザー（未認証）の場合はセッション情報が存在しないため、
-      // token.userIdが存在しない場合はnullを返す（エラーログなし）
-      if (!token.userId) {
-        // ゲストユーザーの場合は静かにnullを返す
+      // トークンにemailが存在しない場合は未認証ユーザー（ゲスト）
+      // emailが存在しない = OAuth認証が完了していない状態
+      if (!token.email) {
+        // ゲストユーザーの場合は静かにnullを返す（エラーログなし）
         // biome-ignore lint/suspicious/noExplicitAny: NextAuth.js requires returning null for guest users
         return null as any;
       }
 
       // エラーがある場合はセッションを無効化（認証済みユーザーのみ）
       if (token.error) {
-        console.error(
-          '[AUTH ERROR] Session creation failed due to token error:',
-          token.error
-        );
-
-        // リフレッシュトークンエラーの場合は特別に処理
-        if (token.error === 'RefreshAccessTokenError') {
-          console.error(
-            '[AUTH] Refresh token failed - session expired, forcing re-authentication'
-          );
-        }
-
         // nullを返すとセッションが作成されず、ユーザーはログインページにリダイレクトされる
         // biome-ignore lint/suspicious/noExplicitAny: NextAuth.js requires returning null to invalidate session
         return null as any;
       }
 
+      // token.userIdが存在しない場合はフォールバック処理
+      // （本来は jwt コールバックで設定されるはずだが、何らかの理由で設定されなかった場合）
+
       // セッションオブジェクトにユーザー情報を追加
       if (session.user) {
-        session.user.id = token.userId as string; // UUID
+        session.user.id = (token.userId as string) || ''; // UUIDがない場合は空文字
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         session.user.image = token.image as string;
-        session.user.hasApiKey = token.hasApiKey as boolean; // APIキー登録状態
+        session.user.hasApiKey = (token.hasApiKey as boolean) || false; // APIキー登録状態
       }
 
       // アクセストークンをセッションに追加（存在する場合のみ）
@@ -261,19 +224,16 @@ export const authOptions: NextAuthOptions = {
       try {
         // Google OAuthの基本検証
         if (!user.email) {
-          console.error('[AUTH ERROR] No email provided from OAuth');
           return false;
         }
 
         // アカウントタイプの検証（Google OAuth専用）
         if (account?.provider !== 'google') {
-          console.error('[AUTH ERROR] Invalid provider');
           return false;
         }
 
         return true;
-      } catch (error) {
-        console.error('[AUTH ERROR] Sign-in callback failed');
+      } catch (_error) {
         return false;
       }
     },
@@ -306,15 +266,21 @@ export const authOptions: NextAuthOptions = {
   // Cookie設定（開発・本番両対応）
   // - 開発環境: next-auth.session-token（HTTPのみ、secure=false）
   // - 本番環境: __Secure-next-auth.session-token（HTTPS必須、secure=true）
-  // NextAuth.jsが自動的に環境に応じて適切な設定を適用
+  // useSecureCookiesを明示的に設定してプレフィックスを強制
+  // NEXT_PUBLIC_NODE_ENVで判定（ビルド時に埋め込まれ、確実に反映される）
+  useSecureCookies: process.env.NEXT_PUBLIC_NODE_ENV === 'production',
+
   cookies: {
     sessionToken: {
-      name: 'next-auth.session-token',
+      name:
+        process.env.NEXT_PUBLIC_NODE_ENV === 'production'
+          ? '__Secure-next-auth.session-token'
+          : 'next-auth.session-token',
       options: {
         httpOnly: true, // XSS対策: JavaScriptからアクセス不可
         sameSite: 'lax', // CSRF対策: クロスサイトリクエストを制限
         path: '/',
-        secure: process.env.NODE_ENV === 'production', // HTTPS必須（本番のみ）
+        secure: process.env.NEXT_PUBLIC_NODE_ENV === 'production', // HTTPS必須（本番のみ）
       },
     },
   },

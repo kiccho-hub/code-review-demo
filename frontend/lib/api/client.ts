@@ -35,27 +35,13 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 30000, // 30秒
+  withCredentials: true, // Cookie（認証情報）を送信
 });
-
-// デバッグログ（開発環境のみ）
-// if (process.env.NODE_ENV === 'development') {
-//   const isServer = typeof window === 'undefined';
-//   console.log(
-//     `[API Client] Initialized with baseURL: ${getBaseURL()} (${isServer ? 'Server' : 'Client'} side)`
-//   );
-// }
 
 // レスポンスインターセプター（エラーハンドリング）
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    // バックエンドが起動していない場合は情報ログ（オフライン対応）
-    if (error.code === 'ECONNREFUSED') {
-      console.info(
-        'API Info: Backend server is not available. Operating in offline mode.'
-      );
-    }
-
     // エラーはそのまま再スローする（呼び出し元でToast表示を処理）
     // ここでToastを表示すると重複通知が発生する
     return Promise.reject(error);

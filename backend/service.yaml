@@ -1,0 +1,80 @@
+# Knative Service YAML for Cloud Run Backend
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: code-review-backend
+  labels:
+    cloud.googleapis.com/location: asia-northeast1
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/ingress-status: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '10'
+        run.googleapis.com/cloudsql-instances: sacred-sol-475115-e2:asia-northeast1:codereviewer-db
+        run.googleapis.com/startup-cpu-boost: 'true'
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: 110956766371-compute@developer.gserviceaccount.com
+
+      containers:
+        - image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-backend@sha256:d774ab3dcb9277ec6343a8514f0e28bc94878accf4222739c6a712ba1ef40eb4
+          ports:
+            - name: http1
+              containerPort: 8080
+
+          env:
+            - name: CLOUD_SQL_CONNECTION_NAME
+              value: sacred-sol-475115-e2:asia-northeast1:codereviewer-db
+            - name: DB_USER
+              value: codereviewer
+            - name: DB_HOST
+              value: /cloudsql/sacred-sol-475115-e2:asia-northeast1:codereviewer-db
+            - name: DB_PORT
+              value: '5432'
+            - name: DB_NAME
+              value: codereviewer_db
+            - name: APP_NAME
+              value: Code Review Backend
+            - name: CORS_ORIGINS
+              value: https://code-review-frontend-gch4wwx7ra-an.a.run.app
+            - name: ENVIRONMENT
+              value: production
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: db-password
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: nextauth-secret
+            # KMS設定（APIキー暗号化用）
+            - name: GCP_PROJECT_ID
+              value: sacred-sol-475115-e2
+            - name: GCP_LOCATION
+              value: asia-northeast1
+            - name: KMS_KEY_RING_NAME
+              value: code-review-keyring
+            - name: KMS_CRYPTO_KEY_NAME
+              value: apikey-encryption-key
+
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+
+          startupProbe:
+            timeoutSeconds: 240
+            periodSeconds: 240
+            failureThreshold: 1
+            tcpSocket:
+              port: 8080
+
+  traffic:
+    - percent: 100
+      latestRevision: true

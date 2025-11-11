@@ -75,15 +75,20 @@ export const createUser = async (
   data: UserCreateRequest
 ): Promise<UserResponse> => {
   try {
-    // 認証不要のユーザー登録エンドポイントを使用（OAuth認証時のみ）
-    // NextAuth.js callbacks（サーバーサイド）から直接バックエンドを呼び出す
-    // NEXT_PUBLIC_API_URL環境変数により、バックエンドに直接アクセス
-    const response = await apiClient.post<UserResponse>('/api/v1/users/', data);
+    // サーバーサイドで実行される際のバックエンドURL
+    const isServer = typeof window === 'undefined';
+    const backendUrl = isServer
+      ? process.env.BACKEND_API_URL || 'http://localhost:8000'
+      : '';
+
+    // サーバーサイドの場合は直接バックエンドを呼び出す
+    // クライアントサイドの場合はapiClientのbaseURLを使用
+    const url = isServer ? `${backendUrl}/api/v1/users/` : '/api/v1/users/';
+
+    const response = await apiClient.post<UserResponse>(url, data);
     return response.data;
   } catch (error) {
     const axiosError = error as AxiosError;
-
-    console.error('[API] ユーザー登録に失敗しました');
 
     // ネットワークエラー（レスポンスなし）
     if (!axiosError.response) {

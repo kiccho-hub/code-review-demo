@@ -100,7 +100,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'", // Material-UI + Monaco Editor
               "img-src 'self' blob: data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' http://localhost:8000 https://huggingface.co https://*.huggingface.co https://*.hf.co https://mlc.ai https://*.mlc.ai https://raw.githubusercontent.com", // バックエンドAPI + TinySwallowモデルダウンロード
+              "connect-src 'self' http://localhost:8000 https://code-review-backend-gch4wwx7ra-an.a.run.app https://huggingface.co https://*.huggingface.co https://*.hf.co https://mlc.ai https://*.mlc.ai https://raw.githubusercontent.com", // バックエンドAPI + TinySwallowモデルダウンロード
               "worker-src 'self' blob:", // WebLLM Web Worker + Monaco Editor Worker（ローカルバンドル）
               "child-src 'self' blob:", // WebLLM Worker生成対応
               "object-src 'none'",

@@ -50,8 +50,7 @@ async function createAuthHeaders(): Promise<Record<string, string>> {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${jwtToken}`,
     };
-  } catch (error) {
-    console.error('[SSR AUTH] Failed to create auth headers:', error);
+  } catch (_error) {
     return {
       'Content-Type': 'application/json',
     };
@@ -87,13 +86,11 @@ export const getApiKeyStatusServer =
       }
 
       if (!response.ok) {
-        console.error('Failed to fetch API key status:', response.status);
         return null;
       }
 
       return await response.json();
-    } catch (error) {
-      console.error('Error fetching API key status:', error);
+    } catch (_error) {
       return null;
     }
   };
@@ -116,25 +113,21 @@ export const getUserServer = async (
       return null;
     }
 
-    const response = await fetch(
-      `${config.backendUrl}/api/v1/users/${userId}`,
-      {
-        method: 'GET',
-        headers,
-        cache: 'no-store', // SSR用にキャッシュを無効化
-      }
-    );
+    const url = `${config.backendUrl}/api/v1/users/${userId}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers,
+      cache: 'no-store', // SSR用にキャッシュを無効化
+    });
 
     if (!response.ok) {
-      console.error(
-        `[SSR] Failed to fetch user data: ${response.status} ${response.statusText}`
-      );
       return null;
     }
 
-    return await response.json();
-  } catch (error) {
-    console.error('[SSR] Error fetching user data:', error);
+    const data = await response.json();
+    return data;
+  } catch (_error) {
     return null;
   }
 };
@@ -167,24 +160,11 @@ export const getSessionWithMessagesServer = async (
     );
 
     if (!response.ok) {
-      // 403の場合は認証エラー（開発中はモックデータにフォールバック）
-      if (response.status === 403) {
-        console.warn(
-          `[HISTORY] Session ${sessionId} access denied, using mock data for development`
-        );
-      } else {
-        console.warn(
-          `[HISTORY] Failed to fetch session ${sessionId}: ${response.status}, using mock data`
-        );
-      }
       return null;
     }
 
     return await response.json();
   } catch (_error) {
-    console.warn(
-      `[HISTORY] Network error fetching session ${sessionId}, using mock data for development`
-    );
     return null;
   }
 };
@@ -216,7 +196,8 @@ export const getSessionsServer = async (
     if (params.offset) queryParams.append('offset', params.offset.toString());
 
     const queryString = queryParams.toString();
-    const url = `${config.backendUrl}/api/v1/sessions${queryString ? `?${queryString}` : ''}`;
+    // 末尾スラッシュを確実に含める（307リダイレクト回避）
+    const url = `${config.backendUrl}/api/v1/sessions/?${queryString}`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -225,13 +206,12 @@ export const getSessionsServer = async (
     });
 
     if (!response.ok) {
-      console.error(`[HISTORY] Failed to fetch sessions: ${response.status}`);
       return [];
     }
 
-    return await response.json();
-  } catch (error) {
-    console.error('[HISTORY] Network error fetching sessions:', error);
+    const data = await response.json();
+    return data;
+  } catch (_error) {
     return [];
   }
 };

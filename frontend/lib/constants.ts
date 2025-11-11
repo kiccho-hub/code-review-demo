@@ -17,6 +17,37 @@ export const MODEL_NAMES = {
 export type ModelName = (typeof MODEL_NAMES)[keyof typeof MODEL_NAMES];
 
 /**
+ * バックエンド用のモデル名定数
+ * フロントエンドとバックエンドでモデル名の表記が異なるため、マッピングを定義
+ */
+export const BACKEND_MODEL_NAMES = {
+  TINYSWALLOW: 'tinyswallow',
+  GPT4O: 'gpt-4o',
+} as const;
+
+/**
+ * バックエンド用モデル名の型定義
+ */
+export type BackendModelName =
+  (typeof BACKEND_MODEL_NAMES)[keyof typeof BACKEND_MODEL_NAMES];
+
+/**
+ * フロントエンド→バックエンドのモデル名変換マッピング
+ */
+export const FRONTEND_TO_BACKEND_MODEL: Record<ModelName, BackendModelName> = {
+  [MODEL_NAMES.TINYSWALLOW]: BACKEND_MODEL_NAMES.TINYSWALLOW,
+  [MODEL_NAMES.GPT4O]: BACKEND_MODEL_NAMES.GPT4O,
+};
+
+/**
+ * バックエンド→フロントエンドのモデル名変換マッピング
+ */
+export const BACKEND_TO_FRONTEND_MODEL: Record<BackendModelName, ModelName> = {
+  [BACKEND_MODEL_NAMES.TINYSWALLOW]: MODEL_NAMES.TINYSWALLOW,
+  [BACKEND_MODEL_NAMES.GPT4O]: MODEL_NAMES.GPT4O,
+};
+
+/**
  * モデル選択肢の配列
  * UIコンポーネント（ModelSelector等）で使用
  */
@@ -196,3 +227,25 @@ export const TITLE_MAX_LENGTH = 50;
  * データベースのVARCHAR(200)制限
  */
 export const TITLE_MAX_LENGTH_BACKEND = 200;
+
+// ==================== プログラミング言語選択肢 ====================
+
+/**
+ * プログラミング言語選択肢
+ * ReviewControlsとSearchFilterBarで共通使用
+ *
+ * ReviewControls: コードレビュー時の言語選択（「未選択」が選択可能）
+ * SearchFilterBar: 履歴フィルタリング時の言語選択（「すべて」でフィルタ解除）
+ */
+export const LANGUAGE_OPTIONS = [
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'csharp', label: 'C#' },
+  { value: 'php', label: 'PHP' },
+  { value: 'ruby', label: 'Ruby' },
+] as const;

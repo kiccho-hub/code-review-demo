@@ -169,24 +169,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | **デプロイ（本番）** | Google Cloud KMS | 暗号文（Base64） | セキュリティ・ベストプラクティス準拠 |
 
 **本番版フロー**:
-
-1. **登録・更新フロー**:
-   - フロントエンドが平文キーをHTTPS経由で送信
-   - バックエンドで即座にGoogle Cloud KMSで暗号化
-   - 暗号文（Base64エンコード）を`users.openai_api_key_encrypted`に保存
-   - 平文はログにも永続ストレージにも記録しない
-
-2. **使用フロー（バックエンドプロキシパターン）**:
-   - フロントエンドはユーザー認証トークン + メッセージのみ送信
-   - バックエンドがDBから暗号化キーを取得
-   - KMSでキーを復号化してサーバーメモリに一時展開
-   - バックエンドが復号化キーでOpenAI APIを呼び出し
-   - 処理完了後、キーをメモリから解放
-
-3. **鍵とデータの分離**:
-   - マスター暗号化キーはKMS内部にのみ存在
-   - Cloud Runサービスアカウントはencryptとdecryptのみ権限付与
-   - データベース侵害時も平文キーは漏洩しない
+1. **登録**: フロントエンド→HTTPS→バックエンド→KMS暗号化→DB保存（Base64）
+2. **使用**: 認証トークン送信→DB取得→KMS復号化→メモリ展開→OpenAI API呼び出し→メモリ解放
+3. **セキュリティ**: マスター鍵はKMS内のみ、サービスアカウントは暗号化/復号化のみ権限、DB侵害時も平文漏洩なし
 
 ### 4. データベース設計
 
@@ -207,39 +192,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 5. ユーザー状態別機能
 
-```
-ゲスト（未認証）:
-  ✅ TinySwallowのみ（UI非表示）
-  ❌ GPT-4o（認証必須）
-  ❌ 履歴保存・閲覧
-  ⏸️ 差分比較機能（将来の開発項目）
+**ゲスト**: TinySwallowのみ、履歴なし
+**ログイン+オンライン**: モデル選択可、履歴管理、SSEストリーミング
+**ログイン+オフライン**: TinySwallowのみ、キャッシュ済み履歴（読み取り専用）
 
-ログイン + オンライン:
-  ✅ モデル選択（TinySwallow / GPT-4o）
-  ✅ 履歴管理（全機能）
-  ✅ SSEストリーミング表示
-  ⏸️ 差分比較機能（将来の開発項目）
-
-ログイン + オフライン:
-  ✅ TinySwallowのみ
-  ✅ キャッシュ済み履歴（読み取り専用）
-  ❌ GPT-4o（API接続必要）
-  ❌ 履歴新規保存（DB接続必要）
-  ⏸️ 差分比較機能（将来の開発項目）
-```
-
-**モデル選択ロジック**:
-```
-IF ユーザー状態 == ゲスト:
-    モデル = TinySwallow（固定、UI非表示）
-ELSE IF ネットワーク状態 == オフライン:
-    モデル = TinySwallow（GPT-4o無効化）
-ELSE IF ログイン状態 AND APIキー未登録:
-    モデル = TinySwallow（GPT-4oグレーアウト）
-    画面上部に「GPT-4oを有効化」バナー表示＋登録ボタン
-ELSE IF ログイン状態 AND APIキー登録済み:
-    モデル = ユーザー選択（TinySwallow / GPT-4o選択可能）
-```
+**モデル選択**: ゲスト→TinySwallow固定、オフライン→TinySwallow固定、APIキー未登録→バナー表示、APIキー登録済み→選択可能
 
 ### 6. 処理フローアーキテクチャ
 
@@ -272,54 +229,16 @@ ELSE IF ログイン状態 AND APIキー登録済み:
 
 ### 7. プロンプトインジェクション対策
 
-**多層防御アプローチ**（MVP版ではL1、L3を実装。L2は将来実装予定）:
-
-**L1: プロンプト堅牢化**（MVP版で実装）
-- デリミタ使用（`###`、`"""`）で命令とデータを分離
-- システム指示を最上位に配置、絶対的ルールの明記
-
-**L2: 入力検証**（Phase 2で実装予定）
-- 11カテゴリの攻撃パターン検出とブロック
-- 重大度（CRITICAL / HIGH / MEDIUM）に応じた処理
-- フロントエンドとバックエンドでの二重検証
-- 詳細は[セキュリティ仕様書 Phase 2](docs/security-spec.md)を参照
-
-**L3: アーキテクチャレベルの制御**（MVP版で実装）
-- 基本的な入力検証（文字数制限、プログラミング言語ホワイトリスト）
-- 最小権限の原則（コード実行、外部API呼び出し、DB/ファイルアクセスすべて禁止）
-- 出力フィルタリング（システムプロンプト漏洩検出、機密情報マスク）
-
-**MVP版でのスコープ判断**:
-- L1+L3の組み合わせで、MVP規模に必要十分なセキュリティレベルを確保
-- L2は実装コストと誤検知リスクを考慮し、Phase 2（本番環境）で実装
-- 実際の攻撃パターンを観測してから、より効果的なL2防御を設計
+**多層防御**（MVP版: L1+L3実装、L2は将来実装）:
+- **L1**: プロンプト堅牢化（デリミタ、システム指示最上位）
+- **L2**: 入力検証（Phase 2で実装予定、11カテゴリパターン検出）
+- **L3**: アーキテクチャ制御（文字数制限、ホワイトリスト、最小権限、出力フィルタ）
 
 ## データベースマイグレーション
 
-```bash
-# 現在のマイグレーション状態確認
-alembic current
+**主要コマンド**: `alembic current`（状態確認）、`alembic revision --autogenerate -m "説明"`（作成）、`alembic upgrade head`（実行）、`alembic downgrade -1`（ロールバック）
 
-# 新規マイグレーション作成
-alembic revision --autogenerate -m "説明"
-
-# マイグレーション実行
-alembic upgrade head
-
-# 1つ前にロールバック
-alembic downgrade -1
-
-# マイグレーション履歴確認
-alembic history
-
-# 特定バージョンにダウングレード
-alembic downgrade <revision_id>
-```
-
-**重要**:
-- 本番環境では必ずバックアップ取得後にマイグレーション実行
-- マイグレーションファイル作成後、必ず内容を確認してから適用
-- `autogenerate`は完璧ではないため、手動で修正が必要な場合あり
+**重要**: 本番環境では必ずバックアップ取得後に実行。`autogenerate`は完璧ではないため手動確認必須。
 
 ## コードレビュー観点
 
@@ -332,33 +251,11 @@ LLMは以下の観点でコードをレビュー:
 
 ## 重要な実装パターン
 
-### ストリーミング生成とクリーンアップ
-```typescript
-// useChatGeneration.ts - ページ遷移時のクリーンアップパターン
-const cleanup = useCallback(() => {
-  const service = getTinySwallowService();
-  if (isGenerating) service.stopGeneration();
-  service.resetEngine(); // エンジンリセットでメモリ解放
-}, [isGenerating]);
-
-// CodeReviewClient.tsx - useEffectでの自動クリーンアップ
-useEffect(() => {
-  return () => {
-    cleanup();
-    setStreamingContent('');
-  };
-}, [cleanup]);
-```
-
-### Server/Client Component分離
-```typescript
-// app/new/page.tsx (Server Component) - データ取得
-export default async function NewPage() {
-  const session = await getServerSession(authOptions);
-  const user = await getUser(session.user.id);
-  return <NewPageClient session={session} hasApiKey={!!user.openai_api_key_encrypted} />;
-}
-```
+**📖 詳細なコード例は[implementation-guide.md](docs/implementation-guide.md)を参照**:
+- ストリーミング生成とクリーンアップ（`useChatGeneration.ts`、`CodeReviewClient.tsx`）
+- Server/Client Component分離（`app/new/page.tsx`、`NewPageClient.tsx`）
+- 履歴ページでの初期状態復元（`app/history/[id]/page.tsx`、モデル選択復元ロジック）
+- Chat_Sessions.modelカラムからの初期モデル復元パターン
 
 ### ストリーミングレスポンスパース（StreamParser）
 
@@ -399,53 +296,11 @@ export default async function NewPage() {
 
 ## ルート管理
 
-**重要**: 全てのページ遷移は`lib/constants.ts`の`ROUTES`定数を使用すること。
+**重要**: 全てのページ遷移は`lib/constants.ts`の`ROUTES`定数を使用すること（ハードコーディング禁止）。
 
-```typescript
-// ✅ 正しい例
-import { ROUTES } from '@/lib/constants';
+**主要ルート**: HOME(`/`), NEW(`/new`), LOGIN(`/login`), HISTORY(`/history`), HISTORY_DETAIL(id), SETTINGS(`/settings`)
 
-// ページ遷移
-router.push(ROUTES.NEW);
-redirect(ROUTES.LOGIN);
-<Link href={ROUTES.SETTINGS}>設定</Link>
-
-// 動的ルート
-router.push(ROUTES.HISTORY_DETAIL(sessionId));
-
-// ログアウト時の遷移先
-signOut({ callbackUrl: ROUTES.NEW }); // ✅ ゲストとして継続利用可能
-
-// ❌ 悪い例（ハードコーディング禁止）
-router.push('/new');
-redirect('/login');
-```
-
-**利用可能なルート**:
-- `ROUTES.HOME`: `/` - ランディングページ
-- `ROUTES.LOGIN`: `/login` - ログインページ
-- `ROUTES.NEW`: `/new` - 新規レビューページ
-- `ROUTES.HISTORY`: `/history` - 履歴一覧
-- `ROUTES.HISTORY_DETAIL(id)`: `/history/${id}` - 履歴詳細
-- `ROUTES.SETTINGS`: `/settings` - 設定ページ
-- `ROUTES.SETTINGS_PROFILE`: `/settings#profile` - 設定（プロフィール）
-- `ROUTES.SETTINGS_API_KEYS`: `/settings#api-keys` - 設定（APIキー）
-- `ROUTES.SETTINGS_PREFERENCES`: `/settings#preferences` - 設定（環境設定）
-- `ROUTES.SETTINGS_SECURITY`: `/settings#security` - 設定（セキュリティ）
-
-**リダイレクトパターン**:
-```typescript
-// ログアウト時: /new へ（ゲストとして継続利用）
-signOut({ callbackUrl: ROUTES.NEW });
-
-// 認証ガード: 未認証ユーザーは /login へ
-if (!session) {
-  redirect(ROUTES.LOGIN);
-}
-
-// ログイン成功時: /new へ
-signIn('google', { callbackUrl: ROUTES.NEW });
-```
+**リダイレクトパターン**: ログアウト時→`/new`、未認証→`/login`、ログイン成功→`/new`
 
 ## セキュリティチェックリスト
 
@@ -468,52 +323,17 @@ signIn('google', { callbackUrl: ROUTES.NEW });
 
 ## 仕様書ドキュメント
 
-**実装前に必読**:
-- [README.md](README.md) - 概要、技術スタック、価値提案
-- [docs/feature-spec.md](docs/feature-spec.md) - 機能要件、UIフロー
-- [docs/processing-flow-spec.md](docs/processing-flow-spec.md) - データフロー、ストレージ戦略、6パターンの処理詳細
-- [docs/database-spec.md](docs/database-spec.md) - スキーマ、ER図、制約
-- [docs/security-spec.md](docs/security-spec.md) - 認証、暗号化、脅威モデル、プロンプトインジェクション対策
-- [docs/security-prompt-injection-patterns.md](docs/security-prompt-injection-patterns.md) - 包括的な攻撃パターンリスト
-- [docs/design-spec.md](docs/design-spec.md) - デザインシステム、カラーパレット、MUI実装ガイド
-- [docs/infra-spec.md](docs/infra-spec.md) - GCP、Terraform、OpenAI API、運用コスト方針
-- [docs/test-spec.md](docs/test-spec.md) - テスト戦略、Playwright、E2Eテスト
-- [docs/implementation-guide.md](docs/implementation-guide.md) - 実装ガイド（コード例、セキュリティライブラリ、エラーハンドリング、セットアップ、開発フロー）
+**📖 実装前に必読**: README.md、`docs/`内の各種仕様書（feature, processing-flow, database, security, design, infra, test, implementation-guide）
 
 ## 📚 実装ガイド参照システム
 
-実装時は以下のキーワードで`implementation-guide.md`の該当セクションを素早く検索してください：
+**📖 詳細なコード例・設定は[implementation-guide.md](docs/implementation-guide.md)を参照**
 
-### フロントエンド実装
-- **ページ構成**: `## 📄 ページ構成` （line: 170）
-- **コンポーネント実装**: `// components/ui/Button` （line: 937）
-- **エラーハンドリング**: `// hooks/useErrorHandler` （line: 410）
-- **XSS対策**: `// lib/security/sanitize` （line: 798）
-- **CSRF対策**: `// middleware.ts` （line: 1148）
-- **フォームバリデーション**: `// components/features/ApiKeyForm` （line: 666）
-- **Monaco Editor**: `// components/features/CodeEditor` （line: 972）
-- **NextAuth認証**: `// app/api/auth/[...nextauth]` （line: 1037）
-
-### バックエンド実装
-- **FastAPI基本**: `# app/main.py` （line: 1243）
-- **APIルーター**: `# app/api/v1/reviews/router` （line: 1315）
-- **サービス層**: `# app/services/review_service` （line: 1395）
-- **JWT認証**: `# app/core/security` （line: 1988）
-- **KMS暗号化**: `# app/services/kms_service` （line: 2072）
-- **レート制限**: `# app/core/rate_limiter` （line: 2160）
-- **バリデーション**: `# app/core/validators` （line: 1205）
-
-### コード品質・フォーマット
-- **Biome設定（JS/TS）**: `// biome.json` （line: 66-95）
-- **Biome package.json**: `// package.json scripts` （line: 99-109）
-- **Ruff設定（Python）**: `# pyproject.toml` （line: 117-138）
-- **Ruff使用方法**: `# インストールと使用方法` （line: 140-147）
-- **VSCode設定**: `// .vscode/settings.json` （line: 149-166）
-
-### インフラ・デプロイ
-- **Docker構成**: `# docker-compose.yml` （line: 1718）
-- **Terraform設定**: `# infrastructure/terraform` （line: 1823）
-- **CI/CD**: `# .github/workflows/deploy.yml` （line: 2359）
+**主要セクション**:
+- **フロントエンド**: ページ構成、コンポーネント実装、エラーハンドリング、XSS/CSRF対策、Monaco Editor、NextAuth認証
+- **バックエンド**: FastAPI基本、APIルーター、サービス層、JWT認証、KMS暗号化、レート制限、バリデーション
+- **コード品質**: Biome設定、Ruff設定、VSCode設定
+- **インフラ**: Docker構成、Terraform設定、CI/CD
 
 ### ⚠️ 仕様書メンテナンスの重要原則
 
@@ -533,108 +353,22 @@ signIn('google', { callbackUrl: ROUTES.NEW });
 ## 🎨 コードスタイル・フォーマット要件
 
 ### TypeScript/JavaScript（フロントエンド）
-
-**必須要件**:
-- **フォーマッター**: Biome（ESLint + Prettierの代替）
-- **関数定義**: アロー関数を使用 `const functionName = () => {}`
-- **インデント**: スペース2つ
-- **クォート**: シングルクォート
-- **セミコロン**: あり
+- **フォーマッター**: Biome、**関数**: アロー関数、**インデント**: 2スペース、**クォート**: シングル、**セミコロン**: あり
+- **コンポーネント配置**: 1) import → 2) アイコン → 3) メインコンポーネント → 4) styled components
 - **保存時自動フォーマット**: 必須
-
-**React/Next.jsコンポーネント配置ルール**:
-- **メインコンポーネント（ページコンポーネント）**: ファイル上部に配置
-  - 例: `const LoginPage = () => { ... }`
-  - 例: `const NewPage = () => { ... }`
-- **styled components**: ファイル下部（メインコンポーネントの前）に配置
-  - 例: `const FooterLinks = styled(Box)({ ... })`
-  - 例: `const GoogleLoginButton = styled('button')({ ... })`
-- **アイコンコンポーネント**: ファイル最上部（importの直後）に配置
-  - 例: `const GoogleIcon = () => ( <svg>...</svg> )`
-
-**ファイル構成の順序**:
-```typescript
-// 1. import文
-import { useState } from 'react';
-import { styled } from '@mui/material/styles';
-
-// 2. アイコンコンポーネント（SVG等）
-const GoogleIcon = () => (
-  <svg>...</svg>
-);
-
-// 3. メインコンポーネント（export default）
-const LoginPage = () => {
-  const [state, setState] = useState();
-
-  return (
-    <Container>
-      <StyledButton>ログイン</StyledButton>
-    </Container>
-  );
-};
-
-export default LoginPage;
-
-// 4. styled components（メインコンポーネントの後）
-const Container = styled(Box)({
-  padding: '24px',
-});
-
-const StyledButton = styled('button')({
-  backgroundColor: '#3B82F6',
-});
-```
-
-**コード例（正しい配置）**:
-```typescript
-// 正しい例
-const handleReview = async (code: string): Promise<ReviewResponse> => {
-  if (!code || code.length > MAX_LENGTH) {
-    throw new Error('Invalid code length');
-  }
-  return await reviewService.execute(code);
-};
-```
 
 ### Python（バックエンド）
-
-**必須要件**:
-- **フォーマッター**: Ruff（Black + isort + flake8の代替）
-- **行長**: 88文字
-- **クォート**: ダブルクォート
-- **インデント**: スペース4つ
+- **フォーマッター**: Ruff、**行長**: 88文字、**クォート**: ダブル、**インデント**: 4スペース
 - **保存時自動フォーマット**: 必須
 
-```python
-# 正しい例
-async def create_code_review(
-    request: CodeReviewRequest,
-    db: AsyncSession = Depends(get_db),
-) -> CodeReviewResponse:
-    """コードレビュー実行"""
-    if len(request.code) > MAX_LENGTH:
-        raise HTTPException(
-            status_code=400, detail="Code exceeds maximum length"
-        )
-    return await review_service.execute(request)
-```
-
-### VSCode設定（推奨）
-
-開発時は以下の設定を使用してください：
-
+### VSCode設定
 ```json
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "biomejs.biome",
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff"
-  }
+  "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" }
 }
 ```
-
-**重要**: コードを保存する際は必ずフォーマッターが適用された状態で保存すること。
 
 ## 開発フロー方針
 
@@ -797,376 +531,99 @@ async def create_code_review(
 
 ## 📁 プロジェクト構造
 
-```
-code-review-demo/
-├── frontend/              # Next.js 15 (React 19)
-│   ├── app/              # App Router
-│   │   ├── api/auth/[...nextauth]/ # NextAuth.js
-│   │   ├── login/        # ログインページ
-│   │   ├── new/          # 新規レビューページ
-│   │   ├── history/      # 履歴ページ
-│   │   └── settings/     # 設定ページ
-│   ├── components/       # 再利用可能コンポーネント
-│   │   ├── features/    # ページ固有の機能コンポーネント（⭐重要）
-│   │   │   ├── new/     # /newページ専用コンポーネント
-│   │   │   ├── settings/ # /settingsページ専用コンポーネント
-│   │   │   └── shared/  # 複数ページで共有するコンポーネント
-│   │   ├── layout/      # レイアウトコンポーネント（Header, Sidebar）
-│   │   └── ui/          # 汎用UIコンポーネント
-│   ├── types/            # TypeScript型定義
-│   ├── tests/            # Vitestテスト
-│   ├── e2e/              # Playwright E2Eテスト
-│   ├── biome.json        # Biomeフォーマッター設定
-│   └── package.json
-│
-├── backend/              # FastAPI
-│   ├── app/
-│   │   ├── api/v1/       # APIルーター
-│   │   ├── core/         # セキュリティ、設定
-│   │   ├── models/       # SQLAlchemyモデル
-│   │   ├── services/     # ビジネスロジック
-│   │   └── main.py       # FastAPIエントリーポイント
-│   ├── alembic/          # DBマイグレーション
-│   ├── tests/            # pytestテスト
-│   ├── pyproject.toml    # Ruff設定
-│   └── requirements.txt
-│
-├── mockups/              # HTMLモックアップ
-│   ├── assets/css/design-tokens.css  # デザイントークン
-│   ├── index.html        # ランディングページ
-│   ├── new-page.html     # メインUI
-│   ├── history-list.html # 履歴一覧
-│   ├── login.html        # ログイン
-│   ├── settings.html     # 設定
-│   └── README.md         # モックアップ仕様
-│
-├── docs/                 # 仕様書
-│   ├── feature-spec.md
-│   ├── database-spec.md
-│   ├── security-spec.md
-│   ├── design-spec.md
-│   ├── implementation-guide.md
-│   └── ...
-│
-├── docker-compose.yml    # PostgreSQL 15
-├── TASKS.md             # GitHub Issues連携タスク管理
-├── CLAUDE.md            # このファイル
-└── README.md            # プロジェクト概要
-```
+**主要ディレクトリ**:
+- `frontend/` - Next.js 15 (App Router, React 19, MUI v7, Biome)
+  - `app/` - Pages（login, new, history, settings）
+  - `components/features/` - ページ単位コンポーネント（new, review, history, settings, shared）
+  - `e2e/` - Playwright E2Eテスト
+- `backend/` - FastAPI (SQLAlchemy, Alembic, pytest, Ruff)
+  - `app/api/v1/` - APIルーター
+  - `app/core/` - セキュリティ、設定
+  - `app/models/` - DB モデル
+- `mockups/` - HTMLモックアップ（design-tokens.css、各ページHTML）
+- `docs/` - 仕様書（feature, database, security, design, implementation-guide）
 
 ### フロントエンド components/features/ アーキテクチャ（重要）
 
 **⭐ 設計原則**: ページ単位でコンポーネントを整理（機能単位ではない）
 
-**ディレクトリ構成（Phase 11で再編成済み）**:
-```
-frontend/components/features/
-├── new/              # /newページ専用コンポーネント
-│   ├── banner/       # ApiKeyBanner, OfflineBanner
-│   ├── chat/         # ChatMessages, ReviewResult
-│   ├── downloader/   # TinySwallowDownloader
-│   ├── empty/        # EmptyState
-│   ├── input/        # CodeInput, InputArea
-│   ├── model/        # ModelSelector, ReviewStyleSelector
-│   └── index.ts
-├── review/           # 共有レビューコンポーネント
-│   ├── CodeReviewClient.tsx  # /newと/history/[id]で共有
-│   └── index.ts
-├── history/          # /historyページ専用コンポーネント
-│   ├── empty/        # EmptyState
-│   ├── list/         # HistoryItem, HistoryList
-│   ├── pagination/   # Pagination
-│   └── index.ts
-├── settings/         # /settingsページ専用コンポーネント
-│   ├── api-key/      # APIキー管理関連
-│   ├── layout/       # SettingsLayout, SettingsPageClient, SettingsSidebar
-│   ├── preferences/  # PreferencesSection
-│   ├── profile/      # ProfileSection
-│   └── index.ts
-└── shared/           # 複数ページで共有するコンポーネント
-    ├── CodeEditor.tsx
-    ├── CustomSelect.tsx
-    └── index.ts
-```
+**ディレクトリ構成**: `new/`（/newページ専用）、`review/`（CodeReviewClient共有）、`history/`（/historyページ専用）、`settings/`（/settingsページ専用）、`shared/`（複数ページ共有）
 
-**重要な共有パターン**:
-- `CodeReviewClient`: `/new`と`/history/[id]`の両方で使用
-  - `/new`: `initialMessages = []`（空の状態でスタート）
-  - `/history/[id]`: `initialMessages = [過去のメッセージ]`（SSRで初期表示）
-  - 同じUIで異なるデータを表示する設計
-
-**使用例**:
-```typescript
-// ❌ 悪い例（古い機能ベース構造）
-import CodeEditor from '@/components/features/code-editor/CodeEditor';
-import ModelSelector from '@/components/features/model-selector/ModelSelector';
-
-// ✅ 良い例（新しいページベース構造）
-import { CodeInput, ModelSelector } from '@/components/features/new';
-import { CodeEditor } from '@/components/features/shared';
-```
-
-**理由**:
-- Next.js App Routerのページ構造と一致
-- ページ単位でコンポーネントの所有権が明確
-- インポートパスがシンプルになる
-- 新しいページ追加時にディレクトリを追加するだけで済む
-
-**Server/Client Component 分離パターン**:
-```typescript
-// app/new/page.tsx (Server Component)
-export default async function NewPage() {
-  const session = await getServerSession(authOptions);
-  const user = await getUser(session.user.id); // サーバーサイドでユーザーデータ取得
-
-  return <NewPageClient session={session} hasApiKey={!!user.openai_api_key_encrypted} />;
-}
-
-// app/new/NewPageClient.tsx (Client Component)
-'use client';
-import { EmptyState, ChatMessages, InputArea } from '@/components/features/new';
-
-export default function NewPageClient({ session, hasApiKey }) {
-  // クライアントサイドのインタラクション処理
-}
-```
+**重要パターン**:
+- `CodeReviewClient`: `/new`（空）と`/history/[id]`（過去メッセージ）の両方で使用
+- インポート: `import { CodeInput } from '@/components/features/new'`（ページベース構造）
+- Server/Client分離: Server Componentでデータ取得 → Client Componentに渡す
 
 ## Serena MCPサーバー連携
 
-このプロジェクトではSerena MCPサーバーを使用してコード解析とプロジェクト管理を行います。
-
-**プロジェクト設定**: `.serena/config.json`にプロジェクト専用の設定が保存されています
-- プロジェクトルート: `/Users/yuki-mac/claude-code/code-review-demo`
-- コンテキスト: IDE Assistant
-- 対応言語: TypeScript、Python
-- 除外パターン: `node_modules/`, `.next/`, `dist/`, `build/`など
-
-**Serena MCPの利点**:
-- シンボル単位での効率的なコード読み取り（ファイル全体を読まずに必要な関数やクラスのみ取得）
-- プロジェクト構造の俯瞰的把握
-- 参照関係の追跡
-- メモリ機能によるプロジェクト知識の蓄積
-
-**注意**: `.serena/`ディレクトリは`.gitignore`で除外されており、プロジェクト固有の履歴や設定はGit管理されません
+**設定**: `.serena/config.json`（IDE Assistant、TypeScript/Python対応、`.gitignore`で除外）
+**利点**: シンボル単位の効率的コード読み取り、参照追跡、メモリ機能
 
 ## 📋 GitHub Issues連携とワークフローコマンド
 
-このプロジェクトはGitHub Issuesでタスク管理を行い、専用のワークフローコマンドを提供しています。
+**主要コマンド**:
+- `/merge` - PRマージ後のローカル同期（main切替、pull、ブランチ削除）
+- `/sync` - GitHub Issues ↔ TASKS.md同期（task-manager起動、進捗率計算）
+- `/pr` - Pull Request作成支援（変更分析、タイトル生成）
 
-### 重要なワークフローコマンド
+**GitHub CLI**: `gh issue list/view/close`, `gh pr list/view/create`
 
-**`/merge`** - PRマージ後のローカル環境同期
-- mainブランチへの切り替え
-- リモートの変更をプル
-- マージ済みブランチの削除
-- 使用タイミング: PRがGitHubでマージされた直後
-
-**`/sync`** - GitHub Issues ↔ TASKS.md同期
-- task-managerエージェントを起動
-- GitHub Issuesの状態をTASKS.mdに反映
-- 進捗率の自動計算
-- 使用タイミング: Issue状態変更後、定期的な進捗確認時
-
-**`/pr`** - Pull Request作成支援
-- 変更内容の自動分析
-- PRタイトルと説明文の生成
-- GitHub CLIでのPR作成
-
-### GitHub CLIコマンド
-
-```bash
-# Issue管理
-gh issue list --state all --limit 50
-gh issue view <number>
-gh issue close <number> --comment "Phase完了: PR #XX でマージ済み"
-
-# PR管理
-gh pr list --state all
-gh pr view <number>
-gh pr create --title "タイトル" --body "説明"
-```
-
-詳細は [TASKS.md](TASKS.md) を参照してください。
+詳細は [TASKS.md](TASKS.md) を参照。
 
 ---
 
 ## 開発コマンド
 
-### 環境セットアップ（Phase 0-1 - 完了済み）
-
+### クイックスタート（3ターミナル）
 ```bash
-# 開発ブランチ作成
-git checkout -b feature/mvp-local-development
-
-# Node.js / Python / Docker 確認
-node -v        # 18+
-python --version  # 3.11+
-docker --version
-
-# PostgreSQL 起動（Docker Compose）
-docker-compose up -d
-
-# フロントエンド初期化
-npx create-next-app@latest frontend
-cd frontend
-npm install @mui/material @emotion/react @emotion/styled
-npm install @monaco-editor/react next-auth@beta
-npm install dompurify @types/dompurify zod react-markdown
-npm install @edge-csrf/nextjs
-
-# バックエンド初期化
-cd ../backend
-pip install fastapi uvicorn sqlalchemy[asyncio] asyncpg alembic
-pip install python-jose slowapi openai
-pip install pytest pytest-asyncio pytest-cov
-
-# Biome（フロントエンド）
-cd ../frontend
-npm install --save-dev @biomejs/biome
-
-# Ruff（バックエンド）
-cd ../backend
-pip install ruff
+# Terminal 1: docker-compose up -d
+# Terminal 2: cd backend && uvicorn app.main:app --reload
+# Terminal 3: cd frontend && npm run dev
 ```
 
-### 日常的な開発コマンド
-
-#### クイックスタート（3ターミナル）
-
+### よく使うコマンド
 ```bash
-# Terminal 1: PostgreSQL
-docker-compose up -d
-
-# Terminal 2: バックエンド
-cd backend && source venv/bin/activate && uvicorn app.main:app --reload
-
-# Terminal 3: フロントエンド
-cd frontend && npm run dev
-```
-
-#### よく使うコマンド
-
-```bash
-# コードフォーマット（保存時自動実行推奨）
-cd frontend && npm run format    # Biome (JS/TS)
-cd backend && ruff format .      # Ruff (Python)
-
-# リント＆修正
-cd frontend && npm run lint      # Biome check + fix
-cd frontend && npm run check     # Biome check only
-
-# テスト実行
-cd frontend && npm run test:e2e:smoke  # Playwright smoke tests
-cd backend && pytest                    # All backend tests
-cd backend && pytest --cov=app --cov-report=html  # With coverage
-
-# TypeScript型チェック
-cd frontend && npx tsc --noEmit
-
-# GitHub Issues同期
-gh issue list --state all --limit 50
-gh issue close <number> --comment "Phase完了: PR #XX でマージ済み"
-```
-
-**フロントエンド（Next.js）**:
-```bash
-cd frontend
-
-# 開発サーバー起動
-npm run dev              # http://localhost:3000
-
-# フォーマット
-npm run format           # Biome自動フォーマット
-
-# ビルド
-npm run build
-
-# E2Eテスト
-npx playwright test --grep "@smoke"
-```
-
-**バックエンド（FastAPI）**:
-```bash
-cd backend
-
-# 開発サーバー起動
-uvicorn app.main:app --reload  # http://localhost:8000
-
-# フォーマット
-ruff format .            # Python自動フォーマット
-
-# テスト
-pytest                   # 全テスト実行
-pytest --cov=app --cov-report=html  # カバレッジ
-
-# マイグレーション
-alembic revision --autogenerate -m "description"
-alembic upgrade head
-alembic downgrade -1
-```
-
-**データベース（Docker Compose）**:
-```bash
-# PostgreSQL 起動
-docker-compose up -d
-
-# PostgreSQL 停止
-docker-compose down
-
-# ログ確認
-docker-compose logs -f postgres
-```
-
-### よく使うコマンド組み合わせ
-
-```bash
-# 全環境起動（3ターミナル）
-# Terminal 1:
-docker-compose up -d
-
-# Terminal 2:
-cd backend && source venv/bin/activate && uvicorn app.main:app --reload
-
-# Terminal 3:
-cd frontend && npm run dev
+# フォーマット: npm run format (frontend), ruff format . (backend)
+# テスト: npm run test:e2e:smoke, pytest --cov=app
+# 型チェック: npx tsc --noEmit
+# マイグレーション: alembic upgrade head
 ```
 
 ### トラブルシューティング
+- PostgreSQL接続: `docker-compose ps`, `docker-compose logs -f postgres`
+- ポート競合: `lsof -i :3000/:8000/:5432`, `kill -9 <PID>`
 
-**PostgreSQL接続エラー**:
+---
+
+## 🚀 本番環境ビルド・デプロイ
+
+**📖 詳細は[docs/gcp-deployment-guide.md](docs/gcp-deployment-guide.md)（1600行超の完全ガイド）を参照**
+
+### クイックリファレンス
+
+**デプロイコマンド**:
 ```bash
-# コンテナ状態確認
-docker-compose ps
-
-# ログ確認
-docker-compose logs -f postgres
-
-# 再起動
-docker-compose down && docker-compose up -d
+# 自動デプロイスクリプト使用（推奨）
+cd frontend && ./scripts/deploy_frontend.sh
+cd backend && ./scripts/deploy_backend.sh
 ```
 
-**Alembicマイグレーションエラー**:
-```bash
-# 現在のマイグレーションバージョン確認
-alembic current
+**重要事項**:
+- **Dockerビルド**: ARM Mac（M1/M2/M3）では`--platform linux/amd64`必須
+- **service.yaml**: フロント・バックエンド共に`service.yaml`でデプロイ
+- **マイグレーション**: コールドスタート最適化のためデプロイ前に手動実行（`./scripts/run_migration.sh`）
+- **Secret Manager**: 機密情報（DB_PASSWORD、NEXTAUTH_SECRET、OAuth認証情報）を管理
 
-# マイグレーション履歴確認
-alembic history
+**主なトラブルシューティング**:
+- アーキテクチャミスマッチ: `docker build --platform linux/amd64`
+- Cloud SQL接続: サービスアカウントに`roles/cloudsql.client`権限付与
+- OAuth認証エラー: リダイレクトURI登録確認
+- CORS エラー: バックエンドの`CORS_ORIGINS`環境変数設定
 
-# 最新版にアップグレード
-alembic upgrade head
-```
-
-**ポート競合エラー**:
-```bash
-# ポート使用状況確認
-lsof -i :3000  # フロントエンド
-lsof -i :8000  # バックエンド
-lsof -i :5432  # PostgreSQL
-
-# プロセス終了
-kill -9 <PID>
-```
+**参考ドキュメント**:
+- `frontend/service.yaml`, `backend/service.yaml` - Cloud Run設定
+- `frontend/Dockerfile`, `backend/Dockerfile` - コンテナ定義
+- `backend/scripts/deploy_backend.sh` - デプロイスクリプト
 
 ---
 
@@ -1251,16 +708,10 @@ kill -9 <PID>
 - **保存時自動フォーマット**: 必須
 
 **フロントエンド実装の追加要件**:
-- **実装範囲**: フロントエンドオンリー（バックエンド・インフラは別途指示がある場合のみ）
-- **Styled Componentsネーミング**: 説明的なコメントは不要。内容の分かる明確なネーミングとすること（例: `HeaderBox`, `KeyIcon`, `LoadingBox`）
-  - ただし、機能上の特記事項がある場合のみコメントで記載（例: sticky position、独立スクロール、z-index制御など）
-- **Provider集約**: ThemeProvider、SessionProviderなど全てのProviderは`app/providers.tsx`に集約し、ページ全体に反映されるようにする
-- **Git管理**: 適切にコミットを行い、意味のある単位で変更を管理する（例: "feat: Add styled components to ApiKeySection", "refactor: Remove all sx props from settings page"）
-- **Mockup準拠検証**: 実装完了後、`mockups/`ディレクトリの対象ページHTMLを確認し、レスポンシブを含めデザイン通りに実装されているか確認する
-  - 相違が無くなるまで確認と修正を繰り返す
-  - 特にモバイル（`theme.breakpoints.down('sm')`）での表示を必ず確認
-- **実装ルール遵守**: 全ての実装完了後、エージェントへの指示と実装ガイドを確認し、指定された実装ルールに完全に従っているか検証する
-  - 違反があれば即座に修正し、完全に指示に従うまで修正を繰り返す
+- **Styled Componentsネーミング**: 明確なネーミング（例: `HeaderBox`, `KeyIcon`）、機能上の特記事項のみコメント
+- **Provider集約**: 全Provider を`app/providers.tsx`に集約
+- **Mockup準拠検証**: `mockups/`ディレクトリのHTMLと完全一致確認（レスポンシブ含む）
+- **実装ルール遵守**: 完了後にエージェント指示・実装ガイドと照合、違反即修正
 
 **実装時の必須チェック**:
 - ✅ 実装完了後、必ず`npx tsc --noEmit`でTypeScriptエラーをチェック
@@ -1292,13 +743,7 @@ kill -9 <PID>
    - 手動で動作確認するための具体的手順
    - 使用したライブラリ・技術の説明（初心者向け）
 
-**実行方法**:
-```bash
-/implement feature/code-review-page
-→ フロント+バック+DB+セキュリティを一括実装
-→ 自動的にspec-guardian → test-guardian実行
-→ 全サイクル完了後に解説と動作確認手順を提示
-```
+**実行方法**: `/implement feature/name` → 一括実装 → 自動品質保証サイクル → 解説・動作確認手順提示
 
 ---
 
@@ -1322,21 +767,7 @@ kill -9 <PID>
 - ✅ design-spec.md（デザイン）
 - ✅ implementation-guide.md（実装ガイド）
 
-**実行タイミング**:
-- implementation-agent完了直後（自動）
-- PR作成前
-- 仕様書更新後
-
-**出力例**:
-```
-[❌ 矛盾検出] CodeEditor.tsx:45
-  - 仕様書: 最大文字数は1,000文字（デモ版）
-  - 実装: maxLength = 500
-  - 修正提案: MAX_LENGTH = 1000に変更
-
-[✅ OK] security-spec.md vs backend/services/kms.py
-  - AES-256-GCM暗号化が正しく実装されています
-```
+**実行タイミング**: implementation-agent完了直後（自動）、PR作成前、仕様書更新後
 
 ---
 
@@ -1353,77 +784,11 @@ kill -9 <PID>
 - セキュリティテスト（プロンプトインジェクション全パターン）
 
 **テストコード品質要件**:
-- **必須**: すべてのテストケースに日本語でテストの目的・内容をコメントで記載すること
-- **コメント形式**:
-  - **Python（pytest）**: docstring（`"""テストの説明"""`）でテスト目的を記載
-  - **TypeScript（Vitest/Playwright）**: `// テストの説明` または `/* テストの説明 */` でテスト目的を記載
-- **コメント内容**: 「何をテストしているか」「期待される動作」を明確に記載
+- **必須**: 全テストケースに日本語コメントで目的・内容を記載
+- **Python**: docstring（`"""テストの説明"""`）、**TypeScript**: `// テストの説明`
+- **カバレッジ**: 80%以上目標
 
-**テストコメントの例**:
-
-```python
-# Python（pytest）の例
-@pytest.mark.asyncio
-async def test_create_user(db_session: AsyncSession):
-    """
-    ユーザー作成テスト。
-    全フィールド（email, name, image, openai_api_key）を持つユーザーを作成し、
-    UUID自動生成、タイムスタンプ自動設定が正しく動作するか検証する。
-    """
-    user = User(
-        email="test@example.com",
-        name="Test User",
-        image="https://example.com/avatar.png",
-        openai_api_key="sk-test-key-123",
-    )
-
-    db_session.add(user)
-    await db_session.commit()
-    await db_session.refresh(user)
-
-    # UUID自動生成を検証
-    assert user.id is not None
-    assert isinstance(user.id, uuid.UUID)
-
-    # フィールド値を検証
-    assert user.email == "test@example.com"
-    assert user.name == "Test User"
-    assert user.openai_api_key == "sk-test-key-123"
-
-    # タイムスタンプ自動設定を検証
-    assert user.created_at is not None
-    assert user.updated_at is not None
-    assert user.deleted_at is None
-```
-
-```typescript
-// TypeScript（Vitest）の例
-describe('CodeEditor', () => {
-  test('最大文字数制限を超えた場合、エラーメッセージを表示する', async () => {
-    // 最大文字数（1,000文字）を超える入力をシミュレート
-    const longCode = 'a'.repeat(1001);
-    const { getByRole, getByText } = render(<CodeEditor />);
-
-    const editor = getByRole('textbox');
-    await userEvent.type(editor, longCode);
-
-    // エラーメッセージが表示されることを検証
-    expect(getByText('コードは1,000文字以内で入力してください')).toBeInTheDocument();
-  });
-});
-```
-
-**テスト実行**:
-```bash
-# フロントエンド
-npm run test              # Vitest単体テスト
-npm run test:e2e          # Playwright E2E（@smoke）
-npm run test:coverage     # カバレッジレポート
-
-# バックエンド
-pytest --cov=app --cov-report=html
-pytest tests/security/test_prompt_injection.py
-```
+**テスト実行**: `npm run test:e2e:smoke`, `pytest --cov=app --cov-report=html`
 
 **結果分析**:
 - カバレッジレポート（目標80%以上）
@@ -1481,33 +846,10 @@ pytest tests/security/test_prompt_injection.py
 
 ---
 
-## 📍 cSpell辞書（技術用語）
-
-TASKS.mdやコード内で使用される技術用語のスペルチェック除外リスト:
-
-```json
-{
-  "words": [
-    "pycache", "fastapi", "uvicorn", "pyproject", "sqlalchemy", "asyncio",
-    "asyncpg", "NEXTAUTH", "nextauth", "Pydantic", "slowapi", "pytest",
-    "conftest", "alembic", "biome", "biomejs"
-  ]
-}
-```
-
----
-
 ## 将来の拡張（MVP外）
 
-- **差分比較機能**: Monaco Diff Viewerによる改善前後のコード並列表示（Phase 15-16で実装予定）
-- **Phase 20-21**: GCP移行 + Terraform化（APIキーKMS暗号化、Cloud Run/Cloud SQL本番デプロイ）
-- データベースセッション（JWTから移行）- 即座の無効化対応
-- セッション共有機能 - チームコラボレーション
-- プロンプトテンプレート
-- チーム機能
-- Read Replica、接続プール（PgBouncer）
-- Point-in-Time Recovery（PITR）
-- High Availability（HA）構成
-- マテリアライズドビュー（分析用）
-- パフォーマンステスト（Load, Stress, Spike, Endurance, Volume, Scalability）
-- プロンプトインジェクション L2防御（11カテゴリパターン検出）
+- 差分比較機能（Monaco Diff Viewer）
+- Phase 20-21: GCP移行 + Terraform化
+- データベースセッション、セッション共有、プロンプトテンプレート、チーム機能
+- Read Replica、PgBouncer、PITR、HA構成、マテリアライズドビュー
+- パフォーマンステスト、プロンプトインジェクション L2防御

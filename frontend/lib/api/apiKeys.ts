@@ -58,12 +58,6 @@ export const registerApiKey = async (
     throw new Error('認証が必要です。ログインしてください。');
   }
 
-  // デバッグログ: セッション情報
-  console.log('[API DEBUG] Session:', {
-    user: session.user?.email,
-    expires: session.expires,
-  });
-
   // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
   const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/register`, {
     method: 'POST',
@@ -74,24 +68,9 @@ export const registerApiKey = async (
     body: JSON.stringify({ api_key: apiKey }),
   });
 
-  // デバッグログ: レスポンス情報
-  console.log('[API DEBUG] Response status:', response.status);
-  console.log('[API DEBUG] Response headers:', {
-    contentType: response.headers.get('content-type'),
-  });
-
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 
@@ -110,12 +89,6 @@ export const updateApiKey = async (
     throw new Error('認証が必要です。ログインしてください。');
   }
 
-  // デバッグログ: セッション情報
-  console.log('[API DEBUG] Session:', {
-    user: session.user?.email,
-    expires: session.expires,
-  });
-
   // プロキシ経由でバックエンドAPIを呼び出し（JWE→JWT変換をプロキシが実行）
   const response = await fetch(`${PROXY_BASE_URL}/v1/api-keys/update`, {
     method: 'PUT',
@@ -126,24 +99,9 @@ export const updateApiKey = async (
     body: JSON.stringify({ api_key: apiKey }),
   });
 
-  // デバッグログ: レスポンス情報
-  console.log('[API DEBUG] Response status:', response.status);
-  console.log('[API DEBUG] Response headers:', {
-    contentType: response.headers.get('content-type'),
-  });
-
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 
@@ -169,15 +127,6 @@ export const deleteApiKey = async (): Promise<void> => {
   if (!response.ok) {
     const statusCode = response.status;
     const errorMsg = getErrorMessage(statusCode);
-
-    // バックエンドからの詳細エラーメッセージがあれば取得（開発時のデバッグ用）
-    try {
-      const error = await response.json();
-      console.error('[API DEBUG] Error response:', error);
-    } catch {
-      // JSON解析エラーは無視
-    }
-
     throw new Error(errorMsg.message);
   }
 };

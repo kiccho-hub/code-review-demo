@@ -197,13 +197,9 @@ export const detectLanguage = async (code: string): Promise<string> => {
 
   // スコアが一定以上の場合のみ採用（信頼度チェック）
   if (maxScore < 10) {
-    console.log('🔍 Low confidence, using fallback: javascript');
     return 'javascript';
   }
 
-  console.log(
-    `🔍 Language detected: ${detectedLang} (score: ${maxScore.toFixed(1)})`
-  );
   return detectedLang;
 };
 

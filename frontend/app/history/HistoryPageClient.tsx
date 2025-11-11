@@ -234,7 +234,7 @@ const HistoryPageClient = ({
         />
 
         {/* メインコンテンツ */}
-        <MainContent isSidebarOpen={isSidebarOpen}>
+        <MainContent>
           <ContentArea data-scrollable="true">
             <ContentContainer>
               {/* ページヘッダー */}
@@ -339,20 +339,13 @@ const AppLayout = styled(Box)({
   marginTop: '64px',
 });
 
-const MainContent = styled(Box, {
-  shouldForwardProp: (prop) => prop !== 'isSidebarOpen',
-})<{ isSidebarOpen: boolean }>(({ theme, isSidebarOpen }) => ({
+const MainContent = styled(Box)(({ theme }) => ({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
   backgroundColor: theme.palette.grey[50],
-  transition: 'margin-left 0.3s ease',
-  marginLeft: isSidebarOpen ? '280px' : '0',
-
-  [theme.breakpoints.down('sm')]: {
-    marginLeft: 0,
-  },
+  // サイドバーはz-indexでオーバーレイ表示（marginLeft不要）
 }));
 
 const ContentArea = styled(Box)(({ theme }) => ({

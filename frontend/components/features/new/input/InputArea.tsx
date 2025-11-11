@@ -103,8 +103,8 @@ const InputAreaContainer = styled(Box)(({ theme }) => ({
   },
 
   [theme.breakpoints.down('sm')]: {
-    paddingLeft: '16px',
-    paddingRight: '16px',
+    paddingLeft: '8px',
+    paddingRight: '8px',
   },
 }));
 

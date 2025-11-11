@@ -1,133 +1,103 @@
 """
-Google Cloud KMSによるAPIキー暗号化・復号化サービス。
-本番環境でのみ使用され、ローカル環境では平文で保存される。
+Google Cloud KMS暗号化サービス
+
+ユーザーのOpenAI APIキーをGoogle Cloud KMSで暗号化/復号化します。
+本番環境（ENVIRONMENT=production）でのみ使用されます。
 """
-
 import base64
-import logging
-import os
+from abc import ABC, abstractmethod
 
-logger = logging.getLogger(__name__)
+from google.cloud import kms
+
+from app.core.config import settings
 
 
-class KMSService:
+class EncryptionService(ABC):
+    """暗号化サービスの抽象基底クラス"""
+
+    @abstractmethod
+    async def encrypt(self, plaintext: str) -> str:
+        """平文を暗号化"""
+        pass
+
+    @abstractmethod
+    async def decrypt(self, ciphertext: str) -> str:
+        """暗号文を復号化"""
+        pass
+
+
+class KMSEncryptionService(EncryptionService):
     """
-    Google Cloud KMS暗号化・復号化サービス。
+    Google Cloud KMS暗号化サービス
 
-    環境変数ENVに応じて暗号化方式を切り替える：
-    - local: 平文のまま保存（暗号化なし）
-    - production: Google Cloud KMSで暗号化
+    本番環境でユーザーのAPIキーを暗号化/復号化します。
+    マスターキーはKMS内部に保管され、暗号化されたデータのみDBに保存します。
     """
 
     def __init__(self):
-        """KMSServiceを初期化する。"""
-        self.env = os.getenv("ENV", "local")
-        self.project_id = os.getenv("GCP_PROJECT_ID")
-        self.location = os.getenv("KMS_LOCATION", "global")
-        self.keyring = os.getenv("KMS_KEYRING", "code-review-keyring")
-        self.key = os.getenv("KMS_KEY", "api-key-encryption-key")
+        self.client = kms.KeyManagementServiceClient()
+        self.key_name = (
+            f"projects/{settings.GCP_PROJECT_ID}/locations/{settings.GCP_LOCATION}/"
+            f"keyRings/{settings.KMS_KEY_RING_NAME}/cryptoKeys/{settings.KMS_CRYPTO_KEY_NAME}"
+        )
 
-        if self.env == "production":
-            if not self.project_id:
-                raise ValueError(
-                    "ENV=production requires GCP_PROJECT_ID environment variable"
-                )
-            logger.info("KMSService initialized for production environment")
-        else:
-            logger.info("KMSService initialized for local environment (no encryption)")
-
-    async def encrypt_api_key(self, plain_api_key: str) -> str:
+    async def encrypt(self, plaintext: str) -> str:
         """
-        OpenAI APIキーを暗号化する。
+        平文をKMSで暗号化
 
         Args:
-            plain_api_key: 平文のAPIキー
+            plaintext: 平文文字列（OpenAI APIキー等）
 
         Returns:
-            ローカル環境: 平文APIキー（暗号化なし）
-            本番環境: 暗号化されたAPIキー（Base64エンコード）
-
-        Raises:
-            Exception: 暗号化エラー
+            Base64エンコードされた暗号文
         """
-        if self.env == "local":
-            # ローカル環境: 平文のまま返す
-            logger.debug("Local environment: API key stored as plaintext")
-            return plain_api_key
+        # KMSで暗号化
+        response = self.client.encrypt(
+            request={
+                "name": self.key_name,
+                "plaintext": plaintext.encode("utf-8"),
+            }
+        )
 
-        # 本番環境: Google Cloud KMSで暗号化
-        try:
-            from google.cloud import kms  # type: ignore
+        # Base64エンコードしてDB保存用の文字列に変換
+        return base64.b64encode(response.ciphertext).decode("utf-8")
 
-            client = kms.KeyManagementServiceClient()  # type: ignore
-            key_name = client.crypto_key_path(
-                self.project_id, self.location, self.keyring, self.key
-            )
-
-            # 平文をバイト列に変換
-            plaintext_bytes = plain_api_key.encode("utf-8")
-
-            # KMSで暗号化
-            encrypt_response = client.encrypt(
-                request={"name": key_name, "plaintext": plaintext_bytes}
-            )
-
-            # 暗号文をBase64エンコードして返す
-            ciphertext = base64.b64encode(encrypt_response.ciphertext).decode("utf-8")
-            logger.info("API key encrypted successfully with KMS")
-            return ciphertext
-
-        except Exception as e:
-            logger.error(f"KMS encryption error: {str(e)}")
-            raise
-
-    async def decrypt_api_key(self, encrypted_api_key: str) -> str | None:
+    async def decrypt(self, ciphertext: str) -> str:
         """
-        暗号化されたOpenAI APIキーを復号化する。
+        暗号文をKMSで復号化
 
         Args:
-            encrypted_api_key: 暗号化されたAPIキー（ローカル: 平文、本番: Base64暗号文）
+            ciphertext: Base64エンコードされた暗号文
 
         Returns:
-            復号化された平文APIキー
-
-        Raises:
-            Exception: 復号化エラー
+            復号化された平文文字列
         """
-        if not encrypted_api_key:
-            return None
+        # Base64デコード
+        ciphertext_bytes = base64.b64decode(ciphertext.encode("utf-8"))
 
-        if self.env == "local":
-            # ローカル環境: 平文のまま返す
-            logger.debug("Local environment: API key used as plaintext")
-            return encrypted_api_key
+        # KMSで復号化
+        response = self.client.decrypt(
+            request={
+                "name": self.key_name,
+                "ciphertext": ciphertext_bytes,
+            }
+        )
 
-        # 本番環境: Google Cloud KMSで復号化
-        try:
-            from google.cloud import kms  # type: ignore
-
-            client = kms.KeyManagementServiceClient()  # type: ignore
-            key_name = client.crypto_key_path(
-                self.project_id, self.location, self.keyring, self.key
-            )
-
-            # Base64デコードして暗号文を取得
-            ciphertext = base64.b64decode(encrypted_api_key.encode("utf-8"))
-
-            # KMSで復号化
-            decrypt_response = client.decrypt(
-                request={"name": key_name, "ciphertext": ciphertext}
-            )
-
-            # 平文を文字列に変換して返す
-            plaintext = decrypt_response.plaintext.decode("utf-8")
-            logger.info("API key decrypted successfully with KMS")
-            return plaintext
-
-        except Exception as e:
-            logger.error(f"KMS decryption error: {str(e)}")
-            raise
+        return response.plaintext.decode("utf-8")
 
 
-# シングルトンインスタンス
-kms_service = KMSService()
+class PlaintextEncryptionService(EncryptionService):
+    """
+    平文暗号化サービス（ローカル開発用）
+
+    ローカル環境（ENVIRONMENT=development）では暗号化せず、
+    平文のままDBに保存します。
+    """
+
+    async def encrypt(self, plaintext: str) -> str:
+        """暗号化せず平文のまま返す"""
+        return plaintext
+
+    async def decrypt(self, ciphertext: str) -> str:
+        """復号化せず平文のまま返す"""
+        return ciphertext

@@ -28,9 +28,10 @@ const EmptyState = ({
           <EmptyDescription>
             モデルとレビュースタイルを選択して、コードを入力してください。
           </EmptyDescription>
-          {/* モバイル専用: フルスクリーンモード推奨メッセージ */}
+          {/* モバイル専用: コード入力推奨メッセージ */}
           <MobileHighlightMessage>
-            📱 モバイルでは「フルスクリーンモード」でOriginal Codeを入力してください
+            📱
+            モバイルでは上部の「レビューを確認」ボタンからレビュー結果を確認できます
           </MobileHighlightMessage>
         </>
       )}

@@ -1,9 +1,7 @@
 'use client';
 
 import { Box, styled } from '@mui/material';
-import Image from 'next/image';
 import type { Session } from 'next-auth';
-import { useState } from 'react';
 import { MODEL_NAMES } from '@/lib/constants';
 import type { Message } from '@/types/message';
 import ChatEmptyState from './ChatEmptyState';
@@ -29,9 +27,6 @@ const ChatMessages = ({
   streamingContent,
   selectedModel,
 }: ChatMessagesProps) => {
-  // 画像読み込みエラー状態管理（メッセージIDごと）
-  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
-
   const displayMessages = messages.filter((msg) => msg.role !== 'system');
 
   // メッセージが空で生成中でもない場合はEmptyStateを表示
@@ -39,27 +34,9 @@ const ChatMessages = ({
     return <ChatEmptyState />;
   }
 
-  // 画像エラーハンドラ
-  const handleImageError = (messageId: string) => {
-    setImageErrors((prev) => ({ ...prev, [messageId]: true }));
-  };
-
-  const handleImageLoad = (messageId: string) => {
-    setImageErrors((prev) => ({ ...prev, [messageId]: false }));
-  };
-
-  // イニシャル取得
-  const getInitials = (): string => {
-    if (session?.user?.name) {
-      const words = session.user.name.trim().split(/\s+/);
-      if (words.length === 1) {
-        return words[0].charAt(0).toUpperCase();
-      }
-      return (
-        words[0].charAt(0) + words[words.length - 1].charAt(0)
-      ).toUpperCase();
-    }
-    return 'U';
+  // ユーザー表示名を取得（ゲスト: "あなた"、ログインユーザー: ユーザー名）
+  const getUserDisplayName = (): string => {
+    return session?.user?.name || 'あなた';
   };
 
   return (
@@ -70,21 +47,7 @@ const ChatMessages = ({
           <UserMessage key={message.id}>
             <UserAvatarRow>
               <MessageTimestamp>{message.timestamp}</MessageTimestamp>
-              <UserAvatar>
-                {session?.user?.image && !imageErrors[message.id] ? (
-                  <Image
-                    src={session.user.image}
-                    alt="User avatar"
-                    width={36}
-                    height={36}
-                    style={{ borderRadius: '50%', objectFit: 'cover' }}
-                    onError={() => handleImageError(message.id)}
-                    onLoad={() => handleImageLoad(message.id)}
-                  />
-                ) : (
-                  getInitials()
-                )}
-              </UserAvatar>
+              <UserNameBadge>{getUserDisplayName()}</UserNameBadge>
             </UserAvatarRow>
             <UserMessageBubble>
               <pre>{message.content}</pre>
@@ -154,22 +117,15 @@ const UserAvatarRow = styled(Box)({
   justifyContent: 'flex-end',
 });
 
-const UserAvatar = styled(Box)(({ theme }) => ({
-  width: '36px',
-  height: '36px',
-  borderRadius: '50%',
+const UserNameBadge = styled(Box)(({ theme }) => ({
+  padding: '6px 12px',
+  borderRadius: '16px',
   backgroundColor: '#3B82F6',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   ...theme.typography.body2,
   fontWeight: 600,
   color: 'white',
-  flexShrink: 0,
-  overflow: 'hidden',
+  whiteSpace: 'nowrap',
 }));
-
-// UserImage コンポーネントは削除（next/imageのImageコンポーネントを直接使用）
 
 const MessageTimestamp = styled('span')(({ theme }) => ({
   ...theme.typography.caption,

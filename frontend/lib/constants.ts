@@ -227,3 +227,25 @@ export const TITLE_MAX_LENGTH = 50;
  * データベースのVARCHAR(200)制限
  */
 export const TITLE_MAX_LENGTH_BACKEND = 200;
+
+// ==================== プログラミング言語選択肢 ====================
+
+/**
+ * プログラミング言語選択肢
+ * ReviewControlsとSearchFilterBarで共通使用
+ *
+ * ReviewControls: コードレビュー時の言語選択（「未選択」が選択可能）
+ * SearchFilterBar: 履歴フィルタリング時の言語選択（「すべて」でフィルタ解除）
+ */
+export const LANGUAGE_OPTIONS = [
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'csharp', label: 'C#' },
+  { value: 'php', label: 'PHP' },
+  { value: 'ruby', label: 'Ruby' },
+] as const;

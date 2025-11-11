@@ -2,7 +2,7 @@
 
 import { Box, styled } from '@mui/material';
 import { ModelSelector } from '@/components/features/new/model';
-import type { ModelName } from '@/lib/constants';
+import { LANGUAGE_OPTIONS, type ModelName } from '@/lib/constants';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
 import CustomSelect from './CustomSelect';
 
@@ -57,20 +57,6 @@ const ReviewControls = ({
     { value: 'readability', label: '可読性' },
   ];
 
-  // 言語オプション
-  const languageOptions = [
-    { value: 'javascript', label: 'JavaScript' },
-    { value: 'typescript', label: 'TypeScript' },
-    { value: 'python', label: 'Python' },
-    { value: 'java', label: 'Java' },
-    { value: 'go', label: 'Go' },
-    { value: 'rust', label: 'Rust' },
-    { value: 'cpp', label: 'C++' },
-    { value: 'csharp', label: 'C#' },
-    { value: 'php', label: 'PHP' },
-    { value: 'ruby', label: 'Ruby' },
-  ];
-
   if (layout === 'grid') {
     // グリッドレイアウト（モバイル用）
     return (
@@ -98,10 +84,10 @@ const ReviewControls = ({
             disabled={chatInputValue.trim().length > 0}
           />
         </GridItem>
-        <GridItem>
+        <GridItem className="language-select-wrapper">
           <CustomSelect
             value={language}
-            options={languageOptions}
+            options={[...LANGUAGE_OPTIONS]}
             onChange={onLanguageChange}
             placeholder="未選択"
           />
@@ -139,7 +125,7 @@ const ReviewControls = ({
       <ControlWrapper>
         <CustomSelect
           value={language}
-          options={languageOptions}
+          options={[...LANGUAGE_OPTIONS]}
           onChange={onLanguageChange}
           placeholder="未選択"
         />
@@ -156,23 +142,38 @@ const HorizontalContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(2),
+
+  // モバイル: 言語選択を非表示（バックグラウンドで動作継続）
+  [theme.breakpoints.down('md')]: {
+    gap: theme.spacing(1),
+    '& > :last-child': {
+      display: 'none', // 最後の要素（言語選択）を非表示
+    },
+  },
 }));
 
 const ControlWrapper = styled(Box)(({ theme }) => ({
   flex: 1,
   minWidth: '200px',
 
-  [theme.breakpoints.down('sm')]: {
-    minWidth: 'auto',
-    width: '100%',
+  [theme.breakpoints.down('md')]: {
+    minWidth: '120px', // モバイル: 最小幅を120pxに設定
+    flex: '1 1 auto',
   },
 }));
 
 const GridContainer = styled(Box)(({ theme }) => ({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
-  gridTemplateRows: '1fr 1fr',
+  gridTemplateRows: 'auto', // コンテンツに応じて自動調整（無駄なスペース削減）
   gap: theme.spacing(1),
+
+  // モバイル: 言語選択ドロップダウンを非表示（バックグラウンドで動作継続）
+  [theme.breakpoints.down('md')]: {
+    '& .language-select-wrapper': {
+      display: 'none',
+    },
+  },
 }));
 
 const GridItem = styled(Box)(({ theme }) => ({

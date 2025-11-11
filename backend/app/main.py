@@ -23,6 +23,7 @@ app = FastAPI(
     title="Code Review Demo API",
     description="AIコードレビューアプリケーション - Backend API",
     version="0.1.0",
+    redirect_slashes=False,  # 307リダイレクトを無効化
 )
 
 # CORS設定（環境変数から読み込み、カンマ区切りで複数指定可能）

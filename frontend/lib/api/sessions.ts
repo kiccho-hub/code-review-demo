@@ -60,7 +60,7 @@ export const getSessions = async (
 ): Promise<ChatSessionResponse[]> => {
   try {
     const response = await apiClient.get<ChatSessionResponse[]>(
-      '/backend-proxy/v1/sessions/',
+      '/backend-proxy/v1/sessions',
       {
         params,
       }

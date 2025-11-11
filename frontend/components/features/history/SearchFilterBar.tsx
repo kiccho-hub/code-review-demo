@@ -12,7 +12,11 @@ import {
 import CustomSelect, {
   type SelectOption,
 } from '@/components/features/shared/CustomSelect';
-import { TITLE_MAX_LENGTH } from '@/lib/constants';
+import {
+  BACKEND_MODEL_NAMES,
+  LANGUAGE_OPTIONS,
+  TITLE_MAX_LENGTH,
+} from '@/lib/constants';
 
 interface SearchFilterBarProps {
   searchQuery: string;
@@ -39,21 +43,17 @@ const SearchFilterBar = ({
   disabled = false,
 }: SearchFilterBarProps) => {
   // モデルフィルターのオプション
-  // ⚠️ 重要: valueはデータベースに保存されている値と完全一致する必要がある
+  // ⚠️ 重要: valueはバックエンド形式（tinyswallow, gpt-4o）を使用
   const modelOptions: SelectOption[] = [
-    { value: 'all', label: 'すべてのモデル' },
-    { value: 'TinySwallow-1.5B', label: 'TinySwallow-1.5B' },
-    { value: 'GPT-4o', label: 'GPT-4o' },
+    { value: 'all', label: 'すべて' },
+    { value: BACKEND_MODEL_NAMES.TINYSWALLOW, label: 'TinySwallow' },
+    { value: BACKEND_MODEL_NAMES.GPT4O, label: 'GPT-4o' },
   ];
 
-  // 言語フィルターのオプション
+  // 言語フィルターのオプション（constants.tsから取得 + 「すべて」を追加）
   const languageOptions: SelectOption[] = [
-    { value: 'all', label: 'すべての言語' },
-    { value: 'javascript', label: 'JavaScript' },
-    { value: 'python', label: 'Python' },
-    { value: 'typescript', label: 'TypeScript' },
-    { value: 'java', label: 'Java' },
-    { value: 'go', label: 'Go' },
+    { value: 'all', label: 'すべて' },
+    ...LANGUAGE_OPTIONS,
   ];
 
   return (
@@ -136,8 +136,8 @@ const SearchFilterContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
 
   [theme.breakpoints.down('md')]: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
+    flexDirection: 'row', // 横並びに変更（常に横配置）
+    alignItems: 'center',
   },
 }));
 
@@ -184,9 +184,19 @@ const SearchIconStyled = styled(SearchIcon)(({ theme }) => ({
 }));
 
 const FilterSelect = styled(Box)(({ theme }) => ({
-  minWidth: '140px',
+  width: '140px', // 固定幅に変更（レイアウト崩れ防止）
+  maxWidth: '140px', // 最大幅も固定
 
-  [theme.breakpoints.down('md')]: {
+  // モバイル: 親幅いっぱいに広がる + 高さ37px
+  [theme.breakpoints.down('sm')]: {
     width: '100%',
+    maxWidth: '100%',
+    flex: '1 1 auto',
+    minWidth: 0, // フレックスアイテムの最小幅制約を解除
+
+    // CustomSelectの高さを37pxに調整
+    '& > div': {
+      height: '37px',
+    },
   },
 }));

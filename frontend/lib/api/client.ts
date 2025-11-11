@@ -35,6 +35,7 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 30000, // 30秒
+  withCredentials: true, // Cookie（認証情報）を送信
 });
 
 // レスポンスインターセプター（エラーハンドリング）

@@ -19,6 +19,7 @@ interface SidebarProps {
   isAuthenticated: boolean;
   recentSessions?: ChatSessionResponse[];
   currentSessionId?: string; // 現在表示中のセッションID（/history/[id]ページで使用）
+  showSettingsLinks?: boolean; // Settingsページ専用のページ内リンクを表示
 }
 
 /**
@@ -34,6 +35,7 @@ const Sidebar = ({
   isAuthenticated,
   recentSessions = [],
   currentSessionId,
+  showSettingsLinks = false,
 }: SidebarProps) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -42,6 +44,12 @@ const Sidebar = ({
 
   // 最新5件の履歴のみ表示
   const displaySessions = recentSessions.slice(0, 5);
+
+  // Settingsページ専用のページ内リンク
+  const settingsInternalLinks = [
+    { id: 'profile', label: 'プロフィール', href: '#profile' },
+    { id: 'api-keys', label: 'APIキー', href: '#api-keys' },
+  ];
 
   const handleLogout = async () => {
     await signOut({ callbackUrl: ROUTES.NEW });
@@ -76,9 +84,6 @@ const Sidebar = ({
 
   return (
     <>
-      {/* モバイル用オーバーレイ */}
-      {isMobile && isOpen && <Overlay onClick={onToggle} />}
-
       {/* サイドバー本体 */}
       <SidebarContainer isOpen={isOpen} isMobile={isMobile}>
         {/* ナビゲーションボタン */}
@@ -107,6 +112,36 @@ const Sidebar = ({
             <span>Settings</span>
           </NavButton>
         </SidebarNav>
+
+        {/* Settingsページ専用のページ内リンク */}
+        {showSettingsLinks && (
+          <SettingsInternalLinks>
+            <SectionTitle>ページ内リンク</SectionTitle>
+            {settingsInternalLinks.map((link) => (
+              <SettingsInternalLink
+                key={link.id}
+                href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  // ハッシュ変更でスムーズスクロール
+                  window.location.hash = link.href;
+                  const targetElement = document.querySelector(link.href);
+                  if (targetElement) {
+                    targetElement.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'start',
+                    });
+                  }
+                  if (isMobile) {
+                    onToggle(); // モバイルではリンククリック後にサイドバーを閉じる
+                  }
+                }}
+              >
+                {link.label}
+              </SettingsInternalLink>
+            ))}
+          </SettingsInternalLinks>
+        )}
 
         {/* 履歴セクション（データがある場合のみ表示） */}
         {recentSessions.length > 0 ? (
@@ -156,16 +191,6 @@ const Sidebar = ({
 };
 
 // Styled Components
-const Overlay = styled(Box)({
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  zIndex: 1199,
-});
-
 const SidebarContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isOpen' && prop !== 'isMobile',
 })<{ isOpen: boolean; isMobile: boolean }>(({ isOpen, isMobile }) => ({
@@ -178,7 +203,7 @@ const SidebarContainer = styled(Box, {
   borderRight: '1px solid #E2E8F0',
   transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
   transition: 'transform 200ms ease-in-out',
-  zIndex: isMobile ? 1200 : 1100,
+  zIndex: 1240, // 全画面でオーバーレイモード（Header (1300) の下、コンテンツの上）
   display: 'flex',
   flexDirection: 'column',
   overflowY: 'auto',
@@ -302,5 +327,27 @@ const AuthButton = styled('button')(() => ({
     borderColor: '#2563EB',
   },
 }));
+
+const SettingsInternalLinks = styled(Box)({
+  padding: '12px',
+  borderBottom: '1px solid #E2E8F0',
+});
+
+const SettingsInternalLink = styled('a')({
+  display: 'block',
+  padding: '12px',
+  marginBottom: '8px',
+  borderRadius: '8px',
+  cursor: 'pointer',
+  fontSize: '14px',
+  color: '#64748B',
+  textDecoration: 'none',
+  transition: 'background-color 150ms',
+
+  '&:hover': {
+    backgroundColor: '#F0F9FF',
+    color: '#0369A1',
+  },
+});
 
 export default Sidebar;

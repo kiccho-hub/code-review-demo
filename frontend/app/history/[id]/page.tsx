@@ -8,7 +8,14 @@ import {
   getUserServer,
 } from '@/lib/api/server';
 import { authOptions } from '@/lib/auth';
-import { MODEL_NAMES, ROUTES, type ModelName } from '@/lib/constants';
+import {
+  BACKEND_MODEL_NAMES,
+  BACKEND_TO_FRONTEND_MODEL,
+  MODEL_NAMES,
+  ROUTES,
+  type BackendModelName,
+  type ModelName,
+} from '@/lib/constants';
 
 /**
  * 過去のレビュー詳細ページ（Server Component）
@@ -100,13 +107,21 @@ const HistoryDetailPage = async ({
 
   // 最新のモデルを取得（セッションに保存されている）
   // バックエンドの値: 'tinyswallow' | 'gpt-4o' | null
-  const sessionModel = reviewSession.model;
+  const sessionModel = reviewSession.model as BackendModelName | null;
   let initialSelectedModel: ModelName = MODEL_NAMES.TINYSWALLOW; // デフォルト
 
-  if (sessionModel === 'gpt-4o') {
-    initialSelectedModel = MODEL_NAMES.GPT4O;
-  } else if (sessionModel === 'tinyswallow') {
-    initialSelectedModel = MODEL_NAMES.TINYSWALLOW;
+  // バックエンドのモデル名をフロントエンドのModelName型に変換
+  if (sessionModel) {
+    // マッピングを使用して安全に変換
+    const mappedModel = BACKEND_TO_FRONTEND_MODEL[sessionModel];
+    if (mappedModel) {
+      // APIキー未登録の場合、GPT-4oは選択できないためTinySwallowを強制
+      if (mappedModel === MODEL_NAMES.GPT4O && !hasApiKey) {
+        initialSelectedModel = MODEL_NAMES.TINYSWALLOW;
+      } else {
+        initialSelectedModel = mappedModel;
+      }
+    }
   }
   // null or 不明な値の場合はデフォルト（TinySwallow）を使用
 

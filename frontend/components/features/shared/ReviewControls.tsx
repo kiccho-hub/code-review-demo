@@ -143,11 +143,10 @@ const HorizontalContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(2),
 
-  // モバイル: 言語選択を非表示（バックグラウンドで動作継続）
   [theme.breakpoints.down('md')]: {
     gap: theme.spacing(1),
     '& > :last-child': {
-      display: 'none', // 最後の要素（言語選択）を非表示
+      display: 'none',
     },
   },
 }));
@@ -157,7 +156,7 @@ const ControlWrapper = styled(Box)(({ theme }) => ({
   minWidth: '200px',
 
   [theme.breakpoints.down('md')]: {
-    minWidth: '120px', // モバイル: 最小幅を120pxに設定
+    minWidth: '120px',
     flex: '1 1 auto',
   },
 }));
@@ -165,10 +164,9 @@ const ControlWrapper = styled(Box)(({ theme }) => ({
 const GridContainer = styled(Box)(({ theme }) => ({
   display: 'grid',
   gridTemplateColumns: '1fr 1fr',
-  gridTemplateRows: 'auto', // コンテンツに応じて自動調整（無駄なスペース削減）
+  gridTemplateRows: 'auto',
   gap: theme.spacing(1),
 
-  // モバイル: 言語選択ドロップダウンを非表示（バックグラウンドで動作継続）
   [theme.breakpoints.down('md')]: {
     '& .language-select-wrapper': {
       display: 'none',

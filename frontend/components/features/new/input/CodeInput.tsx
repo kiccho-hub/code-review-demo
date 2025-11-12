@@ -216,8 +216,8 @@ const SendButton = styled('button', {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: '52px',
-  height: '52px',
+  width: '48px',
+  height: '48px',
   flexShrink: 0,
   position: 'relative',
 

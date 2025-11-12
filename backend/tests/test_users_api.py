@@ -493,6 +493,7 @@ async def test_get_user_success(client: AsyncClient, test_user: User):
 
     存在するユーザーIDで情報を取得した場合、
     200 OKが返され、正しいユーザー情報が取得できることを検証する。
+    APIキーはマスクされて返される（sk-...XXX形式）
     """
     # GET /api/v1/users/{user_id}
     response = await client.get(f"/api/v1/users/{test_user.id}")
@@ -505,7 +506,8 @@ async def test_get_user_success(client: AsyncClient, test_user: User):
     assert data["email"] == test_user.email
     assert data["name"] == test_user.name
     assert data["image"] == test_user.image
-    assert data["openai_api_key_encrypted"] == test_user.openai_api_key_encrypted
+    # APIキーはマスクされて返される（末尾3文字のみ表示）
+    assert data["openai_api_key_encrypted"] == "sk-...ing"
 
 
 @pytest.mark.asyncio

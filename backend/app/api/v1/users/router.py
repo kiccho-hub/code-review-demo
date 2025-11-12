@@ -22,7 +22,22 @@ router = APIRouter(prefix="/users", tags=["users"])
 encryption_service = EncryptionFactory.get_encryption_service()
 
 
-@router.post("/", response_model=UserResponse)
+def mask_api_key(api_key: str) -> str:
+    """
+    APIキーをマスク表示する
+
+    Args:
+        api_key: 平文APIキー
+
+    Returns:
+        マスク済みAPIキー（例: "sk-...abc"）
+    """
+    if len(api_key) <= 3:
+        return "sk-***"
+    return f"sk-...{api_key[-3:]}"
+
+
+@router.post("", response_model=UserResponse)
 async def create_user(
     user_data: UserCreate, db: AsyncSession = Depends(get_db)
 ) -> UserResponse:
@@ -182,7 +197,7 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)) -> UserResp
                 decrypted_key = await encryption_service.decrypt(
                     user.openai_api_key_encrypted
                 )
-                masked_key = f"sk-...{decrypted_key[-4:]}"
+                masked_key = mask_api_key(decrypted_key)
             except Exception:
                 # 復号化失敗時（暗号化方式変更時等）はNoneを返す
                 masked_key = None

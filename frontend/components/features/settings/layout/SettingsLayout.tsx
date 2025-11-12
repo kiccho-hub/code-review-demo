@@ -11,6 +11,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import {
   AlertTitle,
   Box,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -250,10 +251,17 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
                 fullWidth
                 variant="contained"
                 color="error"
-                startIcon={<DeleteIcon />}
+                startIcon={
+                  isDeleting ? (
+                    <CircularProgress size={20} color="inherit" />
+                  ) : (
+                    <DeleteIcon />
+                  )
+                }
                 onClick={handleDeleteAccountClick}
+                disabled={isDeleting}
               >
-                アカウントを削除
+                {isDeleting ? '削除中...' : 'アカウントを削除'}
               </Button>
             </DangerZoneSection>
           </SettingsContainer>
@@ -319,7 +327,7 @@ const SettingsContent = styled(Box)(({ theme }) => ({
   padding: theme.spacing(4),
   // サイドバーはz-indexでオーバーレイ表示（marginLeft不要）
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(1.5), // モバイル: 32px → 12px
+    padding: theme.spacing(1.5),
   },
 }));
 
@@ -331,7 +339,7 @@ const SettingsContainer = styled(Box)({
 const PageHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(2),
   },
 }));
 
@@ -354,7 +362,7 @@ const DangerZoneSection = styled(Box)(({ theme }) => ({
   border: `2px solid ${theme.palette.error[300]}`,
   [theme.breakpoints.down('sm')]: {
     padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
-    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
+    marginBottom: theme.spacing(3),
   },
 }));
 
@@ -366,8 +374,8 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
-    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(3),
+    paddingBottom: theme.spacing(2),
   },
 }));
 
@@ -388,14 +396,14 @@ const MobileLogoutSection = styled(Box)(({ theme }) => ({
     display: 'block', // モバイルで表示
   },
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
+    marginBottom: theme.spacing(3),
   },
 }));
 
 const AlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(2),
   },
 }));
 

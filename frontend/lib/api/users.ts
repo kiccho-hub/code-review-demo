@@ -83,7 +83,7 @@ export const createUser = async (
 
     // サーバーサイドの場合は直接バックエンドを呼び出す
     // クライアントサイドの場合はapiClientのbaseURLを使用
-    const url = isServer ? `${backendUrl}/api/v1/users/` : '/api/v1/users/';
+    const url = isServer ? `${backendUrl}/api/v1/users` : '/api/v1/users';
 
     const response = await apiClient.post<UserResponse>(url, data);
     return response.data;

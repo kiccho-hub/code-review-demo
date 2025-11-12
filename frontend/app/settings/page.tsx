@@ -30,7 +30,7 @@ export default async function SettingsPage() {
   // マスク済みキーを生成（存在する場合）
   const maskedKey =
     hasApiKey && userData?.openai_api_key_encrypted
-      ? `sk-...${userData.openai_api_key_encrypted.slice(-4)}`
+      ? `sk-...${userData.openai_api_key_encrypted.slice(-3)}`
       : undefined;
 
   return (

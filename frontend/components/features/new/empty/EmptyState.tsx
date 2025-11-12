@@ -28,7 +28,6 @@ const EmptyState = ({
           <EmptyDescription>
             モデルとレビュースタイルを選択して、コードを入力してください。
           </EmptyDescription>
-          {/* モバイル専用: コード入力推奨メッセージ */}
           <MobileHighlightMessage>
             📱
             モバイルでは上部の「レビューを確認」ボタンからレビュー結果を確認できます
@@ -71,14 +70,13 @@ const EmptyDescription = styled('p')(({ theme }) => ({
 }));
 
 const MobileHighlightMessage = styled(Box)(({ theme }) => ({
-  display: 'none', // デスクトップ: 非表示
+  display: 'none',
 
-  // モバイル: 表示＋ハイライト
   [theme.breakpoints.down('md')]: {
     display: 'block',
     marginTop: theme.spacing(3),
     padding: theme.spacing(2),
-    backgroundColor: theme.palette.primary[50], // 薄い青色背景
+    backgroundColor: theme.palette.primary[50],
     color: theme.palette.primary.dark,
     borderLeft: `4px solid ${theme.palette.primary.main}`,
     borderRadius: '8px',

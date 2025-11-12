@@ -214,8 +214,8 @@ const SectionContainer = styled(Box)(({ theme }) => ({
   boxShadow: '0 1px 3px 0 rgba(59, 130, 246, 0.1)',
   marginBottom: theme.spacing(6),
   [theme.breakpoints.down('sm')]: {
-    padding: `${theme.spacing(3)} ${theme.spacing(2)}`, // 24px 16px
-    marginBottom: theme.spacing(3), // モバイル: 48px → 24px
+    padding: `${theme.spacing(3)} ${theme.spacing(2)}`,
+    marginBottom: theme.spacing(3),
   },
 }));
 
@@ -227,8 +227,8 @@ const SectionHeader = styled(Box)(({ theme }) => ({
   paddingBottom: theme.spacing(4),
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(3), // モバイル: 40px → 24px
-    paddingBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(3),
+    paddingBottom: theme.spacing(2),
   },
 }));
 
@@ -240,48 +240,48 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
   borderRadius: theme.spacing(1.5),
   marginBottom: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(2), // モバイル: 32px → 16px
-    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+    padding: theme.spacing(2),
+    marginBottom: theme.spacing(2),
   },
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  ...theme.typography.h3, // theme.typographyを使用（30px、fontWeight: 700）
+  ...theme.typography.h3,
   marginBottom: theme.spacing(2),
 })) as typeof Typography;
 
 const SectionDescription = styled(Typography)(({ theme }) => ({
-  ...theme.typography.body2, // theme.typographyを使用（14px）
+  ...theme.typography.body2,
   color: theme.palette.grey[600],
 })) as typeof Typography;
 
 const SecurityAlertWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(2),
   },
 }));
 
 const EmptyStateIcon = styled(Box)(({ theme }) => ({
-  ...theme.typography.h1, // theme.typographyを使用（48px）
+  ...theme.typography.h1,
   marginBottom: theme.spacing(3),
   opacity: 0.5,
 }));
 
 const EmptyStateTitle = styled(Typography)(({ theme }) => ({
-  ...theme.typography.h6, // theme.typographyを使用（16px、fontWeight: 600）
+  ...theme.typography.h6,
   marginBottom: theme.spacing(1),
 })) as typeof Typography;
 
 const EmptyStateDescription = styled(Typography)(({ theme }) => ({
-  ...theme.typography.body2, // theme.typographyを使用（14px）
+  ...theme.typography.body2,
   color: theme.palette.grey[600],
 })) as typeof Typography;
 
 const RegisteredKeyWrapper = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(4),
   [theme.breakpoints.down('sm')]: {
-    marginBottom: theme.spacing(2), // モバイル: 32px → 16px
+    marginBottom: theme.spacing(2),
   },
 }));
 
@@ -306,7 +306,7 @@ const StyledChip = styled(Chip)(({ theme, color }) => {
   };
 
   return {
-    ...theme.typography.caption, // theme.typographyを使用（12px）
+    ...theme.typography.caption,
     fontWeight: 500,
     ...(color && colorMap[color as keyof typeof colorMap]),
   };

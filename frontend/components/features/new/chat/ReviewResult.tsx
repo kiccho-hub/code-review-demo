@@ -235,7 +235,7 @@ const CodeBlockScroll = styled(Box)(({ theme }) => ({
   overflowX: 'auto', // 横スクロール有効
   overflowY: 'hidden',
   padding: theme.spacing(3),
-  paddingTop: theme.spacing(5), // コピーボタンの分だけ上部に余白
+  paddingTop: theme.spacing(5),
 
   // スクロールバーのスタイル
   '&::-webkit-scrollbar': {

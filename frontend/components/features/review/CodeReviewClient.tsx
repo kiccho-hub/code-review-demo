@@ -12,8 +12,8 @@
  * - モバイル対応（2x2グリッド）
  */
 
-import { Box, styled, Tooltip, Typography } from '@mui/material';
 import { SwapHoriz } from '@mui/icons-material';
+import { Box, styled, Tooltip, Typography } from '@mui/material';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from 'next-auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,8 +46,8 @@ import type { ChatSessionResponse } from '@/lib/api/sessions';
 import {
   FRONTEND_TO_BACKEND_MODEL,
   MODEL_NAMES,
-  ROUTES,
   type ModelName,
+  ROUTES,
 } from '@/lib/constants';
 import { useDeviceType } from '@/lib/constants/breakpoints';
 import type { ReviewPerspective } from '@/lib/prompts/reviewPrompts';
@@ -738,10 +738,9 @@ export default CodeReviewClient;
 
 // Styled Components
 
-// モバイル専用: シンプルなモード切替ボタン表示バー
 const MobileDisplayModeBar = styled(Box)(({ theme }) => ({
   position: 'fixed',
-  top: '64px', // Headerの直下
+  top: '64px',
   left: 0,
   right: 0,
   height: '48px',
@@ -749,20 +748,20 @@ const MobileDisplayModeBar = styled(Box)(({ theme }) => ({
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'flex-start', // 左端配置
-  zIndex: 1200, // Sidebar (1240)より下に配置
-  padding: '0 16px 0 0', // 左パディング0、右パディング16px（アイコンが左端から16pxの位置）
+  justifyContent: 'flex-start',
+  zIndex: 1200,
+  padding: '0 16px 0 0',
 }));
 
-// モバイル専用: モード切替ボタン（枠なしテキストボタン、アイコン付き）
 const ModeToggleButton = styled('button')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: '8px', // アイコンとテキストの間隔
-  padding: '8px 12px 8px 16px', // 左パディング16px（アイコンが左端から16pxの位置）
-  background: 'transparent', // 背景透明
-  color: theme.palette.primary.main, // テキスト色は青
-  border: 'none', // 枠なし
+  gap: '8px',
+  padding: '8px 12px 8px 16px',
+  height: '36px',
+  background: 'transparent',
+  color: theme.palette.primary.main,
+  border: 'none',
   borderRadius: '8px',
   fontSize: '0.875rem',
   fontWeight: 600,
@@ -771,11 +770,11 @@ const ModeToggleButton = styled('button')(({ theme }) => ({
   whiteSpace: 'nowrap',
 
   '&:hover': {
-    background: 'rgba(59, 130, 246, 0.08)', // ホバー時は薄い青背景
+    background: 'rgba(59, 130, 246, 0.08)',
   },
 
   '& svg': {
-    fontSize: '20px', // アイコンサイズ
+    fontSize: '20px',
   },
 }));
 
@@ -783,22 +782,19 @@ const AppLayout = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isMobile',
 })<{ isMobile: boolean }>(({ isMobile }) => ({
   display: 'flex',
-  height: isMobile
-    ? 'calc(100vh - 64px - 48px)' // モバイル: Header + MobileDisplayModeBarの高さを引く
-    : 'calc(100vh - 64px)', // デスクトップ: Headerの高さのみ引く
+  height: isMobile ? 'calc(100vh - 64px - 48px)' : 'calc(100vh - 64px)',
   width: '100%',
-  overflow: 'hidden', // 全体のスクロールを防ぐ
+  overflow: 'hidden',
   position: 'relative',
-  marginTop: isMobile ? '112px' : '64px', // モバイル: Header + MobileDisplayModeBar、デスクトップ: Headerのみ
+  marginTop: isMobile ? '112px' : '64px',
 }));
 
 const MainContent = styled(Box)(({ theme }) => ({
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  height: '100%', // 親の高さいっぱいに
-  overflow: 'hidden', // MainContentレベルでのスクロール防止
-  // サイドバーはz-indexでオーバーレイ表示（marginLeft不要）
+  height: '100%',
+  overflow: 'hidden',
 }));
 
 const ControlBar = styled(Box)(({ theme }) => ({
@@ -806,7 +802,6 @@ const ControlBar = styled(Box)(({ theme }) => ({
   borderBottom: `1px solid ${theme.palette.grey[200]}`,
   padding: theme.spacing(1.5, 3),
 
-  // モバイル: パディングを狭める
   [theme.breakpoints.down('md')]: {
     padding: theme.spacing(1, 1.5),
   },
@@ -816,13 +811,12 @@ const ControlBarContent = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(2),
-  flexWrap: 'wrap', // デスクトップ: 折り返しを許可（従来の動作）
-  justifyContent: 'space-between', // デスクトップ: 左端と右端に配置
+  flexWrap: 'wrap',
+  justifyContent: 'space-between',
 
-  // モバイル: 折り返しを完全に禁止し、横並び固定
   [theme.breakpoints.down('md')]: {
     gap: theme.spacing(0.75),
-    flexWrap: 'nowrap', // モバイルのみ折り返しを禁止
+    flexWrap: 'nowrap',
   },
 }));
 
@@ -833,7 +827,7 @@ const GridItem = styled(Box)({
 });
 
 const SubmitButton = styled('button')(({ theme }) => ({
-  height: '37px', // 37pxに統一
+  height: '37px',
   padding: '8px 20px',
   background: theme.palette.primary.main,
   color: 'white',
@@ -843,7 +837,7 @@ const SubmitButton = styled('button')(({ theme }) => ({
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-  whiteSpace: 'nowrap', // テキストを改行しない
+  whiteSpace: 'nowrap',
 
   '&:hover:not(:disabled)': {
     background: theme.palette.primary.dark,
@@ -855,14 +849,13 @@ const SubmitButton = styled('button')(({ theme }) => ({
     cursor: 'not-allowed',
   },
 
-  // モバイル: 固定幅で折り返しを完全に防止
   [theme.breakpoints.down('md')]: {
     marginLeft: 'auto',
     padding: '8px 12px',
     fontSize: '0.75rem',
-    minWidth: '100px', // 固定最小幅
-    maxWidth: '100px', // 固定最大幅
-    flex: '0 0 100px', // 固定幅（折り返しなし）
+    minWidth: '100px',
+    maxWidth: '100px',
+    flex: '0 0 100px',
   },
 }));
 
@@ -873,11 +866,11 @@ const SubmitButtonMobile = styled(SubmitButton)({
 });
 
 const EditorContainer = styled(Box)(({ theme }) => ({
-  flex: 1, // 残りの高さを占める
+  flex: 1,
   display: 'flex',
   overflow: 'hidden',
   background: 'white',
-  minHeight: 0, // flexboxで高さを正しく計算させるため（height: 0の代わり）
+  minHeight: 0,
 
   '&.full-screen': {
     flexDirection: 'row',
@@ -894,8 +887,8 @@ const EditorContainer = styled(Box)(({ theme }) => ({
     '& .editor-wrapper': {
       width: '50%',
       borderRight: `1px solid ${theme.palette.grey[200]}`,
-      display: 'flex', // flexコンテナとして機能させる
-      flexDirection: 'row', // 子要素を横並びに
+      display: 'flex',
+      flexDirection: 'row',
     },
 
     '& .chat-panel': {
@@ -904,7 +897,6 @@ const EditorContainer = styled(Box)(({ theme }) => ({
     },
   },
 
-  // モバイルレイアウト
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column !important',
 
@@ -913,7 +905,7 @@ const EditorContainer = styled(Box)(({ theme }) => ({
         width: '100%',
         borderRight: 'none',
         borderBottom: `1px solid ${theme.palette.grey[200]}`,
-        flexDirection: 'column', // モバイルでは縦並び
+        flexDirection: 'column',
       },
 
       '& .chat-panel': {
@@ -928,13 +920,12 @@ const EditorWrapper = styled(Box)(({ theme }) => ({
   flex: 1,
   width: '100%',
   flexDirection: 'row',
-  minHeight: 0, // flexboxでの高さ計算を正しく行う
-  overflow: 'hidden', // 子要素がはみ出さないようにする
+  minHeight: 0,
+  overflow: 'hidden',
 
-  // モバイル縦並び
   [theme.breakpoints.down('md')]: {
     flexDirection: 'column',
-    height: '100%', // 親の高さいっぱいに展開
+    height: '100%',
   },
 }));
 
@@ -944,10 +935,9 @@ const EditorPaneContainer = styled(Box)(({ theme }) => ({
   flexDirection: 'column',
   minHeight: 0,
   overflow: 'hidden',
-  position: 'relative', // 絶対配置の警告メッセージ用
+  position: 'relative',
 
   [theme.breakpoints.down('md')]: {
-    // モバイル: エディター高さを最大化
     height: '100%',
   },
 }));
@@ -957,8 +947,8 @@ const ChatPanel = styled(Box)({
   flexDirection: 'column',
   background: 'white',
   overflow: 'hidden',
-  minHeight: 0, // flexboxでの高さ計算を正しく行う
-  height: '100%', // 親の高さいっぱいに
+  minHeight: 0,
+  height: '100%',
 });
 
 const ChatHeader = styled(Box)(({ theme }) => ({
@@ -969,7 +959,6 @@ const ChatHeader = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'space-between',
 
-  // モバイル: 「レビュー結果」ヘッダーを非表示
   [theme.breakpoints.down('sm')]: {
     display: 'none',
   },
@@ -988,7 +977,7 @@ const ChatMessagesContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(2),
-  minHeight: 0, // flexboxでの高さ計算を正しく行う
+  minHeight: 0,
 }));
 
 // 警告アイコン
@@ -1010,32 +999,30 @@ const WarningIcon = () => (
   </svg>
 );
 
-// 必須項目警告メッセージ
 const RequiredFieldWarning = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   gap: theme.spacing(1),
   padding: theme.spacing(1.5, 2),
-  backgroundColor: '#FEF3C7', // warning light background
-  borderLeft: '4px solid #F59E0B', // warning border
+  backgroundColor: '#FEF3C7',
+  borderLeft: '4px solid #F59E0B',
   borderRadius: '4px',
   margin: theme.spacing(1, 2),
 
   [theme.breakpoints.down('sm')]: {
-    // モバイル: 絶対配置でエディターの高さを圧迫しない
     position: 'absolute',
     bottom: theme.spacing(1),
     left: theme.spacing(1),
     right: theme.spacing(1),
     margin: 0,
     padding: theme.spacing(1, 1.5),
-    zIndex: 10, // エディターの上に表示
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)', // 視認性向上
+    zIndex: 10,
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
   },
 }));
 
 const WarningText = styled('span')(({ theme }) => ({
   ...theme.typography.body2,
-  color: '#92400E', // warning dark text
+  color: '#92400E',
   fontWeight: 500,
 }));

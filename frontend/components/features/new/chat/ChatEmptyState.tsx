@@ -139,14 +139,14 @@ const IconWrapper = styled(Box)(({ theme }) => ({
 }));
 
 const WelcomeTitle = styled(Typography)(({ theme }) => ({
-  ...theme.typography.h3, // 30px、fontWeight: 700
+  ...theme.typography.h3,
   background: 'linear-gradient(135deg, #3B82F6, #8B5CF6)',
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
   backgroundClip: 'text',
 
   [theme.breakpoints.down('sm')]: {
-    ...theme.typography.h4, // モバイルは24px
+    ...theme.typography.h4,
   },
 })) as typeof Typography;
 
@@ -163,7 +163,7 @@ const GuideSection = styled(Box)(({ theme }) => ({
 }));
 
 const GuideTitle = styled(Typography)(({ theme }) => ({
-  ...theme.typography.h5, // 20px、fontWeight: 600
+  ...theme.typography.h5,
   marginBottom: theme.spacing(3),
   color: theme.palette.text.primary,
 })) as typeof Typography;
@@ -207,12 +207,12 @@ const GuideContent = styled(Box)({
 });
 
 const GuideItemTitle = styled(Typography)(({ theme }) => ({
-  ...theme.typography.h6, // 16px、fontWeight: 600
+  ...theme.typography.h6,
   marginBottom: theme.spacing(0.5),
   color: theme.palette.text.primary,
 })) as typeof Typography;
 
 const GuideItemDescription = styled(Typography)(({ theme }) => ({
-  ...theme.typography.body2, // 14px
+  ...theme.typography.body2,
   color: theme.palette.grey[600],
 })) as typeof Typography;

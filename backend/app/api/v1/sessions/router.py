@@ -187,7 +187,7 @@ async def get_session(
 
 
 @router.post(
-    "/", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED
+    "", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED
 )
 async def create_session(
     session_data: ChatSessionCreate,

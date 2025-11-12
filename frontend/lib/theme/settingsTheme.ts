@@ -299,11 +299,6 @@ export const settingsTheme = createTheme({
         // タッチデバイス最適化（Phase 14: Item #17）
         // Apple Human Interface Guidelines準拠（最小タップエリア44×44px）
         '@media (hover: none) and (pointer: coarse)': {
-          // 最小タップエリア44×44pxの確保
-          'button, a, [role="button"], .MuiIconButton-root': {
-            minHeight: '44px !important',
-            minWidth: '44px !important',
-          },
           // スクロール慣性の有効化（iOS Safari最適化）
           '.scrollable, [data-scrollable="true"]': {
             WebkitOverflowScrolling: 'touch',

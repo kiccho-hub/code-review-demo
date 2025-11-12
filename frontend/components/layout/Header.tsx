@@ -2,8 +2,8 @@
 
 import { Box, styled, Typography } from '@mui/material';
 import Link from 'next/link';
-import { SidebarToggleIcon } from '@/components/ui/icon';
 import { DisplayModeToggle } from '@/components/shared';
+import { SidebarToggleIcon } from '@/components/ui/icon';
 import { ROUTES } from '@/lib/constants';
 
 interface HeaderProps {
@@ -66,7 +66,6 @@ export const Header = ({
         </LogoLink>
       </HeaderLeft>
 
-      {/* Display Mode Toggle（中央配置） */}
       {showDisplayModeToggle && onDisplayModeChange && (
         <HeaderCenter>
           <DisplayModeToggle
@@ -87,7 +86,6 @@ export const Header = ({
 };
 
 const HeaderContainer = styled(Box)({
-  // 固定ヘッダー（スクロールしても上部に表示）
   position: 'fixed',
   top: 0,
   left: 0,
@@ -102,7 +100,6 @@ const HeaderContainer = styled(Box)({
   padding: '0 24px',
   boxShadow:
     '0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -2px rgba(59, 130, 246, 0.1)',
-  // z-index階層: Header (1300) > Sidebar (1200)
   zIndex: 1300,
 });
 
@@ -118,7 +115,6 @@ const HeaderCenter = styled(Box)(({ theme }) => ({
   justifyContent: 'center',
   flex: 1,
 
-  // モバイル: 非表示
   [theme.breakpoints.down('md')]: {
     display: 'none',
   },
@@ -148,11 +144,14 @@ const SidebarToggleButton = styled('button')({
 });
 
 const LogoLink = styled(Link)(({ theme }) => ({
-  ...theme.typography.h4, // theme.typographyを使用（20px、fontWeight: 600）
+  ...theme.typography.h4,
   fontWeight: 700,
   color: '#60A5FA',
   textDecoration: 'none',
   transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  display: 'flex',
+  alignItems: 'center',
+  height: '100%',
   '&:hover': {
     opacity: 0.8,
   },
@@ -193,11 +192,10 @@ const UserAvatar = styled(Box)(({ theme }) => ({
 }));
 
 const UserName = styled(Typography)(({ theme }) => ({
-  ...theme.typography.body1, // theme.typographyを使用（16px）
+  ...theme.typography.body1,
   fontWeight: 500,
   color: '#F1F5F9',
 
-  // モバイルでは非表示
   [theme.breakpoints.down('sm')]: {
     display: 'none',
   },

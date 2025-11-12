@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { getServerSession } from 'next-auth';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import { authOptions } from '@/lib/auth';
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
   },
 };
 
-export function generateViewport() {
-  return {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-  };
-}
+// ビューポート設定（Next.js 14推奨形式、アクセシビリティ考慮）
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+};
 
 export default async function RootLayout({
   children,

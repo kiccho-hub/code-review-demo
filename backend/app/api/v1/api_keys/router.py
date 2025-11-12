@@ -33,7 +33,7 @@ def mask_api_key(api_key: str) -> str:
     Returns:
         マスク済みAPIキー（例: "sk-...abc"）
     """
-    if len(api_key) < 3:
+    if len(api_key) <= 3:
         return "sk-***"
     return f"sk-...{api_key[-3:]}"
 
@@ -75,10 +75,10 @@ async def get_api_key_status(
 
     # 登録済みの場合は復号化してマスク表示
     masked_key = None
-    if is_registered:
+    if is_registered and encrypted_key is not None:
         try:
             decrypted_key = await encryption_service.decrypt(encrypted_key)
-            masked_key = f"sk-...{decrypted_key[-4:]}"
+            masked_key = mask_api_key(decrypted_key)
         except Exception as e:
             logger.warning(
                 f"[API KEY STATUS] Failed to decrypt API key for user {user.id}: {e}"
@@ -161,7 +161,7 @@ async def register_api_key(
         ) from e
 
     # 5. マスク表示用に元のキーを使用
-    masked_key = f"sk-...{request.api_key[-4:]}"
+    masked_key = mask_api_key(request.api_key)
 
     # ログにはユーザーIDとマスク済みキーのみ記録
     logger.info(f"API key registered for user_id={user.id}, masked_key={masked_key}")
@@ -230,7 +230,7 @@ async def update_api_key(
         ) from e
 
     # 5. マスク表示用に元のキーを使用
-    masked_key = f"sk-...{request.api_key[-4:]}"
+    masked_key = mask_api_key(request.api_key)
 
     # ログにはユーザーIDとマスク済みキーのみ記録
     logger.info(f"API key updated for user_id={user.id}, masked_key={masked_key}")

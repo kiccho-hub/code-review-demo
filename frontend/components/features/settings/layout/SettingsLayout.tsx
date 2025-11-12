@@ -11,6 +11,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import {
   AlertTitle,
   Box,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -250,10 +251,17 @@ const SettingsLayout = ({ user, initialApiKeyStatus }: SettingsLayoutProps) => {
                 fullWidth
                 variant="contained"
                 color="error"
-                startIcon={<DeleteIcon />}
+                startIcon={
+                  isDeleting ? (
+                    <CircularProgress size={20} color="inherit" />
+                  ) : (
+                    <DeleteIcon />
+                  )
+                }
                 onClick={handleDeleteAccountClick}
+                disabled={isDeleting}
               >
-                アカウントを削除
+                {isDeleting ? '削除中...' : 'アカウントを削除'}
               </Button>
             </DangerZoneSection>
           </SettingsContainer>

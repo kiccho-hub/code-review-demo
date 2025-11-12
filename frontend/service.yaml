@@ -27,7 +27,7 @@ spec:
 
       containers:
         - # Docker イメージ（Cloud Buildで生成）
-          image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-frontend@sha256:2a733c1a5d7a21c9dd4557876cb2112c2ec9f1468349c22ecfea90bdeff07544
+          image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-frontend@sha256:9b0cf4806e83eed8d4ae59b7283befb0d4bbef3ec639c076de80e4cfc6514e60
 
           ports:
             - name: http1

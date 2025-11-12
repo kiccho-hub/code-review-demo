@@ -21,7 +21,7 @@ spec:
       serviceAccountName: 110956766371-compute@developer.gserviceaccount.com
 
       containers:
-        - image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-backend@sha256:d774ab3dcb9277ec6343a8514f0e28bc94878accf4222739c6a712ba1ef40eb4
+        - image: asia-northeast1-docker.pkg.dev/sacred-sol-475115-e2/code-review-demo/code-review-backend@sha256:27a2369b7cde9cd70f99ba7b5697e96e49fffb1efd872b0745f8487a5879f788
           ports:
             - name: http1
               containerPort: 8080
@@ -40,7 +40,7 @@ spec:
             - name: APP_NAME
               value: Code Review Backend
             - name: CORS_ORIGINS
-              value: https://code-review-frontend-gch4wwx7ra-an.a.run.app
+              value: https://code-review-frontend-110956766371.asia-northeast1.run.app
             - name: ENVIRONMENT
               value: production
             - name: DB_PASSWORD

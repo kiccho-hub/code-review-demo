@@ -760,6 +760,7 @@ const ModeToggleButton = styled('button')(({ theme }) => ({
   alignItems: 'center',
   gap: '8px', // アイコンとテキストの間隔
   padding: '8px 12px 8px 16px', // 左パディング16px（アイコンが左端から16pxの位置）
+  height: '36px', // 高さ明示（垂直中央揃え保証）
   background: 'transparent', // 背景透明
   color: theme.palette.primary.main, // テキスト色は青
   border: 'none', // 枠なし

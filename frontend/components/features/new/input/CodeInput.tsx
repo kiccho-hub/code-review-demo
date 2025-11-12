@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Box, styled } from '@mui/material';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { LoadingSpinner, PaperPlaneIcon } from '@/components/ui/icon';
-import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from '@/lib/constants';
+import { Box, styled } from "@mui/material";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { LoadingSpinner, PaperPlaneIcon } from "@/components/ui/icon";
+import { CHARACTER_LIMITS, MODEL_NAMES, type ModelName } from "@/lib/constants";
 
 interface CodeInputProps {
   onSend: (message: string) => void;
@@ -27,11 +27,11 @@ const CodeInput = ({
   isInitializing = false, // 初期化中フラグを受け取る
   maxLength,
   onInputChange,
-  originalCode = '', // Original Codeを受け取る
+  originalCode = "", // Original Codeを受け取る
   isOnline = true, // Phase 13: デフォルトはオンライン
   selectedModel = MODEL_NAMES.TINYSWALLOW, // Phase 13: デフォルトはTinySwallow
 }: CodeInputProps) => {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -61,7 +61,7 @@ const CodeInput = ({
 
     // scrollHeightを測定するために一時的にautoに設定
     const previousHeight = textarea.style.height;
-    textarea.style.height = 'auto';
+    textarea.style.height = "auto";
     const scrollHeight = textarea.scrollHeight;
 
     const newHeight = Math.max(minHeight, Math.min(scrollHeight, 200));
@@ -86,7 +86,7 @@ const CodeInput = ({
    * Enterキーで送信、Shift+Enterで改行
    */
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
+    if (e.key === "Enter" && !e.shiftKey && !isComposing) {
       e.preventDefault();
       handleSend();
     }
@@ -110,7 +110,7 @@ const CodeInput = ({
       return;
 
     onSend(value.trim());
-    handleValueChange(''); // 送信後は空にする
+    handleValueChange(""); // 送信後は空にする
   };
 
   return (
@@ -141,7 +141,7 @@ const CodeInput = ({
           data-testid="send-button"
           title={
             selectedModel === MODEL_NAMES.GPT4O && !isOnline
-              ? 'オフライン時はGPT-4oを使用できません'
+              ? "オフライン時はGPT-4oを使用できません"
               : undefined
           }
         >
@@ -157,97 +157,97 @@ export default CodeInput;
 // Styled Components
 
 const InputContainer = styled(Box)({
-  display: 'flex',
-  flexDirection: 'column',
+  display: "flex",
+  flexDirection: "column",
 });
 
 const InputWrapper = styled(Box)(({ theme }) => ({
-  position: 'relative',
-  display: 'flex',
+  position: "relative",
+  display: "flex",
   gap: theme.spacing(1),
-  alignItems: 'flex-end',
+  alignItems: "flex-end",
 }));
 
-const InputField = styled('textarea')(({ theme }) => ({
+const InputField = styled("textarea")(({ theme }) => ({
   flex: 1,
-  minHeight: '48px',
-  maxHeight: '200px',
+  minHeight: "48px",
+  maxHeight: "200px",
   padding: theme.spacing(1.5, 2),
   border: `2px solid ${theme.palette.grey[400]}`,
-  borderRadius: '24px',
+  borderRadius: "24px",
   ...theme.typography.body1, // theme.typographyを使用（16px、lineHeight: 1.5）
   fontFamily: theme.typography.fontFamily,
-  resize: 'none',
-  overflow: 'hidden', // スクロールバーを表示しない
-  transition: 'border-color 0.2s ease',
+  resize: "none",
+  overflow: "hidden", // スクロールバーを表示しない
+  transition: "border-color 0.2s ease",
 
-  '&:focus': {
-    outline: 'none',
+  "&:focus": {
+    outline: "none",
     borderColor: theme.palette.primary.main,
   },
 
-  '&::placeholder': {
+  "&::placeholder": {
     color: theme.palette.grey[500],
   },
 
-  '&:disabled': {
+  "&:disabled": {
     backgroundColor: theme.palette.grey[100],
-    cursor: 'not-allowed',
+    cursor: "not-allowed",
   },
 
   // モバイル対応
-  [theme.breakpoints.down('sm')]: {
-    minHeight: '40px',
+  [theme.breakpoints.down("sm")]: {
+    minHeight: "40px",
     padding: theme.spacing(1, 1.5),
-    borderRadius: '20px',
+    borderRadius: "20px",
   },
 }));
 
-const SendButton = styled('button', {
-  shouldForwardProp: (prop) => prop !== 'isGenerating',
+const SendButton = styled("button", {
+  shouldForwardProp: (prop) => prop !== "isGenerating",
 })<{ isGenerating: boolean }>(({ theme, isGenerating }) => ({
   padding: theme.spacing(1.5),
   backgroundColor: theme.palette.primary.main,
-  color: 'white',
-  border: 'none',
-  borderRadius: '16px',
-  cursor: 'pointer',
-  transition: 'all 0.2s ease',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '52px',
-  height: '52px',
+  color: "white",
+  border: "none",
+  borderRadius: "16px",
+  cursor: "pointer",
+  transition: "all 0.2s ease",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "48px",
+  height: "48px",
   flexShrink: 0,
-  position: 'relative',
+  position: "relative",
 
-  '&:hover:not(:disabled)': {
+  "&:hover:not(:disabled)": {
     backgroundColor: theme.palette.primary.dark,
     boxShadow: theme.shadows[4],
   },
 
-  '&:disabled': {
+  "&:disabled": {
     opacity: isGenerating ? 0.8 : 0.5,
-    cursor: isGenerating ? 'wait' : 'not-allowed',
+    cursor: isGenerating ? "wait" : "not-allowed",
     backgroundColor: isGenerating
       ? theme.palette.primary.main
       : theme.palette.grey[400],
   },
 
-  '& svg': {
-    width: '20px',
-    height: '20px',
+  "& svg": {
+    width: "20px",
+    height: "20px",
   },
 
   // モバイル対応
-  [theme.breakpoints.down('sm')]: {
-    width: '40px',
-    height: '40px',
-    borderRadius: '12px',
+  [theme.breakpoints.down("sm")]: {
+    width: "40px",
+    height: "40px",
+    borderRadius: "12px",
 
-    '& svg': {
-      width: '16px',
-      height: '16px',
+    "& svg": {
+      width: "16px",
+      height: "16px",
     },
   },
 }));

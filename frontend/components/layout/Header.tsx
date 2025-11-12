@@ -153,6 +153,9 @@ const LogoLink = styled(Link)(({ theme }) => ({
   color: '#60A5FA',
   textDecoration: 'none',
   transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+  display: 'flex', // 垂直中央揃え
+  alignItems: 'center', // 垂直中央揃え
+  height: '100%', // 親の高さいっぱいに展開
   '&:hover': {
     opacity: 0.8,
   },

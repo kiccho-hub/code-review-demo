@@ -49,7 +49,7 @@ const EmptyStateContainer = styled(Box)(({ theme }) => ({
 
   // モバイル: 縦の余白を48pxに縮小
   [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(6, 3), // 48px 24px
+    padding: theme.spacing(6, 3),
   },
 }));
 

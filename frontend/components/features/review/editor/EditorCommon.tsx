@@ -19,7 +19,8 @@ export const EditorPane = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('md')]: {
     borderRight: 'none',
     borderBottom: `1px solid ${theme.palette.grey[200]}`,
-    minHeight: '300px',
+    minHeight: 0,
+    height: '50%',
 
     '&:last-child': {
       borderBottom: 'none',
@@ -36,8 +37,8 @@ export const EditorPaneHeader = styled(Box)(({ theme }) => ({
   justifyContent: 'space-between',
 
   [theme.breakpoints.down('md')]: {
-    padding: theme.spacing(0.5, 1), // モバイル: パディング削減（8px→4px）
-    minHeight: '36px', // モバイル: 最小高さを固定
+    padding: theme.spacing(0.5, 1),
+    minHeight: '36px',
   },
 }));
 
@@ -49,7 +50,7 @@ export const EditorPaneTitle = styled('span')(({ theme }) => ({
   letterSpacing: '0.05em',
 
   [theme.breakpoints.down('md')]: {
-    fontSize: '0.625rem', // モバイル: フォントサイズ削減（12px→10px）
+    fontSize: '0.625rem',
   },
 }));
 
@@ -81,11 +82,11 @@ export const ActionButton = styled('button')(({ theme }) => ({
   },
 
   [theme.breakpoints.down('md')]: {
-    height: '28px', // モバイル: 高さを明示的に固定
+    height: '28px',
     minHeight: '28px',
     maxHeight: '28px',
-    padding: '4px 6px', // モバイル: パディング微調整
-    fontSize: '0.625rem', // モバイル: フォントサイズ削減
+    padding: '4px 6px',
+    fontSize: '0.625rem',
   },
 }));
 
@@ -93,7 +94,7 @@ export const MonacoEditorContainer = styled(Box)(({ theme }) => ({
   flex: 1,
   position: 'relative',
   width: '100%',
-  minHeight: '300px',
+  minHeight: 0,
   overflow: 'hidden',
   border: `2px solid ${theme.palette.grey[300]}`,
   borderRadius: theme.spacing(1),
@@ -109,11 +110,11 @@ export const MonacoEditorContainer = styled(Box)(({ theme }) => ({
   },
 
   [theme.breakpoints.down('md')]: {
-    minHeight: 0, // モバイル: minHeightをリセット
-    height: '100%', // モバイル: 親の高さいっぱいに
-    padding: 0, // モバイル: パディング削除（見切れ解消）
-    border: `1px solid ${theme.palette.grey[300]}`, // モバイル: ボーダーを薄く
-    borderRadius: 0, // モバイル: 角丸を削除して高さ確保
+    minHeight: 0,
+    height: '100%',
+    padding: 0,
+    border: `1px solid ${theme.palette.grey[300]}`,
+    borderRadius: 0,
   },
 }));
 

@@ -126,7 +126,7 @@ export default SearchFilterBar;
 
 const SearchFilterContainer = styled(Box)(({ theme }) => ({
   backgroundColor: 'white',
-  borderRadius: theme.spacing(2), // --radius-xl
+  borderRadius: theme.spacing(2),
   padding: theme.spacing(2, 2.5),
   boxShadow: theme.shadows[1], // --shadow-sm
   marginBottom: theme.spacing(4),
@@ -136,7 +136,7 @@ const SearchFilterContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
 
   [theme.breakpoints.down('md')]: {
-    flexDirection: 'row', // 横並びに変更（常に横配置）
+    flexDirection: 'row',
     alignItems: 'center',
   },
 }));
@@ -154,7 +154,7 @@ const SearchBox = styled(Box)(({ theme }) => ({
 const SearchInput = styled(TextField)(({ theme }) => ({
   width: '100%',
   '& .MuiOutlinedInput-root': {
-    height: '37px', // --input-height-md
+    height: '37px',
     ...theme.typography.body2, // 14px
     transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
     '& fieldset': {
@@ -184,7 +184,7 @@ const SearchIconStyled = styled(SearchIcon)(({ theme }) => ({
 }));
 
 const FilterSelect = styled(Box)(({ theme }) => ({
-  width: '140px', // 固定幅に変更（レイアウト崩れ防止）
+  width: '140px',
   maxWidth: '140px', // 最大幅も固定
 
   // モバイル: 親幅いっぱいに広がる + 高さ37px

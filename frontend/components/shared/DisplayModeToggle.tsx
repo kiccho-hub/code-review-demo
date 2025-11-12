@@ -47,8 +47,8 @@ const ToggleContainer = styled(Box, {
   display: 'flex',
   backgroundColor:
     backgroundColor === 'dark'
-      ? 'rgba(255, 255, 255, 0.2)' // dark: Header用（青背景に対応）
-      : 'rgba(0, 0, 0, 0.05)', // light: ChatHeader用（白背景に対応）
+      ? 'rgba(255, 255, 255, 0.2)'
+      : 'rgba(0, 0, 0, 0.05)',
   borderRadius: theme.shape.borderRadius,
   padding: '2px',
 }));
@@ -59,7 +59,7 @@ const ToggleButton = styled('button', {
   padding: '6px 12px',
   background: 'transparent',
   border: 'none',
-  color: backgroundColor === 'dark' ? 'white' : theme.palette.text.primary, // dark: 白色、light: 黒色
+  color: backgroundColor === 'dark' ? 'white' : theme.palette.text.primary,
   cursor: 'pointer',
   borderRadius: '6px',
   fontSize: '0.875rem',
@@ -69,13 +69,13 @@ const ToggleButton = styled('button', {
   '&.active':
     backgroundColor === 'dark'
       ? {
-          background: 'white', // dark: 白背景
-          color: theme.palette.primary.main, // テキストは青色
+          background: 'white',
+          color: theme.palette.primary.main,
           fontWeight: 600,
         }
       : {
-          background: theme.palette.primary.main, // light: 青背景
-          color: 'white', // テキストは白色
+          background: theme.palette.primary.main,
+          color: 'white',
           fontWeight: 600,
         },
 

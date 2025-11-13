@@ -71,48 +71,8 @@
 
 ## 🗂 ER図
 
-```mermaid
-erDiagram
-    users ||--o{ chat_sessions : has
-    chat_sessions ||--o{ messages : contains
+![ERD](docs/assets/images/ERD.png)
 
-    users {
-        uuid id PK
-        varchar email UK
-        varchar name
-        text image
-        text openai_api_key_encrypted
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at
-    }
-
-    chat_sessions {
-        uuid id PK
-        uuid user_id FK
-        varchar title
-        varchar language
-        varchar model
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at
-    }
-
-    messages {
-        uuid id PK
-        uuid chat_session_id FK
-        varchar role
-        text content
-        text code
-        varchar language
-        varchar review_perspective
-        varchar model_name
-        timestamp created_at
-        timestamp updated_at
-        timestamp deleted_at
-    }
-
-```
 
 **注記**:
 - ChatSessionが削除されると、紐づくMessageも自動的にソフトデリートされる（カスケード処理）
@@ -135,7 +95,7 @@ erDiagram
 **2. chat_sessions**
 - チャットセッション（レビューの単位）を管理
 - ユーザーごとの履歴管理
-- タイトルは最初のユーザー質問の先頭50文字
+- タイトルは最初のユーザー質問の先頭50文字（将来的にはAIモデルに生成させる）
 - language/modelは最新のassistantメッセージと同期
 
 **3. messages**
@@ -146,12 +106,6 @@ erDiagram
 - language: 各メッセージごとの言語設定
 - review_perspective: 使用したレビュー観点（Phase 13で実装）
 - model_name: 使用したLLMモデル（TinySwallow-1.5B / GPT-4o）
-
-**4. user_custom_perspectives（新規）**
-- ユーザーごとのカスタムレビュー観点
-- title: ドロップダウン表示用（最大10文字）
-- prompt: カスタムプロンプト（最大1000文字）
-- 最大3個まで登録可能
 
 ---
 
@@ -206,13 +160,6 @@ erDiagram
 **制約**:
 - `role`は'user'または'assistant'のみ（CHECK制約）
 - セッション削除時はCASCADE削除（ソフトデリート含む）
-
-**Phase 12での変更点**:
-- ✅ `code` TEXT を追加（user: originalCode / assistant: improvedCode）
-- ✅ `language` VARCHAR(50) を追加
-- ❌ `original_code` TEXT を削除
-- ❌ `improved_code` TEXT を削除
-- ❌ `tokens_used` INTEGER を削除
 
 ---
 
@@ -291,17 +238,28 @@ erDiagram
 
 #### Phase 2: 機能拡張
 
-**code_reviews テーブル**
-- 目的: レビュー結果の構造化保存
-- メリット: 詳細な分析、統計機能
+成績管理：観点別レビュー実行時に観点ごとのスコアをAIにより採点し、ダッシュボードでスコアを時系列で表示。インセンティブの醸成。
+**scores テーブル**
+- 目的: レビュー結果に基づいたスコアをMessages単位で保管
+- メリット: ユーザーのコーディングレベルの成長を見える化・採点のON/OFFを切り替え可能にする
 
+**score_dashboards マテリアライズドビュー**
+- 目的: レビュー観点ごとの最新スコア、平均点、最高点などを保管
+- メリット: ビューを生成することでレスポンスのパフォーマンスを向上
+
+コラボレーション：チームや教育目的での使用を想定し、データの共有やチームレベルでのカスタム観点の設定を可能にする。
 **review_comments テーブル**
 - 目的: 行単位のコメント管理
-- メリット: 差分の部分適用機能
+- メリット: アプリケーション上でのコミュニケーションを可能に。チームメンバーからもFBを得られる
 
 **team_perspectives テーブル**
 - 目的: チーム共通のレビュー観点
 - メリット: チーム全体の品質基準統一
+
+その他
+**user_custom_perspectives**
+- 目的: ユーザーごとのカスタムレビュー観点（title: ドロップダウン表示用（最大10文字）、prompt: カスタムプロンプト（最大1000文字）、最大3個まで登録可能）
+- メリット: ChatUIレスで自身の課題点を一貫したプロンプトで評価できる
 
 ---
 

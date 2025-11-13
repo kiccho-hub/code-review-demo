@@ -68,10 +68,10 @@ async def test_cors_headers(client: AsyncClient):
 async def test_pydantic_validation_code_too_long_guest(client: AsyncClient):
     """
     入力バリデーションテスト（文字数制限）。
-    20,000文字を超えるコードを送信した場合、
+    50,000文字を超えるコードを送信した場合、
     422 Unprocessable Entityが返されることを検証する。
     """
-    long_code = "a" * 20001  # 20,001文字
+    long_code = "a" * 50001  # 50,001文字
 
     response = await client.post(
         "/api/v1/reviews/stream",

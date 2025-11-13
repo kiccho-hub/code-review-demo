@@ -38,7 +38,7 @@ describe('getUser', () => {
     // Assert: 正しいユーザー情報が返されることを検証
     expect(result).toEqual(mockUserResponse);
     expect(mockedApiClient.get).toHaveBeenCalledWith(
-      `/api/v1/users/${mockUserId}`
+      `/backend-proxy/v1/users/${mockUserId}`
     );
   });
 
@@ -56,10 +56,12 @@ describe('getUser', () => {
     };
     mockedApiClient.get.mockRejectedValue(mockError);
 
-    // Act & Assert: エラーがスローされることを検証
-    await expect(getUser(mockUserId)).rejects.toEqual(mockError);
+    // Act & Assert: カスタムエラーメッセージがスローされることを検証
+    await expect(getUser(mockUserId)).rejects.toThrow(
+      '予期しないエラーが発生しました。もう一度お試しください。'
+    );
     expect(mockedApiClient.get).toHaveBeenCalledWith(
-      `/api/v1/users/${mockUserId}`
+      `/backend-proxy/v1/users/${mockUserId}`
     );
   });
 
@@ -77,8 +79,10 @@ describe('getUser', () => {
     };
     mockedApiClient.get.mockRejectedValue(mockError);
 
-    // Act & Assert: エラーが再スローされることを検証
-    await expect(getUser(mockUserId)).rejects.toEqual(mockError);
+    // Act & Assert: カスタムエラーメッセージがスローされることを検証
+    await expect(getUser(mockUserId)).rejects.toThrow(
+      'サーバーエラーが発生しました。しばらく待ってから再度お試しください。'
+    );
   });
 });
 
@@ -124,22 +128,12 @@ describe('createUser', () => {
     );
   });
 
-  it('ユーザーが既に存在する場合（409）、既存ユーザー情報を返す', async () => {
-    // Arrange: 409エラーをモック（レスポンスボディに既存ユーザー情報を含む）
-    const existingUser: UserResponse = {
-      id: '550e8400-e29b-41d4-a716-446655440002',
-      email: 'newuser@example.com',
-      name: 'Existing User',
-      image: 'https://example.com/existing-avatar.png',
-      openai_api_key_encrypted: 'sk-test-key',
-      created_at: '2025-10-16T00:00:00Z',
-      updated_at: '2025-10-16T00:00:00Z',
-    };
-
-    const mockError: Partial<AxiosError<UserResponse>> = {
+  it('ユーザーが既に存在する場合（409）、エラーをスロー', async () => {
+    // Arrange: 409エラーをモック
+    const mockError: Partial<AxiosError> = {
       response: {
         status: 409,
-        data: existingUser,
+        data: { detail: 'User already exists' },
         statusText: 'Conflict',
         headers: {},
         config: {} as InternalAxiosRequestConfig,
@@ -148,18 +142,13 @@ describe('createUser', () => {
     };
     mockedApiClient.post.mockRejectedValue(mockError);
 
-    // Act: createUser関数を実行
-    const result = await createUser(mockUserRequest);
-
-    // Assert: 既存ユーザー情報が返されることを検証
-    expect(result).toEqual(existingUser);
-    expect(console.log).toHaveBeenCalledWith(
-      'User already exists:',
-      existingUser.id
+    // Act & Assert: カスタムエラーメッセージがスローされることを検証
+    await expect(createUser(mockUserRequest)).rejects.toThrow(
+      '予期しないエラーが発生しました。もう一度お試しください。'
     );
   });
 
-  it('409以外のエラーの場合、エラーを再スロー', async () => {
+  it('サーバーエラー（500）の場合、エラーをスロー', async () => {
     // Arrange: 500エラーをモック
     const mockError: Partial<AxiosError> = {
       response: {
@@ -173,16 +162,24 @@ describe('createUser', () => {
     };
     mockedApiClient.post.mockRejectedValue(mockError);
 
-    // Act & Assert: エラーが再スローされることを検証
-    await expect(createUser(mockUserRequest)).rejects.toEqual(mockError);
+    // Act & Assert: カスタムエラーメッセージがスローされることを検証
+    await expect(createUser(mockUserRequest)).rejects.toThrow(
+      'サーバーエラーが発生しました。しばらく待ってから再度お試しください。'
+    );
   });
 
-  it('ネットワークエラーの場合、エラーを再スロー', async () => {
-    // Arrange: ネットワークエラーをモック
-    const mockError = new Error('Network Error');
+  it('ネットワークエラーの場合、エラーをスロー', async () => {
+    // Arrange: ネットワークエラーをモック（responseなし）
+    const mockError: Partial<AxiosError> = {
+      response: undefined,
+      isAxiosError: true,
+      message: 'Network Error',
+    };
     mockedApiClient.post.mockRejectedValue(mockError);
 
-    // Act & Assert: エラーが再スローされることを検証
-    await expect(createUser(mockUserRequest)).rejects.toThrow('Network Error');
+    // Act & Assert: カスタムネットワークエラーメッセージがスローされることを検証
+    await expect(createUser(mockUserRequest)).rejects.toThrow(
+      'ネットワーク接続に問題があります。インターネット接続を確認してください。'
+    );
   });
 });

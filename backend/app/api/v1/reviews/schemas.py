@@ -19,7 +19,7 @@ class CodeReviewRequest(BaseModel):
     コードレビューリクエストスキーマ。
 
     フィールド:
-        code: レビュー対象コード（1〜20,000文字）
+        code: レビュー対象コード（1〜50,000文字）
         language: プログラミング言語
         mode: 生成モード（review または chat）
         perspective: レビュー観点（reviewモード時のみ必須）
@@ -29,8 +29,8 @@ class CodeReviewRequest(BaseModel):
     code: str = Field(
         ...,
         min_length=1,
-        max_length=20000,
-        description="レビュー対象コード（1〜20,000文字）",
+        max_length=50000,
+        description="レビュー対象コード（1〜50,000文字）",
     )
     language: str = Field(
         ...,

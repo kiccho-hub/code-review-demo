@@ -12,9 +12,9 @@ export const BREAKPOINTS = {
 
   // MUI標準との対応（既存コードとの互換性維持）
   xs: 0, // 0px ~
-  sm: 600, // 600px ~ (MUIのsmデフォルト)
-  md: 900, // 900px ~ (MUIのmdデフォルト)
-  lg: 1200, // 1200px ~
+  sm: 480, // 480px ~
+  md: 768, // 768px ~
+  lg: 1024, // 1024px ~
   xl: 1536, // 1536px ~
 } as const;
 

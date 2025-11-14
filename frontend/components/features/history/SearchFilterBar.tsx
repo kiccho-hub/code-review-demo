@@ -6,6 +6,7 @@ import {
   Box,
   IconButton,
   InputAdornment,
+  Stack,
   styled,
   TextField,
 } from '@mui/material';
@@ -98,24 +99,26 @@ const SearchFilterBar = ({
       </SearchBox>
 
       {/* モデルフィルター */}
-      <FilterSelect>
-        <CustomSelect
-          options={modelOptions}
-          value={modelFilter}
-          onChange={onModelChange}
-          disabled={disabled}
-        />
-      </FilterSelect>
+      <Stack direction="row" spacing={1} width={{ xs: '100%', sm: 'auto' }}>
+        <FilterSelect>
+          <CustomSelect
+            options={modelOptions}
+            value={modelFilter}
+            onChange={onModelChange}
+            disabled={disabled}
+          />
+        </FilterSelect>
 
-      {/* 言語フィルター */}
-      <FilterSelect>
-        <CustomSelect
-          options={languageOptions}
-          value={languageFilter}
-          onChange={onLanguageChange}
-          disabled={disabled}
-        />
-      </FilterSelect>
+        {/* 言語フィルター */}
+        <FilterSelect>
+          <CustomSelect
+            options={languageOptions}
+            value={languageFilter}
+            onChange={onLanguageChange}
+            disabled={disabled}
+          />
+        </FilterSelect>
+      </Stack>
     </SearchFilterContainer>
   );
 };
@@ -146,7 +149,7 @@ const SearchBox = styled(Box)(({ theme }) => ({
   minWidth: '250px',
   position: 'relative',
 
-  [theme.breakpoints.down('md')]: {
+  [theme.breakpoints.down('sm')]: {
     minWidth: '100%',
   },
 }));
@@ -191,7 +194,6 @@ const FilterSelect = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     width: '100%',
     maxWidth: '100%',
-    flex: '1 1 auto',
     minWidth: 0, // フレックスアイテムの最小幅制約を解除
 
     // CustomSelectの高さを37pxに調整

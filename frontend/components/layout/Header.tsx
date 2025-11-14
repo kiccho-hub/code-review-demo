@@ -47,6 +47,7 @@ export const Header = ({
   showDisplayModeToggle = false,
 }: HeaderProps) => {
   const initials = getInitials(user?.name);
+  const isGuest = !user || !user.email;
 
   return (
     <HeaderContainer>
@@ -77,7 +78,7 @@ export const Header = ({
 
       <HeaderRight>
         <UserMenu href={ROUTES.SETTINGS}>
-          <UserAvatar>{initials}</UserAvatar>
+          <UserAvatar isGuest={isGuest}>{initials}</UserAvatar>
           <UserName>{user?.name || 'ゲスト'}</UserName>
         </UserMenu>
       </HeaderRight>
@@ -115,7 +116,7 @@ const HeaderCenter = styled(Box)(({ theme }) => ({
   justifyContent: 'center',
   flex: 1,
 
-  [theme.breakpoints.down('md')]: {
+  [theme.breakpoints.down('sm')]: {
     display: 'none',
   },
 }));
@@ -177,11 +178,13 @@ const UserMenu = styled(Link)({
   },
 });
 
-const UserAvatar = styled(Box)(({ theme }) => ({
+const UserAvatar = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'isGuest',
+})<{ isGuest?: boolean }>(({ theme, isGuest }) => ({
   width: '32px',
   height: '32px',
   borderRadius: '9999px',
-  backgroundColor: '#3B82F6',
+  backgroundColor: isGuest ? '#3B82F6' : '#F87171',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

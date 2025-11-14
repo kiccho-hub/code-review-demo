@@ -61,19 +61,17 @@ const ReviewControls = ({
     // グリッドレイアウト（モバイル用）
     return (
       <GridContainer>
-        {isAuthenticated && (
-          <GridItem>
-            <ModelSelector
-              isAuthenticated={isAuthenticated}
-              hasApiKey={hasApiKey}
-              isOnline={isOnline}
-              isTinySwallowAvailable={isTinySwallowAvailable}
-              isInitializing={isInitializing}
-              selectedModel={selectedModel}
-              onModelChange={onModelChange}
-            />
-          </GridItem>
-        )}
+        <GridItem>
+          <ModelSelector
+            isAuthenticated={isAuthenticated}
+            hasApiKey={hasApiKey}
+            isOnline={isOnline}
+            isTinySwallowAvailable={isTinySwallowAvailable}
+            isInitializing={isInitializing}
+            selectedModel={selectedModel}
+            onModelChange={onModelChange}
+          />
+        </GridItem>
         <GridItem>
           <CustomSelect
             value={perspective}
@@ -99,19 +97,17 @@ const ReviewControls = ({
   // 横並びレイアウト（デスクトップ用）
   return (
     <HorizontalContainer>
-      {isAuthenticated && (
-        <ControlWrapper>
-          <ModelSelector
-            isAuthenticated={isAuthenticated}
-            hasApiKey={hasApiKey}
-            isOnline={isOnline}
-            isTinySwallowAvailable={isTinySwallowAvailable}
-            isInitializing={isInitializing}
-            selectedModel={selectedModel}
-            onModelChange={onModelChange}
-          />
-        </ControlWrapper>
-      )}
+      <ControlWrapper>
+        <ModelSelector
+          isAuthenticated={isAuthenticated}
+          hasApiKey={hasApiKey}
+          isOnline={isOnline}
+          isTinySwallowAvailable={isTinySwallowAvailable}
+          isInitializing={isInitializing}
+          selectedModel={selectedModel}
+          onModelChange={onModelChange}
+        />
+      </ControlWrapper>
       <ControlWrapper>
         <CustomSelect
           value={perspective}

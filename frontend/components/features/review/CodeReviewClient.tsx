@@ -307,8 +307,8 @@ const CodeReviewClient = ({
       setPosition: (position: { lineNumber: number; column: number }) => void;
     };
 
-    // 文字数制限: 全ユーザー共通で20,000文字（仕様書: CLAUDE.md参照）
-    const maxLength = 20000;
+    // 文字数制限: 全ユーザー共通で50,000文字（仕様書: CLAUDE.md参照）
+    const maxLength = 50000;
 
     // 文字数制限のバリデーション
     monacoEditor.onDidChangeModelContent(() => {

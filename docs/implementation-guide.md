@@ -40,7 +40,7 @@ export const breakpoints = {
 
 // 文字数制限（lib/constants.ts）
 export const CHARACTER_LIMITS = {
-  INPUT: 20000,         // 全ユーザー共通
+  INPUT: 50000,         // 全ユーザー共通
   PROMPT_TOTAL: 50000,  // 全ユーザー共通
 } as const;
 
@@ -163,7 +163,7 @@ export default async function NewPage() {
 'use client';
 export default function NewPageClient({ session, hasApiKey }) {
   const [code, setCode] = useState('');
-  const maxLength = session ? 20000 : 1000;
+  const maxLength = 50000; // 全ユーザー共通
   // クライアントサイドロジック
 }
 ```
@@ -409,7 +409,7 @@ from pydantic import BaseModel, Field, validator
 import re
 
 class CodeReviewRequest(BaseModel):
-    code: str = Field(..., min_length=1, max_length=20000)
+    code: str = Field(..., min_length=1, max_length=50000)
     model_name: str = Field(..., pattern="^(TinySwallow-1.5B|GPT-4o)$")
     review_perspective: str
     language: str = Field(None, pattern="^(python|javascript|typescript|java|go|rust)$")
@@ -686,6 +686,6 @@ terraform apply         # インフラ適用
 
 常に以下を確認：
 - モデル名: **TinySwallow-1.5B**, **GPT-4o**
-- 文字数制限: 全ユーザー**20,000**文字
+- 文字数制限: 全ユーザー**50,000**文字
 - ブレークポイント: xs:0, sm:480, md:768, lg:1024, xl:1280
 - components/features/: **Phase 11でページ単位に再編成済み**

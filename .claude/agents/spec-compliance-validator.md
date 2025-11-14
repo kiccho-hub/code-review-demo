@@ -42,7 +42,7 @@ For each piece of implemented code, verify:
 - Does the implementation fulfill ALL functional requirements from feature-spec.md?
 - Are user state conditions (guest/logged-in/online/offline) handled correctly?
 - Does the model selection logic match the specified behavior?
-- Are input constraints enforced (e.g., 1-1,000 chars for demo, 1-20,000 for production)?
+- Are input constraints enforced (e.g., 1-50,000 chars for all users)?
 
 **Data Layer Compliance**:
 - Do table schemas match database-spec.md exactly (column names, types, constraints)?
@@ -78,7 +78,7 @@ For each piece of implemented code, verify:
 ### 3. Cross-Specification Consistency Check
 Verify that the implementation maintains consistency across:
 - Model names: "TinySwallow-1.5B" and "GPT-4o" (exact spelling)
-- Character limits: 1-1,000 (demo) / 1-20,000 (production)
+- Character limits: 1-50,000 (all users)
 - Session strategy: JWT-only (no database sessions)
 - API key management: KMS encryption + backend proxy
 - Naming conventions: snake_case (DB), camelCase (frontend), snake_case (backend)

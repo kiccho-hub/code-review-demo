@@ -15,7 +15,7 @@
 
 ## 🎯 概要
 
-本アプリケーションはGCP（Google Cloud Platform）上でサーバーレスアーキテクチャを採用し、最小限のコストで運用できる構成を実現しています。
+本アプリケーションはGCP（Google Cloud Platform）上でサーバーレスアーキテクチャを採用し、最小限のコストで運用できる構成を実現しています（課題提出時点では手動ビルド・デプロイ）。
 
 ### 基本情報
 
@@ -244,7 +244,8 @@ terraform apply
 
 ### 将来の拡張予定
 - Private IP + VPCによるセキュア接続
-- prod環境の追加
+- 開発・テスト(dev/stage等)環境の追加
 - Point-in-Time Recovery（PITR）の有効化
 - Read Replicaによる負荷分散
 - Cloud CDNによる静的コンテンツ配信最適化
+- Role管理やトラフィック管理等のセキュリティー面での更新を予定

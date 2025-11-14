@@ -43,15 +43,14 @@ const REVIEW_STYLES = ['review', 'explain'] as const;
  * コードレビューリクエストのバリデーションスキーマ
  *
  * 機能仕様書の要件:
- * - ゲストユーザー: 1〜1,000文字
- * - ログインユーザー: 1〜20,000文字
+ * - 全ユーザー共通: 1〜50,000文字
  */
 export const CodeReviewRequestSchema = z.object({
   // レビュー対象コード
   code: z
     .string()
     .min(1, 'コードを入力してください')
-    .max(20000, 'コードは20,000文字以内で入力してください')
+    .max(50000, 'コードは50,000文字以内で入力してください')
     .refine(
       (val) => val.trim().length > 0,
       'コードは空白のみで構成することはできません'
@@ -70,16 +69,13 @@ export const CodeReviewRequestSchema = z.object({
 /**
  * ゲストユーザー用のコードレビューリクエストスキーマ
  *
- * 文字数制限が1,000文字に制限されます。
+ * 全ユーザー共通で50,000文字まで対応
  */
 export const GuestCodeReviewRequestSchema = CodeReviewRequestSchema.extend({
   code: z
     .string()
     .min(1, 'コードを入力してください')
-    .max(
-      1000,
-      'コードは1,000文字以内で入力してください（ログインすると20,000文字まで可能）'
-    )
+    .max(50000, 'コードは50,000文字以内で入力してください')
     .refine(
       (val) => val.trim().length > 0,
       'コードは空白のみで構成することはできません'

@@ -267,7 +267,9 @@
 
 ### デスクトップ版
 
-![デスクトップデモ](docs/assets/images/demo-desktop.gif)
+![Login](docs/assets/images/demo-login.gif)
+![Guest Usecase](docs/assets/images/demo-guest.gif)
+![Other Usecase](docs/assets/images/demo-other.gif)
 
 ### モバイル版
 

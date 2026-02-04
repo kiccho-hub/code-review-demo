@@ -266,8 +266,12 @@
 ## 📱 デモ
 
 ### デスクトップ版
-
-![デスクトップデモ](docs/assets/images/demo-desktop.gif)
+#### ログイン
+![Login](docs/assets/images/demo-login.gif)
+#### ゲスト
+![Guest Usecase](docs/assets/images/demo-guest.gif)
+#### その他
+![Other Usecase](docs/assets/images/demo-other.gif)
 
 ### モバイル版
 
